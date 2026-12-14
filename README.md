@@ -2,18 +2,29 @@
 
 <div align="center">
 
-**2.4.0 · AveShield Domain Manager** · Experimental · Electron 45 · Windows x64 e Linux
+**2.5.0 · AveShield Antiphishing** · Experimental · Electron 45 · Windows x64 e Linux
 
-[Domínios](#domínios)　·　[Começar](#primeiros-passos)　·　[Windows](#windows-x64)　·　[Linux](#linux)　·　[Atalhos](#atalhos)　·　[Privacidade](#privacidade)　·　[Ajuda](#ajuda)
+[Phishing](#phishing) · [Domínios](#domínios)　·　[Começar](#primeiros-passos)　·　[Windows](#windows-x64)　·　[Linux](#linux)　·　[Atalhos](#atalhos)　·　[Privacidade](#privacidade)　·　[Ajuda](#ajuda)
 
 </div>
 
 # AveBrowser Lite
 
-O AveBrowser Lite combina navegação em sessões temporárias, visualização de código e inventário local de domínios. Abra várias abas, marque favoritos e consulte as últimas 100 páginas da sessão. Quando terminar, clique em **Limpar e sair**. Na próxima abertura, o histórico e os favoritos estarão vazios.
+O AveBrowser Lite combina alertas locais de phishing, sessões temporárias, visualização de código e inventário local de domínios. Abra várias abas, marque favoritos e consulte as últimas 100 páginas da sessão. Quando terminar, clique em **Limpar e sair**. Na próxima abertura, o histórico e os favoritos estarão vazios.
 
 > [!IMPORTANT]
 > **Os downloads ficam no dispositivo.** A limpeza local também não apaga registros de sites, provedores de internet ou contas conectadas.
+
+## Phishing
+
+**Ao navegar** — O AveShield avalia localmente o endereço da página principal antes de prosseguir. Se houver um sinal de atenção, o aviso **Possível phishing** mostra o host e o motivo. Pressione **Cancelar navegação** se tiver dúvidas e use um endereço oficial conhecido. **Continuar uma vez** libera apenas aquele pedido.
+
+As regras sinalizam alguns nomes conhecidos inseridos em outro domínio, links encurtados, endereços internacionalizados, IPs e destinos com credenciais na URL. Alguns endereços legítimos também podem gerar avisos. A análise não compara a aparência das páginas nem consulta listas externas de reputação.
+
+**Para conferir um e-mail** — Abra **AveShield → Phishing → Testar exemplo**. Para analisar outra mensagem, cole o texto sem dados sensíveis e clique em **Analisar**. O painel identifica indícios como urgência, pedidos relacionados a senhas ou pagamentos e mostra até 20 destinos explícitos. Ele não abre os links nem envia o texto para servidores. **Limpar e fechar** esvazia o painel, mas não apaga a área de transferência do sistema.
+
+> [!WARNING]
+> Uma mensagem pode ser fraudulenta mesmo sem alertas. O painel não lê sua caixa de entrada, não autentica remetentes e não examina anexos ou links ocultos no HTML. Confirme pedidos de dinheiro ou dados por um canal independente.
 
 ## Domínios
 
@@ -46,7 +57,7 @@ Abra **AveShield** na barra de abas ou use **Ctrl + O** no navegador. Dentro do 
 - O editor usa CodeMirror e Prettier locais. O texto é tratado como dados. A formatação altera a apresentação e pode alterar a representação de valores. Confira o original antes de reutilizar.
 - Digite um identificador como `CVE-2024-1234` e clique em **Consultar NVD**. Uma nova aba abre a ficha pública no NIST. O navegador envia o identificador na URL, sem anexar o código. O formato válido não garante que exista uma ficha. Reabra **AveShield** para retornar ao texto. Uma nova sessão fecha o visualizador.
 
-O módulo é integrado ao Lite. Ele não inspeciona páginas visitadas, não coleta scripts e não determina se um site é afetado por uma CVE.
+O visualizador de código é integrado ao Lite. Ele não inspeciona páginas visitadas, não coleta scripts e não determina se um site é afetado por uma CVE.
 
 ## Nova sessão sem fechar o navegador
 

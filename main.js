@@ -1,3 +1,5 @@
+const AveSafety = require("./viewer.safety.js");
+let warningOpen = false;
 const {
   app,
   BrowserWindow,
@@ -99,6 +101,52 @@ async function createSession() {
       if (next !== d.url) {
         if (fresh === privateSession) cleaned++;
         cb({ redirectURL: next });
+        return;
+      }
+    }
+    if (d.resourceType === "mainFrame") {
+      const result = AveSafety.inspect(d.url);
+      if (result?.flags.length) {
+        const tab = tabs.find((t) => t.view.webContents.id === d.webContentsId);
+        if (!tab || closing || fresh !== privateSession || warningOpen)
+          return cb({ cancel: true });
+        warningOpen = true;
+        dialog
+          .showMessageBox(win, {
+            type: "warning",
+            title: "AveShield · Verifique o endereço",
+            message: "Possível phishing",
+            detail:
+              "Destino: " +
+              result.host +
+              "\n\n" +
+              result.flags.join("\n") +
+              "\n\nSe estiver em dúvida, cancele e abra o site pelo endereço oficial.",
+            buttons: ["Cancelar navegação", "Continuar uma vez"],
+            defaultId: 0,
+            cancelId: 0,
+            noLink: true,
+          })
+          .then(
+            (answer) => answer.response === 1,
+            () => false,
+          )
+          .then((allow) => {
+            warningOpen = false;
+            const active =
+              !closing && fresh === privateSession && tabs.includes(tab);
+            cb({ cancel: !allow || !active });
+            if (!allow && active) {
+              const previous = tab.view.webContents.getURL();
+              tab.url = web(previous) ? previous : "";
+              tab.error = "";
+              if (!tab.url) tab.title = "Nova aba";
+              if (tab === current) {
+                layout();
+                render(!tab.url);
+              }
+            }
+          });
         return;
       }
     }

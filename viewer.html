@@ -18,6 +18,7 @@
     <header>
       <h1><span>Λ</span> AveShield</h1>
       <button id="manager">Domínios</button>
+      <button id="phishing">Phishing</button>
       <form id="catalogForm">
         <input
           id="cve"
@@ -111,5 +112,33 @@
       </div>
     </dialog>
     <script src="viewer.inventory.js"></script>
+    <dialog id="mail" aria-labelledby="mailTitle">
+      <small>AVESHIELD　/　ANÁLISE LOCAL</small>
+      <h2 id="mailTitle">Verificar mensagem</h2>
+      <p>
+        Cole o texto do e-mail ou um link completo. Remova senhas e dados
+        pessoais. O conteúdo fica nesta janela até fechar o painel.
+      </p>
+      <textarea
+        id="messageText"
+        aria-label="Texto ou link"
+        maxlength="50000"
+        placeholder="Cole o texto aqui…"
+        spellcheck="false"
+        autocomplete="off"
+      ></textarea>
+      <div>
+        <button id="analyze">Analisar</button>
+        <button id="exampleMail">Testar exemplo</button>
+        <button id="finishMail">Limpar e fechar</button>
+      </div>
+      <div id="assessment" role="status"></div>
+      <p>
+        Este filtro não autentica o remetente nem verifica anexos. Confirme
+        pedidos pelo aplicativo oficial ou por um contato conhecido.
+      </p>
+    </dialog>
+    <script src="viewer.safety.js"></script>
+    <script src="viewer.mail.js"></script>
   </body>
 </html>

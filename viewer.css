@@ -233,3 +233,51 @@ main {
     }
   }
 }
+#phishing,
+#assessment h3 {
+  color: #ffcb83;
+}
+#mail {
+  color: #f7f3ff;
+  background: linear-gradient(145deg, #2c1750, #100e19 70%);
+  width: min(570px, 92vw);
+  max-height: 90vh;
+  padding: 26px;
+  border-radius: 20px;
+  border: 1px solid #9264dc;
+}
+#mail::backdrop {
+  background: #05030acc;
+}
+#mail h2 {
+  margin: 10px 0;
+  font-size: 26px;
+}
+#mail p {
+  color: #d2c8e6;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+#messageText {
+  width: 100%;
+  height: 130px;
+  resize: vertical;
+  font: inherit;
+  background: #0c0914;
+  border: 1px solid #685187;
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 12px;
+  color: white;
+}
+#analyze {
+  background: #6731b1;
+}
+@media (max-width: 850px) {
+  #catalogForm input {
+    width: 135px;
+  }
+  header button {
+    padding: 8px;
+  }
+}

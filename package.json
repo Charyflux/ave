@@ -1,12 +1,12 @@
 {
   "name": "avebrowser-lite",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "main": "main.js",
-  "description": "AveBrowser Lite com sessões temporárias, visualizador de código e inventário local de domínios",
+  "description": "AveBrowser Lite com alertas locais de phishing, sessões temporárias e AveShield",
   "author": "Charyflux",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test.js inventory.test.js",
+    "test": "node --test test.js inventory.test.js phishing.test.js",
     "build:win": "electron-builder --win nsis --x64 --publish never",
     "tor": "electron . --tor"
   },
