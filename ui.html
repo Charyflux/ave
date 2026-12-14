@@ -11,8 +11,6 @@
     <b>ΛVE</b>
     <div id="tabs"></div>
     <button data-a="new" title="Nova aba (Ctrl+T)">＋</button
-    ><button data-a="viewer" title="Phishing, código e domínios (Ctrl+O)">
-      AveShield</button
     ><button id="mode" data-a="privacy">Sessão privada</button>
   </header>
   <nav>
@@ -28,8 +26,50 @@
         placeholder="Pesquisar no DuckDuckGo ou digitar endereço"
       /><button title="Ir" type="submit">➜</button>
     </form>
-    <button data-a="star" title="Favoritar nesta sessão">☆</button
-    ><button data-a="favorites">Favoritos</button
+    <button data-a="star" title="Favoritar nesta sessão">☆</button>
+    <div class="extensions" role="group" aria-label="Ferramentas AveShield">
+      <button
+        data-a="viewer"
+        title="AveShield · Código (Ctrl+O)"
+        aria-label="AveShield · Código (Ctrl+O)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18" />
+        </svg>
+      </button>
+      <button
+        data-a="domains"
+        title="AveShield · Domínios"
+        aria-label="AveShield · Domínios"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M4 12h16M12 4q-7 8 0 16 7-8 0-16"
+          />
+        </svg>
+      </button>
+      <button
+        data-a="mail"
+        title="AveShield · Phishing"
+        aria-label="AveShield · Phishing"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM12 7v5m0 4h.01" />
+        </svg>
+      </button>
+      <button
+        data-a="cve"
+        title="AveShield · Consultar CVE"
+        aria-label="AveShield · Consultar CVE"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M15 15l6 6M7 8h6m-6 4h4"
+          />
+        </svg>
+      </button>
+    </div>
+    <button data-a="favorites">Favoritos</button
     ><button data-a="history">Histórico</button
     ><button data-a="exit">Limpar e sair</button>
   </nav>
@@ -42,7 +82,7 @@
       </svg>
     </div>
     <div class="intro">
-      <div class="label">Privacy Shield · 2.5</div>
+      <div class="label">Privacy Shield · 2.6</div>
       <h1>AveBrowser <span>Lite</span></h1>
       <p id="message" role="status"></p>
       <section>
@@ -57,7 +97,7 @@
     </div>
   </main>
   <dialog aria-labelledby="heading">
-    <div class="label">Privacy Shield · 2.5</div>
+    <div class="label">Privacy Shield · 2.6</div>
     <h2 id="heading">Sua sessão</h2>
     <div class="metrics">
       <div><strong id="blocked"></strong>Requisições bloqueadas</div>

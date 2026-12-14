@@ -173,3 +173,13 @@ document.addEventListener(
   true,
 );
 editor.focus();
+
+window.catalog.onTool((tool) => {
+  const dialog = document.querySelector("dialog[open]");
+  if (dialog?.id === tool) return;
+  dialog?.close();
+  if (tool === "domains") $("manager").click();
+  else if (tool === "mail") $("phishing").click();
+  else if (tool === "cve") $("cve").focus();
+  else editor.focus();
+});

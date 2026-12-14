@@ -1,6 +1,6 @@
 {
   "name": "avebrowser-lite",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "main": "main.js",
   "description": "AveBrowser Lite com alertas locais de phishing, sessões temporárias e AveShield",
   "author": "Charyflux",

@@ -369,8 +369,13 @@ function navigate(url) {
   current.view.webContents.loadURL(url).catch(() => {});
 }
 let viewer;
-function openViewer() {
+let requestedTool;
+function openViewer(tool) {
+  requestedTool = tool;
   if (viewer && !viewer.isDestroyed()) {
+    if (!viewer.webContents.isLoading())
+      viewer.webContents.send("open-tool", tool);
+    if (viewer.isMinimized()) viewer.restore();
     viewer.show();
     viewer.focus();
     return;
@@ -405,6 +410,9 @@ function openViewer() {
   child.on("closed", () => {
     if (viewer === child) viewer = null;
   });
+  child.webContents.once("did-finish-load", () =>
+    child.webContents.send("open-tool", requestedTool),
+  );
   child.loadFile("viewer.html");
 }
 ipcMain.on("manual-cve", (event, id) => {
@@ -453,8 +461,11 @@ function run(action, value) {
       win.webContents.focus();
       render(true);
       break;
+    case "domains":
+    case "mail":
+    case "cve":
     case "viewer":
-      openViewer();
+      openViewer(action);
       break;
     case "new":
       add();

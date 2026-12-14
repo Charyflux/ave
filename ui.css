@@ -397,8 +397,61 @@ dialog summary {
 dialog[open] {
   overscroll-behavior: contain;
 }
-[data-a="viewer"] {
-  color: #79ffda;
-  background: #19302e;
-  flex-shrink: 0;
+
+.extensions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  align-items: center;
+  padding: 0 6px;
+  border-inline: 1px solid #494055;
+}
+.extensions button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  color: #78f3d9;
+}
+.extensions svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.extensions [data-a="domains"] {
+  color: #bda0ff;
+}
+.extensions [data-a="mail"] {
+  color: #ffc579;
+}
+.extensions [data-a="cve"] {
+  color: #83ccff;
+}
+.extensions button:hover {
+  background: #433959;
+}
+.extensions button:focus-visible {
+  outline: 2px solid currentColor;
+}
+@media (max-width: 1050px) {
+  nav {
+    gap: 2px;
+    padding: 0 6px;
+  }
+  nav button {
+    padding-inline: 6px;
+  }
+  .extensions {
+    gap: 0;
+    padding: 0 3px;
+  }
+  .extensions button {
+    width: 30px;
+  }
 }

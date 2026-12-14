@@ -2,7 +2,7 @@
 
 <div align="center">
 
-**2.5.0 · AveShield Antiphishing** · Experimental · Electron 45 · Windows x64 e Linux
+**2.6.0 · AveShield** · Experimental · Electron 45 · Windows x64 e Linux
 
 [Phishing](#phishing) · [Domínios](#domínios)　·　[Começar](#primeiros-passos)　·　[Windows](#windows-x64)　·　[Linux](#linux)　·　[Atalhos](#atalhos)　·　[Privacidade](#privacidade)　·　[Ajuda](#ajuda)
 
@@ -15,20 +15,33 @@ O AveBrowser Lite combina alertas locais de phishing, sessões temporárias, vis
 > [!IMPORTANT]
 > **Os downloads ficam no dispositivo.** A limpeza local também não apaga registros de sites, provedores de internet ou contas conectadas.
 
+## Barra do AveShield
+
+Os quatro atalhos ficam fixos entre a estrela e **Favoritos**, à direita da barra de endereço. Passe o mouse sobre o ícone para ver seu nome.
+
+| Ícone | Abre |
+| --- | --- |
+| Código verde | Visualizador local de JavaScript e JSON (Ctrl + O) |
+| Globo lilás | Inventário de domínios |
+| Escudo âmbar | Verificação manual de mensagens |
+| Lupa azul | Campo de consulta manual de CVE |
+
+Os atalhos reutilizam a mesma janela do AveShield. Ao sair do painel de mensagens, o texto da análise é apagado.
+
 ## Phishing
 
 **Ao navegar** — O AveShield avalia localmente o endereço da página principal antes de prosseguir. Se houver um sinal de atenção, o aviso **Possível phishing** mostra o host e o motivo. Pressione **Cancelar navegação** se tiver dúvidas e use um endereço oficial conhecido. **Continuar uma vez** libera apenas aquele pedido.
 
 As regras sinalizam alguns nomes conhecidos inseridos em outro domínio, links encurtados, endereços internacionalizados, IPs e destinos com credenciais na URL. Alguns endereços legítimos também podem gerar avisos. A análise não compara a aparência das páginas nem consulta listas externas de reputação.
 
-**Para conferir um e-mail** — Abra **AveShield → Phishing → Testar exemplo**. Para analisar outra mensagem, cole o texto sem dados sensíveis e clique em **Analisar**. O painel identifica indícios como urgência, pedidos relacionados a senhas ou pagamentos e mostra até 20 destinos explícitos. Ele não abre os links nem envia o texto para servidores. **Limpar e fechar** esvazia o painel, mas não apaga a área de transferência do sistema.
+**Para conferir um e-mail** — Abra **Escudo âmbar → Testar exemplo**. Para analisar outra mensagem, cole o texto sem dados sensíveis e clique em **Analisar**. O painel identifica indícios como urgência, pedidos relacionados a senhas ou pagamentos e mostra até 20 destinos explícitos. Ele não abre os links nem envia o texto para servidores. **Limpar e fechar** esvazia o painel, mas não apaga a área de transferência do sistema.
 
 > [!WARNING]
 > Uma mensagem pode ser fraudulenta mesmo sem alertas. O painel não lê sua caixa de entrada, não autentica remetentes e não examina anexos ou links ocultos no HTML. Confirme pedidos de dinheiro ou dados por um canal independente.
 
 ## Domínios
 
-**Teste rápido da versão 2.4** — Abra **AveShield → Domínios → Testar exemplo**. Aparecem quatro nomes fictícios. Digite `loja`, escolha o tipo `AAAA` e clique em **Exportar filtro**. O CSV terá apenas `loja.example.org`. Use **Limpar lista** antes de importar seus dados.
+**Teste rápido da versão 2.4** — Abra **Globo lilás → Testar exemplo**. Aparecem quatro nomes fictícios. Digite `loja`, escolha o tipo `AAAA` e clique em **Exportar filtro**. O CSV terá apenas `loja.example.org`. Use **Limpar lista** antes de importar seus dados.
 
 ### Importe seu inventário
 
@@ -49,7 +62,7 @@ Cada arquivo UTF-8 pode ter até 2 MiB. O painel combina os arquivos em uma list
 
 ## AveShield · Visualizador local
 
-Abra **AveShield** na barra de abas ou use **Ctrl + O** no navegador. Dentro do visualizador, use **Abrir arquivo** ou **Ctrl + O** para selecionar um arquivo UTF-8 de até 2 MiB (`.js`, `.mjs`, `.cjs` ou `.json`). O Lite formata o conteúdo automaticamente. Para trabalhar com texto colado, escolha a linguagem e clique em **Formatar**.
+Clique no ícone verde de código na barra de endereço ou use **Ctrl + O** no navegador. Dentro do visualizador, use **Abrir arquivo** ou **Ctrl + O** para selecionar um arquivo UTF-8 de até 2 MiB (`.js`, `.mjs`, `.cjs` ou `.json`). O Lite formata o conteúdo automaticamente. Para trabalhar com texto colado, escolha a linguagem e clique em **Formatar**.
 
 - Use **Ctrl + F** e as setas para navegar pelos resultados. Os marcadores junto aos números de linha recolhem blocos individuais.
 - **Original** volta ao texto anterior à formatação. Editar o conteúdo redefine esse ponto de retorno. O arquivo em disco permanece intacto.
