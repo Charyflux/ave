@@ -77,7 +77,7 @@ ave.listen((s) => {
   };
   const icon = $("[data-a=risk]");
   icon.dataset.level = s.risk.level;
-  icon.title = "AveShield · " + labels[s.risk.level];
+  icon.title = "Proteção · " + labels[s.risk.level];
   icon.setAttribute("aria-label", icon.title);
   $("#status").textContent = labels[s.risk.level];
   $("#hostname").textContent = s.risk.host;
@@ -85,7 +85,7 @@ ave.listen((s) => {
     s.risk.flags.join(" ") || "As verificações locais são limitadas.";
   $("#rep").disabled = !s.risk.host;
   $("#rep").onclick = () => ave.send("reputation", s.risk.host);
-  for (const id of ["risk", "info", "search"]) {
+  for (const id of ["risk", "info"]) {
     const d = $("#" + id);
     if (s.panel === id && !d.open) {
       d.oncancel = panel.oncancel;
@@ -94,7 +94,6 @@ ave.listen((s) => {
     }
     if (s.panel !== id && d.open) {
       d.close();
-      if (id === "search") $("#docs").reset();
       for (const section of d.querySelectorAll("details")) section.open = false;
     }
   }
@@ -193,19 +192,3 @@ ave.listen((s) => {
   if ($("#message").textContent !== message)
     $("#message").textContent = message;
 });
-$("#docs").onsubmit = (e) => {
-  e.preventDefault();
-  const f = new FormData(e.target);
-  const clean = (k) => f.get(k).replaceAll('"', " ").trim();
-  const topic = clean("topic");
-  if (!topic) return;
-  const q = [
-    f.has("literal") ? '"' + topic + '"' : topic,
-    clean("domain") && "site:" + clean("domain"),
-    clean("heading") && 'intitle:"' + clean("heading") + '"',
-    clean("omit") && '-"' + clean("omit") + '"',
-    clean("since") && "after:" + clean("since"),
-    f.has("pdf") && "filetype:pdf",
-  ];
-  ave.send("publicSearch", q.filter(Boolean).join(" "));
-};

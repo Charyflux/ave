@@ -1,6 +1,6 @@
 const test = require("node:test"),
   assert = require("node:assert/strict");
-const { inspect, review } = require("./viewer.safety");
+const { inspect } = require("./safety");
 test("domínios e subdomínios legítimos", () => {
   for (const url of [
     "https://accounts.google.com/",
@@ -20,14 +20,6 @@ test("endereços que exigem conferência", () => {
     "https://café.example",
   ])
     assert.ok(inspect(url).flags.length);
-});
-test("mensagem e redação de parâmetros", () => {
-  const r = review(
-    "Urgente! Código de verificação e Pix. https://example.org/?id=123",
-  );
-  assert.equal(r.alerts.length, 3);
-  assert.deepEqual(r.hosts, ["example.org"]);
-  assert.equal(review("Reunião amanhã às 14h.").alerts.length, 0);
 });
 test("grafias parecidas em rótulos de domínio", () => {
   for (const h of ["g00gle.example", "paypa1.example", "micr0soft.example"])

@@ -12,7 +12,6 @@
     <div id="tabs"></div>
     <button data-a="new" title="Nova aba (Ctrl+T)">＋</button
     ><button id="mode" data-a="privacy">Sessão privada</button>
-    <button data-a="search" aria-haspopup="dialog">AveSearch</button>
     <button
       data-a="info"
       aria-haspopup="dialog"
@@ -50,68 +49,6 @@
       /><button title="Ir" type="submit">➜</button>
     </form>
     <button data-a="star" title="Favoritar nesta sessão">☆</button>
-    <div class="extensions" role="group" aria-label="Ferramentas AveShield">
-      <button
-        data-a="viewer"
-        title="AveShield · Código (Ctrl+O)"
-        aria-label="AveShield · Código (Ctrl+O)"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18" />
-        </svg>
-      </button>
-      <button
-        data-a="domains"
-        title="AveShield · Domínios"
-        aria-label="AveShield · Domínios"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M4 12h16M12 4q-7 8 0 16 7-8 0-16"
-          />
-        </svg>
-      </button>
-      <button
-        data-a="mail"
-        title="AveShield · Phishing"
-        aria-label="AveShield · Phishing"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM12 7v5m0 4h.01" />
-        </svg>
-      </button>
-      <button
-        data-a="cve"
-        title="AveShield · Consultar CVE"
-        aria-label="AveShield · Consultar CVE"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M15 15l6 6M7 8h6m-6 4h4"
-          />
-        </svg>
-      </button>
-      <button
-        data-a="explorer"
-        title="AveShield · Web Explorer"
-        aria-label="AveShield · Web Explorer"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17" />
-        </svg>
-      </button>
-      <button
-        data-a="links"
-        title="AveLinks · Organizar links"
-        aria-label="AveLinks · Organizar links"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l2-2"
-          />
-        </svg>
-      </button>
-    </div>
 
     <button data-a="favorites">Favoritos</button
     ><button data-a="history">Histórico</button
@@ -126,7 +63,7 @@
       </svg>
     </div>
     <div class="intro">
-      <div class="label">Privacy Center · 3.0</div>
+      <div class="label">Privacy Center · 3.2</div>
       <h1>AveBrowser <span>Lite</span></h1>
       <p id="message" role="status"></p>
       <section>
@@ -141,7 +78,7 @@
     </div>
   </main>
   <dialog aria-labelledby="heading">
-    <div class="label">Privacy Center · 3.0</div>
+    <div class="label">Privacy Center · 3.2</div>
     <h2 id="heading">Sua privacidade</h2>
     <div class="metrics">
       <div><strong id="blocked"></strong>Requisições bloqueadas</div>
@@ -201,15 +138,14 @@
         </select></label
       >
       <p>
-        O temporizador fecha todas as abas e o AveShield, inclusive durante
-        vídeos. Salve seu trabalho. Preferências valem até sair do aplicativo.
+        O temporizador fecha todas as abas, inclusive durante vídeos. Salve seu
+        trabalho. Preferências valem até sair do aplicativo.
       </p>
     </details>
     <p role="status" id="timerNotice"></p>
     <div id="warning" hidden>
-      Isso fecha o AveShield e todas as abas e descarta histórico, favoritos e
-      cookies. Alterações não salvas podem ser perdidas. Downloads salvos
-      permanecem.
+      Isso fecha todas as abas e descarta histórico, favoritos e cookies.
+      Alterações não salvas podem ser perdidas. Downloads salvos permanecem.
     </div>
     <div class="controls">
       <button id="done" data-a="dismiss">Voltar</button>
@@ -234,8 +170,7 @@
       <p>
         Digite um endereço ou uma busca e pressione Enter. A busca padrão usa o
         DuckDuckGo. Ctrl+L seleciona a barra e Ctrl+T abre outra aba. A estrela
-        salva um favorito temporário. O AveSearch envia ao Google os termos e
-        filtros que você confirmar.
+        salva um favorito temporário.
       </p>
     </details>
     <details>
@@ -253,7 +188,7 @@
       <p>
         Clique em Privado para revisar bloqueios, permissões, histórico, limpeza
         de links e temporizador de inatividade. Limpar e sair encerra a sessão
-        temporária, incluindo cookies e favoritos. Downloads, relatórios salvos
+        temporária, incluindo cookies e favoritos. Downloads
         e conteúdo copiado podem permanecer.
       </p>
       <p>
@@ -263,14 +198,13 @@
       </p>
     </details>
     <details>
-      <summary>AveShield e ferramentas locais</summary>
+      <summary>Botão direito e atalhos</summary>
       <p>
-        Abra código ou JSON para leitura, consulte uma CVE informada na NVD e
-        revise mensagens coladas em Phishing. Remova dados pessoais antes de
-        colar. Domínios organiza listas importadas. AveLinks organiza links
-        fornecidos por você. O Web Explorer permite comparar projetos locais,
-        revisar capturas e exportar relatórios. Confira os resultados antes de
-        compartilhá-los.
+        Clique com o botão direito sobre um link, imagem, texto ou campo para
+        ver as ações disponíveis. Ctrl+P imprime e Ctrl+U abre o código-fonte em
+        outra janela, o que pode repetir a solicitação. Inspecionar abre as
+        ferramentas do Chromium na página. Evite colar comandos desconhecidos no
+        console.
       </p>
     </details>
   </dialog>
@@ -287,37 +221,6 @@
       A consulta envia o nome do site ao Google, sem o caminho ou os parâmetros
       da página.
     </p>
-  </dialog>
-  <dialog id="search" aria-label="AveSearch">
-    <button class="done" data-a="dismiss">Fechar</button>
-    <h2>AveSearch</h2>
-    <p>
-      Pesquise documentos públicos. Ao buscar, você envia os termos e filtros ao
-      Google.
-    </p>
-    <form id="docs" autocomplete="off">
-      <label
-        >Assunto<input
-          name="topic"
-          required
-          maxlength="120"
-          placeholder="Energia solar"
-          autofocus
-      /></label>
-      <label
-        >Site opcional<input
-          name="domain"
-          maxlength="100"
-          placeholder="gov.br"
-          pattern="[a-zA-Z0-9.\-]+"
-      /></label>
-      <label>Palavra no título<input name="heading" maxlength="70" /></label>
-      <label>Excluir palavra<input name="omit" maxlength="50" /></label>
-      <label>Publicado após<input name="since" type="date" /></label>
-      <label><input name="literal" type="checkbox" /> Frase exata</label>
-      <label><input name="pdf" type="checkbox" /> Apenas PDF</label>
-      <button type="submit">Buscar no Google ↗</button>
-    </form>
   </dialog>
   <script src="ui.js"></script>
 </html>

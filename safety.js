@@ -1,4 +1,3 @@
-// Regras locais compartilhadas entre a navegação e a leitura manual de mensagens.
 const AveSafety = (() => {
   const trustedNames = [
     "google.com",
@@ -87,51 +86,6 @@ const AveSafety = (() => {
       flags.push("Link encurtado. O destino final não está visível.");
     return { host, flags };
   }
-  function review(text) {
-    const alerts = new Set(),
-      hosts = new Set();
-    const normalized = text
-      .normalize("NFD")
-      .replace(/\p{M}/gu, "")
-      .toLowerCase();
-    if (
-      /\b(urgente|imediatamente|ultima chance|em ate \d+ horas?|suspensao|bloquead[ao]|urgent|immediately|suspended)\b/.test(
-        normalized,
-      )
-    )
-      alerts.add("A mensagem usa urgência ou ameaça de bloqueio.");
-    if (
-      /\b(senha|password|token|pin|codigo de (acesso|verificacao|seguranca)|seed phrase|one.time code)\b/.test(
-        normalized,
-      )
-    )
-      alerts.add(
-        "Há menção a senha ou código de acesso. Não compartilhe esses dados.",
-      );
-    if (
-      /\b(pix|boleto|transferencia|gift card|pagamento|payment)\b/.test(
-        normalized,
-      )
-    )
-      alerts.add(
-        "Há referência a pagamento. Confirme o destinatário por outro canal.",
-      );
-    if (/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/.test(text))
-      alerts.add(
-        "Há caracteres invisíveis ou de controle de direção no texto.",
-      );
-    for (const match of text.matchAll(/(?:https?:\/\/|www\.)[^\s<>"']+/gi)) {
-      const raw = match[0].replace(/[.,;:!?)]+$/, "");
-      const item = inspect(/^www\./i.test(raw) ? "https://" + raw : raw);
-      if (!item) {
-        alerts.add("Um dos links não pôde ser interpretado.");
-        continue;
-      }
-      hosts.add(item.host);
-      for (const flag of item.flags) alerts.add(flag);
-    }
-    return { alerts: [...alerts], hosts: [...hosts] };
-  }
-  return { inspect, review };
+  return { inspect };
 })();
 if (typeof module !== "undefined") module.exports = AveSafety;

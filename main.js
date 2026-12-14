@@ -1,4 +1,4 @@
-const AveSafety = require("./viewer.safety.js");
+const AveSafety = require("./safety.js");
 let warningOpen = false;
 const {
   app,
@@ -154,7 +154,7 @@ async function createSession() {
         dialog
           .showMessageBox(win, {
             type: "warning",
-            title: "AveShield · Verifique o endereço",
+            title: "AveBrowser · Verifique o endereço",
             message: "Verifique o destino antes de continuar",
             detail:
               "Destino: " +
@@ -233,7 +233,7 @@ async function renew(automatic = false) {
     const fresh = await createSession();
     if (closing) return;
     const previous = privateSession;
-    viewer?.destroy();
+    closeSources();
     privateSession = fresh;
     ask.clear();
     report.clear();
@@ -360,12 +360,148 @@ function select(t) {
   layout();
   render(!t.url);
 }
+const { clipboard } = require("electron");
+const sources = new Set();
+function closeSources() {
+  for (const w of sources) w.destroy();
+}
+function source(url) {
+  if (!web(url)) return;
+  const child = new BrowserWindow({
+    parent: win,
+    width: 960,
+    height: 700,
+    autoHideMenuBar: true,
+    title: "Código-fonte",
+    webPreferences: {
+      session: privateSession,
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      javascript: false,
+      devTools: false,
+    },
+  });
+  sources.add(child);
+  child.once("closed", () => sources.delete(child));
+  const wc = child.webContents;
+  wc.setWindowOpenHandler(() => ({ action: "deny" }));
+  wc.on("will-navigate", (e) => e.preventDefault());
+  wc.on("will-redirect", (e) => e.preventDefault());
+  context(child, wc);
+  wc.loadURL("view-source:" + url).catch(() => {
+    if (!child.isDestroyed()) {
+      child.destroy();
+      dialog.showErrorBox(
+        "Código-fonte",
+        "Não foi possível exibir o código desta página.",
+      );
+    }
+  });
+}
+function context(owner, wc, tab) {
+  wc.on("context-menu", (event, p) => {
+    event.preventDefault();
+    const frame = p.frame;
+    const url = wc.getURL();
+    const valid = () =>
+      !busy &&
+      !closing &&
+      !owner.isDestroyed() &&
+      !wc.isDestroyed() &&
+      wc.getURL() === url &&
+      (!tab || (current === tab && !panel && !tab.error)) &&
+      (!frame || !frame.detached);
+    if (!valid()) return;
+    const items = [];
+    function item(label, fn, enabled = true, accelerator) {
+      items.push({
+        label,
+        enabled,
+        accelerator,
+        registerAccelerator: false,
+        click: () => {
+          if (valid()) fn();
+        },
+      });
+    }
+    function sep() {
+      if (items.length && items.at(-1).type !== "separator")
+        items.push({ type: "separator" });
+    }
+    if (tab) {
+      const h = wc.navigationHistory;
+      item("←  Voltar", () => run("back"), h.canGoBack());
+      item("→  Avançar", () => run("forward"), h.canGoForward());
+      item("↻  Recarregar", () => run("reload"), true, "CmdOrCtrl+R");
+      sep();
+      if (web(p.linkURL)) {
+        item("Abrir link em nova aba", () => {
+          add();
+          navigate(p.linkURL);
+        });
+        item("Copiar endereço do link", () => clipboard.writeText(p.linkURL));
+        sep();
+      }
+      if (p.mediaType === "image" && p.hasImageContents) {
+        item("Copiar imagem", () => wc.copyImageAt(p.x, p.y));
+        if (web(p.srcURL)) {
+          item("Copiar endereço da imagem", () =>
+            clipboard.writeText(p.srcURL),
+          );
+          item("Salvar imagem como…", () => wc.downloadURL(p.srcURL));
+        }
+        sep();
+      }
+    }
+    const e = p.editFlags;
+    if (p.isEditable) {
+      item("Desfazer", () => wc.undo(), e.canUndo, "CmdOrCtrl+Z");
+      item("Refazer", () => wc.redo(), e.canRedo, "CmdOrCtrl+Shift+Z");
+      sep();
+      item("Recortar", () => wc.cut(), e.canCut, "CmdOrCtrl+X");
+    }
+    item("Copiar", () => wc.copy(), e.canCopy, "CmdOrCtrl+C");
+    if (p.isEditable)
+      item("Colar", () => wc.paste(), e.canPaste, "CmdOrCtrl+V");
+    item(
+      "Selecionar tudo",
+      () => wc.selectAll(),
+      e.canSelectAll,
+      "CmdOrCtrl+A",
+    );
+    if (tab && web(url)) {
+      sep();
+      item("Imprimir…", () => wc.print({ silent: false }), true, "CmdOrCtrl+P");
+      item(
+        "Ver código-fonte da página",
+        () => source(url),
+        true,
+        "CmdOrCtrl+U",
+      );
+      item("Inspecionar", () => wc.inspectElement(p.x, p.y));
+    }
+    Menu.buildFromTemplate(items).popup({ window: owner });
+  });
+}
 function keys(wc) {
   wc.on("before-input-event", (e, k) => {
     if (k.type !== "keyDown" || !(k.control || k.meta) || k.alt) return;
+    if (
+      !panel &&
+      !busy &&
+      current?.url &&
+      !current.error &&
+      ["p", "u"].includes(k.key.toLowerCase())
+    ) {
+      e.preventDefault();
+      const page = current.view.webContents;
+      if (k.key.toLowerCase() === "p") page.print({ silent: false });
+      else source(page.getURL());
+      return;
+    }
     const command = {
       l: "focus",
-      o: "viewer",
       t: "new",
       w: "close",
       r: "reload",
@@ -393,6 +529,7 @@ function add() {
   win.contentView.addChildView(view);
   const wc = view.webContents;
   keys(wc);
+  context(win, wc, t);
   wc.setWindowOpenHandler(({ url }) => {
     if (web(url) && !closing && !panel && tabs.includes(t)) {
       add();
@@ -471,69 +608,6 @@ function navigate(url) {
   render();
   current.view.webContents.loadURL(url).catch(() => {});
 }
-let viewer;
-let requestedTool;
-function openViewer(tool) {
-  requestedTool = tool;
-  if (viewer && !viewer.isDestroyed()) {
-    if (!viewer.webContents.isLoading())
-      viewer.webContents.send("open-tool", tool);
-    if (viewer.isMinimized()) viewer.restore();
-    viewer.show();
-    viewer.focus();
-    return;
-  }
-  const child = new BrowserWindow({
-    parent: win,
-    width: 1040,
-    height: 730,
-    minWidth: 770,
-    minHeight: 520,
-    backgroundColor: "#100e19",
-    webPreferences: {
-      sandbox: true,
-      contextIsolation: true,
-      nodeIntegration: false,
-      preload: path.join(__dirname, "viewer-bridge.js"),
-      partition: "ave-viewer",
-    },
-  });
-  viewer = child;
-  const downloads = child.webContents.session;
-  const saveInventory = (event, item, wc) => {
-    if (wc === child.webContents)
-      item.setSaveDialogOptions({ title: "Salvar arquivo no dispositivo" });
-  };
-  downloads.on("will-download", saveInventory);
-  child.once("closed", () =>
-    downloads.removeListener("will-download", saveInventory),
-  );
-  child.webContents.on("will-navigate", (e) => e.preventDefault());
-  child.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-  child.on("closed", () => {
-    if (viewer === child) viewer = null;
-  });
-  child.webContents.once("did-finish-load", () =>
-    child.webContents.send("open-tool", requestedTool),
-  );
-  child.loadFile("viewer.html");
-}
-ipcMain.on("manual-cve", (event, id) => {
-  if (
-    closing ||
-    busy ||
-    panel ||
-    !viewer ||
-    event.sender !== viewer.webContents ||
-    event.senderFrame !== viewer.webContents.mainFrame
-  )
-    return;
-  if (typeof id !== "string" || !/^CVE-[0-9]{4}-[0-9]{4,19}$/.test(id)) return;
-  viewer.hide();
-  win.focus();
-  add();
-  navigate("https://nvd.nist.gov/vuln/detail/" + id);
-});
 function run(action, value) {
   if (closing || !current) return;
   const wc = current.view.webContents,
@@ -543,7 +617,6 @@ function run(action, value) {
     (panel &&
       ![
         "dismiss",
-        "publicSearch",
         "reputation",
         "renew",
         "exit",
@@ -592,14 +665,6 @@ function run(action, value) {
     case "focus":
       win.webContents.focus();
       render(true);
-      break;
-    case "links":
-    case "explorer":
-    case "domains":
-    case "mail":
-    case "cve":
-    case "viewer":
-      openViewer(action);
       break;
     case "new":
       add();
@@ -650,18 +715,6 @@ function run(action, value) {
       ).popup({ window: win });
       break;
     }
-    case "publicSearch":
-      if (
-        panel !== "search" ||
-        typeof value !== "string" ||
-        !value.trim() ||
-        value.length > 500
-      )
-        return;
-      panel = false;
-      add();
-      navigate("https://www.google.com/search?q=" + encodeURIComponent(value));
-      break;
     case "reputation":
       if (panel !== "risk" || !value || value !== protection(current).host)
         return;
@@ -674,7 +727,6 @@ function run(action, value) {
       break;
     case "info":
     case "risk":
-    case "search":
     case "privacy":
       panel = action;
       layout();
@@ -715,6 +767,7 @@ app
     win.webContents.on("will-navigate", (e) => e.preventDefault());
     win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     keys(win.webContents);
+    context(win, win.webContents);
     ipcMain.on("command", (e, ...args) => {
       if (
         e.sender === win.webContents &&
@@ -728,7 +781,7 @@ app
       if (closing) return;
       closing = true;
       win.hide();
-      viewer?.destroy();
+      closeSources();
       for (const t of tabs) t.view.webContents.close();
       favorites.clear();
       recent.length = 0;
@@ -750,34 +803,3 @@ app
     dialog.showErrorBox("Falha ao iniciar", err.message);
     app.exit(1);
   });
-
-ipcMain.handle("snapshot", async (event) => {
-  if (
-    !viewer ||
-    event.sender !== viewer.webContents ||
-    event.senderFrame !== viewer.webContents.mainFrame ||
-    closing ||
-    busy ||
-    panel ||
-    !current?.url ||
-    current.error
-  )
-    return "Abra uma página antes de capturar.";
-  const tab = current;
-  try {
-    const image = await tab.view.webContents.capturePage();
-    if (image.isEmpty() || current !== tab || closing || !viewer)
-      return "Página indisponível.";
-    const { filePath, canceled } = await dialog.showSaveDialog(viewer, {
-      title: "Salvar a área visível da página em PNG",
-      defaultPath: "pagina.png",
-      filters: [{ name: "PNG", extensions: ["png"] }],
-    });
-    if (canceled || !filePath || !tabs.includes(tab))
-      return "Captura cancelada.";
-    await require("node:fs/promises").writeFile(filePath, image.toPNG());
-    return "Captura salva em PNG.";
-  } catch {
-    return "Não foi possível salvar a captura.";
-  }
-});

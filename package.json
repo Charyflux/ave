@@ -1,12 +1,12 @@
 {
   "name": "avebrowser-lite",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "main": "main.js",
-  "description": "AveBrowser Lite com guia interativo, AveSearch, alertas locais de phishing e sessões temporárias",
+  "description": "AveBrowser Lite com navegação privada, menu contextual e alertas locais",
   "author": "Charyflux",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test.js inventory.test.js phishing.test.js links.test.js",
+    "test": "node --test test.js phishing.test.js",
     "build:win": "electron-builder --win nsis --x64 --publish never",
     "tor": "electron . --tor"
   },
@@ -22,9 +22,7 @@
       "policy.js",
       "bridge.js",
       "ui.*",
-      "viewer.*",
-      "format-worker.js",
-      "viewer-bridge.js"
+      "safety.js"
     ],
     "win": {
       "signAndEditExecutable": false
@@ -34,9 +32,5 @@
       "allowToChangeInstallationDirectory": true
     }
   },
-  "repository": "https://github.com/Charyflux/ave.git",
-  "dependencies": {
-    "codemirror": "5.65.21",
-    "prettier": "3.10.3"
-  }
+  "repository": "https://github.com/Charyflux/ave.git"
 }

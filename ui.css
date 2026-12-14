@@ -398,47 +398,6 @@ dialog[open] {
   overscroll-behavior: contain;
 }
 
-.extensions {
-  display: flex;
-  flex: none;
-  gap: 2px;
-  align-items: center;
-  padding: 0 6px;
-  border-inline: 1px solid #494055;
-}
-.extensions button {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  color: #78f3d9;
-}
-.extensions svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.9;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  pointer-events: none;
-}
-.extensions [data-a="domains"] {
-  color: #bda0ff;
-}
-.extensions [data-a="mail"] {
-  color: #ffc579;
-}
-.extensions [data-a="cve"] {
-  color: #83ccff;
-}
-.extensions button:hover {
-  background: #433959;
-}
-.extensions button:focus-visible {
-  outline: 2px solid currentColor;
-}
 @media (max-width: 1050px) {
   nav {
     gap: 2px;
@@ -447,21 +406,7 @@ dialog[open] {
   nav button {
     padding-inline: 6px;
   }
-  .extensions {
-    gap: 0;
-    padding: 0 3px;
-  }
-  .extensions button {
-    width: 30px;
-  }
 }
-.extensions [data-a="explorer"] {
-  color: #ff95dd;
-}
-.extensions [data-a="links"] {
-  color: #a5f57b;
-}
-
 dialog {
   width: min(640px, 94vw);
   padding: 22px;
@@ -551,9 +496,6 @@ dialog .controls {
   font-size: 22px;
   color: #88ffe1;
 }
-[data-a="search"] {
-  color: #d2baff;
-}
 [data-a="risk"] {
   color: #aaa5c0;
   display: grid;
@@ -581,29 +523,6 @@ dialog .notice {
 #hostname {
   overflow-wrap: anywhere;
 }
-#docs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  padding: 12px;
-}
-#docs label:first-child,
-#docs button {
-  grid-column: 1/-1;
-}
-#docs input:not([type="checkbox"]) {
-  display: block;
-  width: 100%;
-  margin-top: 5px;
-  background: #100e1d;
-  padding: 8px;
-  color: white;
-  color-scheme: dark;
-}
-#docs input[type="checkbox"] {
-  width: auto;
-}
-#docs button,
 #rep {
   background: #6139aa;
 }
