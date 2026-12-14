@@ -30,5 +30,6 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
     }
-  }
+  },
+  "repository": "https://github.com/Charyflux/ave.git"
 }
