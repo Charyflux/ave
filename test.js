@@ -26,3 +26,11 @@ test("Bloqueio por domínio", () => {
   assert.ok(tracker("https://a.doubleclick.net/ad"));
   assert.ok(!tracker("https://notdoubleclick.net"));
 });
+
+test("Bloqueio de rastreadores sem correspondência parcial", () => {
+  assert.ok(tracker("https://bat.bing.com/action"));
+  assert.ok(tracker("https://a.clarity.ms/collect"));
+  assert.ok(!tracker("https://www.bing.com/"));
+  assert.ok(!tracker("https://example.org/?q=clarity.ms"));
+  assert.ok(!tracker("https://clarity.ms.example.org/"));
+});

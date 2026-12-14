@@ -20,7 +20,37 @@ input.onkeydown = (e) => {
     input.select();
   }
 };
+const panel = $("dialog"),
+  warning = $("#warning"),
+  renew = $("#renew");
+panel.oncancel = (e) => {
+  e.preventDefault();
+  ave.send("dismiss");
+};
+renew.onclick = () => {
+  if (warning.hidden) {
+    warning.hidden = false;
+    renew.textContent = "Fechar abas e limpar";
+    $("#done").textContent = "Cancelar";
+    $("#done").focus();
+  } else ave.send("renew");
+};
 ave.listen((s) => {
+  if (s.panel) {
+    $("#blocked").textContent = s.count;
+    for (const key of ["denied", "visits", "saved"])
+      $("#" + key).textContent = s[key];
+    $("#route").textContent = s.tor
+      ? "Proxy local solicitado · Tor não verificado"
+      : "Rede do sistema · IP não ocultado pelo Lite";
+    if (!panel.open) {
+      warning.hidden = true;
+      renew.textContent = "Nova sessão";
+      $("#done").textContent = "Voltar";
+      panel.showModal();
+    }
+    renew.disabled = $("#done").disabled = s.busy;
+  } else if (panel.open) panel.close();
   const key = JSON.stringify([s.id, s.tabs]);
   if (key !== tabKey) {
     tabKey = key;

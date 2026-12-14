@@ -2,7 +2,7 @@
 
 <div align="center">
 
-**2.0.0** · Experimental · Electron 45 · Windows x64 e Linux
+**2.1.0 · Privacy Edition** · Experimental · Electron 45 · Windows x64 e Linux
 
 [Começar](#primeiros-passos)　·　[Windows](#windows-x64)　·　[Linux](#linux)　·　[Atalhos](#atalhos)　·　[Privacidade](#privacidade)　·　[Ajuda](#ajuda)
 
@@ -14,6 +14,16 @@ O AveBrowser Lite é um navegador para sessões temporárias. Abra várias abas,
 
 > [!IMPORTANT]
 > **Os downloads ficam no dispositivo.** A limpeza local também não apaga registros de sites, provedores de internet ou contas conectadas.
+
+## Nova sessão sem fechar o navegador
+
+1. Clique em **Privado** no topo da janela ou em **Privacidade** na nova aba.
+2. Confira quantas requisições foram bloqueadas, quantos pedidos de permissão foram negados e quantos itens há no histórico e nos favoritos. Os contadores são locais e incluem repetições.
+3. Escolha **Nova sessão** e confirme em **Fechar abas e limpar**. Para manter as abas abertas, clique em **Cancelar** ou pressione Esc.
+
+O Lite fecha todas as abas e cria uma sessão independente em memória. Cookies, armazenamento dos sites, histórico, favoritos e contadores anteriores deixam de estar disponíveis na nova sessão. Salve seu trabalho antes de confirmar. Downloads salvos permanecem no disco. A troca de sessão não muda seu IP nem garante anonimato.
+
+A edição 2.1 amplia a lista para 20 domínios de publicidade e rastreamento, incluindo seus subdomínios. O filtro funciona localmente, sem enviar o histórico a um serviço de análise. O painel não verifica conexões externas.
 
 ## Primeiros passos
 

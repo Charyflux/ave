@@ -17,6 +17,87 @@ if (tor) {
     "disable_non_proxied_udp",
   );
 }
+let panel = false,
+  busy = false,
+  generation = 0,
+  denied = 0;
+async function createSession() {
+  const fresh = session.fromPartition("ave-memory-" + ++generation, {
+    cache: false,
+  });
+  if (fresh.isPersistent()) throw Error("Sessão persistente");
+  await fresh.setProxy(
+    tor
+      ? { mode: "fixed_servers", proxyRules: "socks5://127.0.0.1:9050" }
+      : { mode: "system" },
+  );
+  fresh.setPermissionRequestHandler((wc, p, cb) => {
+    cb(false);
+    if (fresh === privateSession) {
+      denied++;
+      render();
+    }
+  });
+  fresh.setPermissionCheckHandler(() => false);
+  fresh.on("will-download", (_, item) =>
+    item.setSaveDialogOptions({
+      title: "O arquivo ficará no disco após sair",
+    }),
+  );
+  fresh.webRequest.onBeforeRequest((d, cb) => {
+    const cancel = tracker(d.url);
+    cb({ cancel });
+    if (cancel && fresh === privateSession) {
+      count++;
+      render();
+    }
+  });
+
+  return fresh;
+}
+async function renew() {
+  if (busy || !panel) return;
+  busy = true;
+  render();
+  try {
+    const fresh = await createSession();
+    if (closing) return;
+    const previous = privateSession;
+    privateSession = fresh;
+    current = null;
+    for (const t of tabs.splice(0)) {
+      win.contentView.removeChildView(t.view);
+      t.view.webContents.close();
+    }
+    recent.length = 0;
+    favorites.clear();
+    count = 0;
+    denied = 0;
+    panel = false;
+    busy = false;
+    add();
+    const results = await Promise.allSettled([
+      previous.closeAllConnections(),
+      previous.clearAuthCache(),
+      previous.clearCache(),
+      previous.clearStorageData(),
+    ]);
+    if (!closing && results.some((r) => r.status === "rejected"))
+      dialog.showErrorBox(
+        "Limpeza parcial",
+        "A nova sessão foi isolada. Feche o aplicativo para descartar a sessão anterior.",
+      );
+  } catch {
+    if (!closing)
+      dialog.showErrorBox(
+        "Nova sessão indisponível",
+        "Feche e reabra o navegador para iniciar outra sessão.",
+      );
+  } finally {
+    busy = false;
+    if (!closing) render();
+  }
+}
 let win,
   privateSession,
   current,
@@ -38,6 +119,11 @@ function render(focus = false) {
     forward: h.canGoForward(),
     star: favorites.has(current.url),
     count,
+    panel,
+    busy,
+    denied,
+    visits: recent.length,
+    saved: favorites.size,
     tor,
     focus,
   });
@@ -51,7 +137,7 @@ function layout() {
     width,
     height: Math.max(0, height - 104),
   });
-  current.view.setVisible(Boolean(current.url && !current.error));
+  current.view.setVisible(Boolean(!panel && current.url && !current.error));
 }
 function select(t) {
   if (!t) return;
@@ -94,7 +180,7 @@ function add() {
   const wc = view.webContents;
   keys(wc);
   wc.setWindowOpenHandler(({ url }) => {
-    if (web(url) && !closing) {
+    if (web(url) && !closing && !panel && tabs.includes(t)) {
       add();
       navigate(url);
     }
@@ -105,6 +191,7 @@ function add() {
       if (!web(url)) e.preventDefault();
     });
   function update(url) {
+    if (!tabs.includes(t)) return;
     if (!web(url)) return;
     t.url = url;
     t.title = new URL(url).hostname;
@@ -149,6 +236,7 @@ function run(action, value) {
   if (closing || !current) return;
   const wc = current.view.webContents,
     h = wc.navigationHistory;
+  if (busy || (panel && !["dismiss", "renew", "exit"].includes(action))) return;
   switch (action) {
     case "go":
       if (typeof value === "string") {
@@ -211,16 +299,19 @@ function run(action, value) {
       break;
     }
     case "privacy":
-      dialog.showMessageBox(win, {
-        message: "Sessão temporária",
-        detail:
-          (tor
-            ? "Proxy SOCKS5 local solicitado na porta 9050. A identidade do proxy não é verificada."
-            : "Rede do sistema. Se usar VPN, verifique a conexão no aplicativo da VPN.") +
-          "\\n" +
-          count +
-          " requisições bloqueadas por lista local. Fechar a janela descarta o histórico, favoritos e cookies desta sessão. Downloads e registros externos permanecem. Não há garantia de anonimato.",
-      });
+      panel = true;
+      layout();
+      win.webContents.focus();
+      render();
+      break;
+    case "dismiss":
+      panel = false;
+      layout();
+      render(!current.url);
+      if (current.url && !current.error) wc.focus();
+      break;
+    case "renew":
+      void renew();
       break;
     case "exit":
       win.close();
@@ -230,28 +321,7 @@ app
   .whenReady()
   .then(async () => {
     Menu.setApplicationMenu(null);
-    privateSession = session.fromPartition("ave-memory", { cache: false });
-    if (privateSession.isPersistent()) throw Error("Sessão persistente");
-    await privateSession.setProxy(
-      tor
-        ? { mode: "fixed_servers", proxyRules: "socks5://127.0.0.1:9050" }
-        : { mode: "system" },
-    );
-    privateSession.setPermissionRequestHandler((wc, p, cb) => cb(false));
-    privateSession.setPermissionCheckHandler(() => false);
-    privateSession.on("will-download", (_, item) =>
-      item.setSaveDialogOptions({
-        title: "O arquivo ficará no disco após sair",
-      }),
-    );
-    privateSession.webRequest.onBeforeRequest((d, cb) => {
-      const cancel = tracker(d.url);
-      cb({ cancel });
-      if (cancel) {
-        count++;
-        render();
-      }
-    });
+    privateSession = await createSession();
     win = new BrowserWindow({
       width: 1220,
       height: 810,
