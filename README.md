@@ -25,7 +25,7 @@ O AveBrowser Lite é um navegador para sessões temporárias. Abra várias abas,
 
 **Primeira navegação** — Abra o Lite, digite `example.org` e pressione **Enter**. A seta ao lado da barra faz a mesma coisa. Domínios abrem por HTTPS por padrão. Se você digitar uma pesquisa, o Lite envia o texto ao Google.
 
-**Durante a sessão** — Use **＋** para abrir uma aba, **☆** para guardar a página e **Favoritos** para voltar a ela. As setas percorrem as páginas da aba atual. O painel **AveVPN** mostra o modo de rede e a contagem de requisições bloqueadas.
+**Durante a sessão** — Use **＋** para abrir uma aba, **☆** para guardar a página e **Favoritos** para voltar a ela. As setas percorrem as páginas da aba atual. O indicador **Privado** mostra o modo de rede e a contagem de requisições bloqueadas.
 
 **Ao terminar** — Escolha **Limpar e sair**, feche a janela ou feche a última aba. As abas compartilham cookies e dados de sites enquanto a sessão estiver aberta.
 
@@ -88,10 +88,6 @@ Nas próximas vezes, basta abrir o terminal na pasta `ave` e executar `npm start
 | Câmera, microfone e localização | O navegador nega solicitações de permissão. Algumas funções de sites podem ficar indisponíveis |
 | Arquivos e registros | Downloads, dados de versões anteriores, registros do sistema e relatórios de falha podem permanecer |
 | Identidade online | Sites podem reconhecer o usuário por login, endereço IP ou características do navegador |
-
-### AveVPN · piloto experimental
-
-Clique em **AveVPN** no topo da janela para ver a detecção local da interface e os limites de privacidade. O painel não ativa uma VPN, não verifica o servidor e não interrompe a navegação em caso de queda. Consulte o [guia do piloto privado](avevpn/README.md). O serviço ainda não está disponível para conexão.
 
 ### Rede do sistema, VPN e Tor
 

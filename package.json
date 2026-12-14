@@ -20,7 +20,6 @@
     "files": [
       "main.js",
       "policy.js",
-      "vpn.js",
       "bridge.js",
       "ui.*"
     ],

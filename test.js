@@ -26,25 +26,3 @@ test("Bloqueio por domínio", () => {
   assert.ok(tracker("https://a.doubleclick.net/ad"));
   assert.ok(!tracker("https://notdoubleclick.net"));
 });
-
-const { observe } = require("./vpn");
-test("AveVPN retorna apenas um estado local", () => {
-  assert.equal(
-    observe(() => ({ Outra: [{ internal: false }] })),
-    "absent",
-  );
-  assert.equal(
-    observe(() => ({ AveVPN: [{ internal: true }] })),
-    "absent",
-  );
-  assert.equal(
-    observe(() => ({ AveVPN: [{ internal: false }] })),
-    "present",
-  );
-  assert.equal(
-    observe(() => {
-      throw Error();
-    }),
-    "unknown",
-  );
-});
