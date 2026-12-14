@@ -20,6 +20,11 @@ input.onkeydown = (e) => {
     input.select();
   }
 };
+const panel = $("dialog");
+panel.oncancel = (e) => {
+  e.preventDefault();
+  ave.send("dismiss");
+};
 ave.listen((s) => {
   const key = JSON.stringify([s.id, s.tabs]);
   if (key !== tabKey) {
@@ -59,9 +64,24 @@ ave.listen((s) => {
   }
   for (const a of ["back", "forward"]) $("[data-a=" + a + "]").disabled = !s[a];
   $("[data-a=star]").textContent = s.star ? "★" : "☆";
-  $("#mode").textContent = s.tor
-    ? "Privado · Proxy local 9050"
-    : "Privado · Rede do sistema";
+  const state =
+    {
+      present: "Interface detectada",
+      absent: "Interface não detectada",
+      unknown: "Verificação indisponível",
+    }[s.vpn] || "Verificando";
+  const label = "AveVPN · " + state;
+  if ($("#mode").textContent !== label) {
+    $("#mode").textContent = label;
+    $("#observation").textContent = state;
+  }
+  $("#route").textContent = s.tor
+    ? "Proxy local solicitado na porta 9050. Circuito Tor não verificado."
+    : "O navegador segue a rede do sistema.";
+  $("#blocked").textContent =
+    "Requisições bloqueadas nesta sessão · " + s.count;
+  if (s.panel && !panel.open) panel.showModal();
+  if (!s.panel && panel.open) panel.close();
   $("#shield").textContent = "Privacidade · " + s.count + " bloqueios";
   $("main").hidden = Boolean(s.url && !s.error);
   const message = s.error || "O anonimato começa no que você escolhe revelar.";

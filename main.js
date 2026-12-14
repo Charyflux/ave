@@ -9,6 +9,16 @@ const {
 } = require("electron");
 const { address, web, tracker } = require("./policy");
 const path = require("node:path");
+const { observe } = require("./vpn");
+let panel = false;
+let vpn = "unknown";
+function refreshVPN() {
+  const next = observe();
+  if (next !== vpn) {
+    vpn = next;
+    render();
+  }
+}
 const tor = process.argv.includes("--tor");
 if (tor) {
   app.commandLine.appendSwitch("disable-quic");
@@ -38,6 +48,8 @@ function render(focus = false) {
     forward: h.canGoForward(),
     star: favorites.has(current.url),
     count,
+    panel,
+    vpn,
     tor,
     focus,
   });
@@ -51,7 +63,7 @@ function layout() {
     width,
     height: Math.max(0, height - 104),
   });
-  current.view.setVisible(Boolean(current.url && !current.error));
+  current.view.setVisible(Boolean(!panel && current.url && !current.error));
 }
 function select(t) {
   if (!t) return;
@@ -149,6 +161,7 @@ function run(action, value) {
   if (closing || !current) return;
   const wc = current.view.webContents,
     h = wc.navigationHistory;
+  if (panel && action !== "dismiss" && action !== "exit") return;
   switch (action) {
     case "go":
       if (typeof value === "string") {
@@ -211,16 +224,17 @@ function run(action, value) {
       break;
     }
     case "privacy":
-      dialog.showMessageBox(win, {
-        message: "Sessão temporária",
-        detail:
-          (tor
-            ? "Proxy SOCKS5 local solicitado na porta 9050. A identidade do proxy não é verificada."
-            : "Rede do sistema. Se usar VPN, verifique a conexão no aplicativo da VPN.") +
-          "\\n" +
-          count +
-          " requisições bloqueadas por lista local. Fechar a janela descarta o histórico, favoritos e cookies desta sessão. Downloads e registros externos permanecem. Não há garantia de anonimato.",
-      });
+      panel = true;
+      vpn = observe();
+      layout();
+      win.webContents.focus();
+      render();
+      break;
+    case "dismiss":
+      panel = false;
+      layout();
+      render(!current.url);
+      if (current.url && !current.error) wc.focus();
       break;
     case "exit":
       win.close();
@@ -296,6 +310,8 @@ app
     });
     await win.loadFile("ui.html");
     add();
+    refreshVPN();
+    setInterval(refreshVPN, 5000).unref();
   })
   .catch((err) => {
     dialog.showErrorBox("Falha ao iniciar", err.message);

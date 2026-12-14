@@ -54,5 +54,26 @@
       </footer>
     </div>
   </main>
+  <dialog aria-labelledby="vpn-title">
+    <div class="label">Privacidade local</div>
+    <h2 id="vpn-title">AveVPN</h2>
+    <output id="observation"></output>
+    <p id="route"></p>
+    <p>
+      O Lite verifica apenas se existe uma interface chamada AveVPN. Isso não
+      confirma criptografia, roteamento nem retenção de dados pelo provedor.
+    </p>
+    <p>
+      Para usar um túnel próprio, ative o perfil AveVPN no cliente WireGuard. O
+      navegador continua funcionando se a VPN cair.
+    </p>
+    <hr />
+    <strong id="blocked"></strong>
+    <p>
+      Cookies, histórico e favoritos ficam na sessão. Downloads e registros
+      externos podem permanecer.
+    </p>
+    <button id="done" data-a="dismiss">Voltar à navegação</button>
+  </dialog>
   <script src="ui.js"></script>
 </html>

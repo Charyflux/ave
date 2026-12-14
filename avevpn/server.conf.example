@@ -1,0 +1,9 @@
+# Modelo incompleto para um único dispositivo. Não versionar chaves reais.
+[Interface]
+Address = 10.77.34.1/24
+ListenPort = 51820
+PrivateKey = <CHAVE_PRIVADA_LOCAL_DO_SERVIDOR>
+
+[Peer]
+PublicKey = <CHAVE_PUBLICA_DO_DISPOSITIVO>
+AllowedIPs = 10.77.34.2/32

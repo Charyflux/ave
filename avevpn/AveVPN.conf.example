@@ -1,0 +1,10 @@
+# Preencher fora do repositório. Perfil do dispositivo.
+[Interface]
+Address = 10.77.34.2/32
+PrivateKey = <CHAVE_PRIVADA_LOCAL_DO_DISPOSITIVO>
+DNS = <RESOLVEDOR_IPV4>
+
+[Peer]
+PublicKey = <CHAVE_PUBLICA_DO_SERVIDOR>
+Endpoint = <ENDERECO_PUBLICO_DO_SERVIDOR>:51820
+AllowedIPs = 0.0.0.0/0, ::/0
