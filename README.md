@@ -2,7 +2,7 @@
 
 <div align="center">
 
-**3.2.0 · Menu contextual** · Experimental · Electron 45 · Windows x64 e Linux
+**3.3.0 · AveLens** · Experimental · Electron 45 · Windows x64 e Linux
 
 [Privacy Center](#privacy-center) · [Botão direito](#botão-direito)　·　[Começar](#primeiros-passos)　·　[Windows](#windows-x64)　·　[Linux](#linux)　·　[Atalhos](#atalhos)　·　[Privacidade](#privacidade)　·　[Ajuda](#ajuda)
 
@@ -15,6 +15,12 @@
 - **ⓘ Guia do navegador** abre no topo, ao lado do indicador de privacidade. Expanda cada seção para conhecer os recursos e limites. Use Esc para voltar à página.
 - **Escudo na barra de endereços** mostra a análise local. Clique para ver os motivos. Cinza indica ausência de análise, verde indica que nenhum sinal foi detectado, amarelo pede atenção e vermelho indica risco elevado. Algumas grafias enganosas e envios HTTP sem criptografia na navegação principal geram avisos antes de prosseguir. A verificação de formulários ocorre no documento principal ao carregar e pode perder alterações posteriores. Há falsos positivos e falsos negativos.
 - **Consulta opcional** abre o relatório de transparência do Google com o nome do site, sem caminho ou parâmetros. Evite consultar domínios internos. A análise automática não envia endereços ao serviço.
+## AveLens
+
+Clique na lupa ao lado da estrela de favoritos para conferir o domínio, a conexão HTTP ou HTTPS e os alertas locais da aba atual. O painel também mostra a configuração de rede, o estado do histórico e os totais de bloqueios e permissões negadas de todas as abas da sessão. Feche com Esc ou **Voltar à navegação**.
+
+O AveLens vem integrado ao aplicativo para Windows e Linux. Não requer instalação separada e abrir o painel não faz consultas externas. HTTPS indica uma conexão criptografada e não garante a legitimidade do site. Confirme o domínio antes de enviar dados.
+
 ## Botão direito
 
 O menu nativo acompanha o tema do sistema. As extensões e o AveSearch foram removidos. A barra continua pesquisando pelo DuckDuckGo.

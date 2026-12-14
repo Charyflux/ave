@@ -85,7 +85,36 @@ ave.listen((s) => {
     s.risk.flags.join(" ") || "As verificações locais são limitadas.";
   $("#rep").disabled = !s.risk.host;
   $("#rep").onclick = () => ave.send("reputation", s.risk.host);
-  for (const id of ["risk", "info"]) {
+  if (s.panel === "lens") {
+    const { host, level, flags } = s.risk;
+    $("#lensHost").textContent =
+      host ||
+      (s.error
+        ? "Página indisponível"
+        : s.url
+          ? "Aguardando a página"
+          : "Nova aba");
+    $("#lensProtocol").textContent = !host
+      ? "Conexão não avaliada"
+      : s.url.startsWith("https:")
+        ? "HTTPS · Conexão criptografada"
+        : "HTTP · Sem criptografia";
+    $("#lensLevel").dataset.level = level;
+    $("#lensLevel").textContent = labels[level];
+    $("#lensNotes").textContent = s.error
+      ? "Não foi possível concluir a navegação."
+      : flags.join(" ") ||
+        "Nenhum alerta nas verificações locais de endereço e formulários.";
+    $("#lensNet").textContent = s.tor
+      ? "Proxy local solicitado"
+      : "Rede do sistema";
+    $("#lensBlocks").textContent = s.count;
+    $("#lensDenied").textContent = s.denied;
+    $("#lensHistory").textContent = s.settings.history
+      ? "Ativado"
+      : "Desativado";
+  }
+  for (const id of ["risk", "info", "lens"]) {
     const d = $("#" + id);
     if (s.panel === id && !d.open) {
       d.oncancel = panel.oncancel;

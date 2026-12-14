@@ -48,7 +48,29 @@
         placeholder="Pesquisar no DuckDuckGo ou digitar endereço"
       /><button title="Ir" type="submit">➜</button>
     </form>
-    <button data-a="star" title="Favoritar nesta sessão">☆</button>
+    <button data-a="star" title="Favoritar nesta sessão">☆</button
+    ><button
+      data-a="lens"
+      title="AveLens · Página e privacidade"
+      aria-label="Abrir AveLens"
+      aria-haspopup="dialog"
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 40 40"
+        width="30"
+        height="30"
+        fill="none"
+      >
+        <circle cx="20" cy="20" r="19" fill="#14132a" stroke="#8262ff" />
+        <g stroke="#16e4dd" stroke-width="3" stroke-linecap="round">
+          <circle cx="17" cy="17" r="10" />
+          <path d="M24 24L32 32" />
+        </g>
+        <circle cx="17" cy="17" r="6" stroke="#a580ff" stroke-width="2" />
+        <circle cx="17" cy="17" r="3" fill="white" />
+      </svg>
+    </button>
 
     <button data-a="favorites">Favoritos</button
     ><button data-a="history">Histórico</button
@@ -63,7 +85,7 @@
       </svg>
     </div>
     <div class="intro">
-      <div class="label">Privacy Center · 3.2</div>
+      <div class="label">Privacy Center · 3.3</div>
       <h1>AveBrowser <span>Lite</span></h1>
       <p id="message" role="status"></p>
       <section>
@@ -78,7 +100,7 @@
     </div>
   </main>
   <dialog aria-labelledby="heading">
-    <div class="label">Privacy Center · 3.2</div>
+    <div class="label">Privacy Center · 3.3</div>
     <h2 id="heading">Sua privacidade</h2>
     <div class="metrics">
       <div><strong id="blocked"></strong>Requisições bloqueadas</div>
@@ -174,7 +196,13 @@
       </p>
     </details>
     <details>
-      <summary>Escudo e phishing</summary>
+      <summary>AveLens e proteção contra phishing</summary>
+      <p>
+        A lupa ao lado da estrela mostra a conexão da página, os sinais de risco
+        e os totais da sessão. Abrir o AveLens não envia dados a serviços
+        externos. HTTPS protege a conexão e também pode ser usado por páginas
+        falsas.
+      </p>
       <p>
         Clique no escudo para conferir o endereço e os motivos do alerta. Cinza
         indica análise indisponível, verde indica ausência de sinais conhecidos,
@@ -188,8 +216,8 @@
       <p>
         Clique em Privado para revisar bloqueios, permissões, histórico, limpeza
         de links e temporizador de inatividade. Limpar e sair encerra a sessão
-        temporária, incluindo cookies e favoritos. Downloads
-        e conteúdo copiado podem permanecer.
+        temporária, incluindo cookies e favoritos. Downloads e conteúdo copiado
+        podem permanecer.
       </p>
       <p>
         A rede padrão expõe seu IP. O proxy opcional depende de um serviço Tor
@@ -221,6 +249,52 @@
       A consulta envia o nome do site ao Google, sem o caminho ou os parâmetros
       da página.
     </p>
+  </dialog>
+  <dialog id="lens" aria-labelledby="lensName">
+    <button class="done" data-a="dismiss" aria-label="Fechar AveLens" autofocus>
+      ✕
+    </button>
+    <h2 id="lensName">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 40 40"
+        width="30"
+        height="30"
+        fill="none"
+      >
+        <circle cx="20" cy="20" r="19" fill="#14132a" stroke="#8262ff" />
+        <g stroke="#16e4dd" stroke-width="3" stroke-linecap="round">
+          <circle cx="17" cy="17" r="10" />
+          <path d="M24 24L32 32" />
+        </g>
+        <circle cx="17" cy="17" r="6" stroke="#a580ff" stroke-width="2" />
+        <circle cx="17" cy="17" r="3" fill="white" />
+      </svg>
+      AveLens
+    </h2>
+    <div class="lensLabel">Página atual</div>
+    <div id="lensHost" dir="ltr"></div>
+    <div id="lensProtocol"></div>
+    <div class="lensBox" aria-live="polite">
+      <strong id="lensLevel"></strong>
+      <div id="lensNotes"></div>
+    </div>
+    <div class="lensLabel">Sessão privada · todas as abas</div>
+    <dl>
+      <dt>Rede</dt>
+      <dd id="lensNet"></dd>
+      <dt>Requisições bloqueadas</dt>
+      <dd id="lensBlocks"></dd>
+      <dt>Permissões negadas</dt>
+      <dd id="lensDenied"></dd>
+      <dt>Histórico da sessão</dt>
+      <dd id="lensHistory"></dd>
+    </dl>
+    <p>
+      Verificação local limitada. Mesmo com HTTPS, confirme o domínio antes de
+      enviar dados.
+    </p>
+    <button data-a="dismiss" class="lensReturn">Voltar à navegação</button>
   </dialog>
   <script src="ui.js"></script>
 </html>

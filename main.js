@@ -726,6 +726,7 @@ function run(action, value) {
       );
       break;
     case "info":
+    case "lens":
     case "risk":
     case "privacy":
       panel = action;
