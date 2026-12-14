@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'self'; style-src 'self'"
+  />
+  <title>AveBrowser Lite</title
+  ><link rel="stylesheet" href="ui.css" />
+  <header>
+    <b>ΛVE</b>
+    <div id="tabs"></div>
+    <button data-a="new" title="Nova aba (Ctrl+T)">＋</button
+    ><button id="mode" data-a="privacy">Sessão privada</button>
+  </header>
+  <nav>
+    <button data-a="back" title="Voltar">←</button
+    ><button data-a="forward" title="Avançar">→</button
+    ><button data-a="reload" title="Recarregar">↻</button>
+    <form>
+      <input
+        aria-label="Endereço"
+        autocomplete="off"
+        spellcheck="false"
+        autofocus
+        placeholder="Pesquisar no Google ou digitar endereço"
+      /><button title="Ir" type="submit">➜</button>
+    </form>
+    <button data-a="star" title="Favoritar nesta sessão">☆</button
+    ><button data-a="favorites">Favoritos</button
+    ><button data-a="history">Histórico</button
+    ><button data-a="exit">Limpar e sair</button>
+  </nav>
+  <main>
+    <svg width="86" height="80" viewBox="0 0 86 80" aria-hidden="true">
+      <path fill="#bfa6ff" d="M1 73 43 2 55 23 25 73Z" />
+      <path fill="#8452fa" d="M60 32 85 73H60L48 53Z" />
+    </svg>
+    <h1>AveBrowser <span>Lite</span></h1>
+    <p id="message"></p>
+    <section>
+      <button data-a="focus">
+        Pesquisar ou abrir endereço　 <kbd>Ctrl L</kbd></button
+      ><button data-a="privacy" id="shield"></button>
+    </section>
+    <footer>
+      Histórico, cookies e favoritos duram até fechar a janela.<br />Downloads
+      permanecem no dispositivo.
+    </footer>
+  </main>
+  <script src="ui.js"></script>
+</html>

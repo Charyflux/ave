@@ -1,0 +1,67 @@
+const $ = (s) => document.querySelector(s);
+const input = $("input");
+let last = "",
+  active,
+  tabKey;
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-a]");
+  if (b) ave.send(b.dataset.a, b.dataset.id ? Number(b.dataset.id) : undefined);
+});
+$("form").onsubmit = (e) => {
+  e.preventDefault();
+  if (input.value.trim()) {
+    ave.send("go", input.value);
+    input.blur();
+  }
+};
+input.onkeydown = (e) => {
+  if (e.key === "Escape") {
+    input.value = last;
+    input.select();
+  }
+};
+ave.listen((s) => {
+  const key = JSON.stringify([s.id, s.tabs]);
+  if (key !== tabKey) {
+    tabKey = key;
+    $("#tabs").replaceChildren(
+      ...s.tabs.map((t) => {
+        const el = document.createElement("article");
+        if (t.id === s.id) el.className = "active";
+        for (const a of ["select", "close"]) {
+          const b = document.createElement("button");
+          b.textContent = a === "close" ? "×" : t.title;
+          b.title = a === "close" ? "Fechar aba" : t.title;
+          b.dataset.a = a;
+          b.dataset.id = t.id;
+          el.append(b);
+        }
+        return el;
+      }),
+    );
+    $("article.active")?.scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
+    });
+  }
+  if (
+    last !== s.url ||
+    active !== s.id ||
+    s.focus ||
+    document.activeElement !== input
+  )
+    input.value = s.url;
+  active = s.id;
+  last = s.url;
+  if (s.focus) {
+    input.focus();
+    input.select();
+  }
+  for (const a of ["back", "forward"]) $("[data-a=" + a + "]").disabled = !s[a];
+  $("[data-a=star]").textContent = s.star ? "★" : "☆";
+  $("#mode").textContent = s.tor
+    ? "Privado · Proxy local 9050"
+    : "Privado · Rede do sistema";
+  $("#shield").textContent = "Privacidade · " + s.count + " bloqueios";
+  $("#message").textContent = s.error || "Navegue. Feche. Esqueça.";
+});
