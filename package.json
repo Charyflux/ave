@@ -1,12 +1,12 @@
 {
   "name": "avebrowser-lite",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "main": "main.js",
   "description": "AveBrowser Lite com AveWorkspace e 12 ferramentas integradas",
   "author": "Charyflux",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test.js phishing.test.js workspace.test.cjs",
+    "test": "node --test test.js phishing.test.js workspace.test.cjs extensions.test.cjs",
     "build:win": "electron-builder --win nsis --x64 --publish never",
     "tor": "electron . --tor"
   },
@@ -26,7 +26,8 @@
       "workspace.*.js",
       "workspace.js",
       "workspace.html",
-      "workspace.css"
+      "workspace.css",
+      "extensions.js"
     ],
     "win": {
       "signAndEditExecutable": false

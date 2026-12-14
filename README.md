@@ -2,7 +2,7 @@
 
 <div align="center">
 
-**4.0.0 · AveWorkspace** · Experimental · Electron 45 · Windows x64 e Linux
+**4.1.0 · Extensões locais** · Experimental · Electron 45 · Windows x64 e Linux
 
 [Privacy Center](#privacy-center) · [Botão direito](#botão-direito)　·　[Começar](#primeiros-passos)　·　[Windows](#windows-x64)　·　[Linux](#linux)　·　[Atalhos](#atalhos)　·　[Privacidade](#privacidade)　·　[Ajuda](#ajuda)
 
@@ -15,6 +15,17 @@
 - **ⓘ Guia do navegador** abre no topo, ao lado do indicador de privacidade. Expanda cada seção para conhecer os recursos e limites. Use Esc para voltar à página.
 - **Escudo na barra de endereços** mostra a análise local. Clique para ver os motivos. Cinza indica ausência de análise, verde indica que nenhum sinal foi detectado, amarelo pede atenção e vermelho indica risco elevado. Algumas grafias enganosas e envios HTTP sem criptografia na navegação principal geram avisos antes de prosseguir. A verificação de formulários ocorre no documento principal ao carregar e pode perder alterações posteriores. Há falsos positivos e falsos negativos.
 - **Consulta opcional** abre o relatório de transparência do Google com o nome do site, sem caminho ou parâmetros. Evite consultar domínios internos. A análise automática não envia endereços ao serviço.
+## Extensões locais e modo desenvolvedor
+
+1. Clique em **Extensões** entre Workspace e Favoritos. Ative **Modo desenvolvedor**.
+2. Extraia o ZIP se necessário. Clique em **Carregar sem compactação** e escolha a pasta que contém o arquivo `manifest.json`. Em projetos compilados, normalmente é a pasta de saída.
+3. Confira a origem do código, as permissões e os sites declarados antes de confirmar. O botão **Abrir popup** aparece quando há um popup declarado. A página de opções também pode ser aberta quando declarada.
+4. Digite uma URL HTTP ou HTTPS completa em **Página de teste** e clique em **Abrir janela DEV**. O menu Desenvolvimento oferece as ferramentas do desenvolvedor. Depois de editar a extensão, use **Recarregar**, confirme e abra uma nova janela DEV. **Remover** descarrega a extensão sem excluir a pasta. Ambos fecham todas as janelas DEV.
+
+**Privacidade** — O perfil DEV usa disco e rede do sistema. As extensões ficam fora das abas privadas e podem acessar informações das páginas de teste ou fazer conexões externas. Não use contas sensíveis. Fechar o painel mantém o modo ativo. Ao desativar, renovar a sessão ou sair, o aplicativo descarrega as extensões e tenta limpar os dados do perfil. Arquivos residuais podem permanecer. Carregue novamente a pasta na próxima sessão. O modo DEV fica indisponível com `--tor`.
+
+**Compatibilidade** — O [Electron oferece suporte parcial às APIs do Chrome](https://www.electronjs.org/docs/latest/api/extensions). Não há instalação direta via Chrome Web Store ou CRX. O popup abre como janela independente, sem garantia de equivalência à aba ativa do Chrome. Downloads, novas janelas e solicitações de permissões de sites são bloqueados no perfil DEV. As proteções específicas das abas privadas não se aplicam a esse perfil.
+
 ## AveWorkspace
 
 Clique no botão ◈ ao lado da estrela ou pressione **Ctrl+Shift+K**. Ele também mostra o estado do domínio quando um projeto tem listas de escopo. A janela separada mantém a página acessível. Escolha **Projetos e arquivos** para criar, exportar ou importar um projeto. Use o seletor lateral para mudar de projeto.
@@ -40,7 +51,7 @@ Clique no botão ◈ ao lado da estrela ou pressione **Ctrl+Shift+K**. Ele tamb�
 
 ## Botão direito
 
-O menu nativo acompanha o tema do sistema. As extensões e o AveSearch foram removidos. A barra continua pesquisando pelo DuckDuckGo.
+O menu nativo acompanha o tema do sistema. A barra continua pesquisando pelo DuckDuckGo.
 
 - Em páginas, use Voltar, Avançar, Recarregar, Imprimir (Ctrl+P), Ver código-fonte da página (Ctrl+U) ou Inspecionar. O código-fonte abre em outra janela e pode repetir a solicitação. Inspecionar abre o DevTools da página. Evite colar comandos desconhecidos no console.
 - Em links HTTP ou HTTPS, copie o endereço ou abra uma nova aba. Em imagens carregadas, copie a imagem e, se o endereço for HTTP ou HTTPS, copie o endereço ou salve o arquivo.

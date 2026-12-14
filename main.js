@@ -1,5 +1,5 @@
 const AveSafety = require("./safety.js");
-let workspace;
+let workspace, extensions;
 let warningOpen = false;
 const {
   app,
@@ -234,6 +234,7 @@ async function renew(automatic = false) {
     const fresh = await createSession();
     if (closing) return;
     const previous = privateSession;
+    await extensions.reset().catch(() => {});
     workspace.reset();
     closeSources();
     privateSession = fresh;
@@ -736,6 +737,7 @@ function run(action, value) {
     case "workspace":
       workspace.open();
       break;
+    case "extensions":
     case "info":
     case "risk":
     case "privacy":
@@ -778,6 +780,11 @@ app
     win.webContents.on("will-navigate", (e) => e.preventDefault());
     win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     keys(win.webContents);
+    extensions = require("./extensions").manager(
+      win,
+      () => panel === "extensions" && !busy && !closing,
+      tor,
+    );
     workspace = require("./workspace.main")({
       win,
       getTab: () => current,
@@ -811,6 +818,7 @@ app
       recent.length = 0;
       Promise.race([
         Promise.allSettled([
+          extensions.reset(),
           privateSession.clearStorageData(),
           privateSession.clearCache(),
           privateSession.clearAuthCache(),

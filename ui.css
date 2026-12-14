@@ -538,3 +538,59 @@ dialog .notice {
 #desk[data-level="gray"] {
   color: #ccbbff;
 }
+[data-a="extensions"] {
+  color: #98f7ec;
+  border: 1px solid #33565a;
+}
+.devToggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #95fbe3;
+  font-weight: 600;
+}
+#devMode {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  accent-color: #8750e8;
+}
+#loadExt,
+#testForm button {
+  background: #5b35a9;
+}
+#extRows {
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+#extRows div {
+  background: #211c32;
+  padding: 12px;
+  border-radius: 12px;
+  margin: 6px 0;
+}
+#extRows small {
+  display: block;
+  color: #b1a2d9;
+  margin: 6px 0;
+}
+#extRows button {
+  background: #373049;
+  margin: 3px;
+}
+#testForm {
+  margin: 6px 0;
+}
+#extMessage {
+  color: #ffda8b;
+}
+@media (max-width: 1050px) {
+  nav button {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+  nav form,
+  nav input {
+    min-width: 0;
+  }
+}

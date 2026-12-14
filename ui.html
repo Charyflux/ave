@@ -56,6 +56,12 @@
       aria-label="AveWorkspace"
     >
       ◈ Workspace</button
+    ><button
+      data-a="extensions"
+      aria-haspopup="dialog"
+      title="Extensões e modo desenvolvedor"
+    >
+      Extensões</button
     ><button data-a="favorites">Favoritos</button
     ><button data-a="history">Histórico</button
     ><button data-a="exit">Limpar e sair</button>
@@ -69,7 +75,7 @@
       </svg>
     </div>
     <div class="intro">
-      <div class="label">Privacy Center · 4.0</div>
+      <div class="label">Privacy Center · 4.1</div>
       <h1>AveBrowser <span>Lite</span></h1>
       <p id="message" role="status"></p>
       <section>
@@ -84,7 +90,7 @@
     </div>
   </main>
   <dialog aria-labelledby="heading">
-    <div class="label">Privacy Center · 4.0</div>
+    <div class="label">Privacy Center · 4.1</div>
     <h2 id="heading">Sua privacidade</h2>
     <div class="metrics">
       <div><strong id="blocked"></strong>Requisições bloqueadas</div>
@@ -214,6 +220,14 @@
       </p>
     </details>
     <details>
+      <summary>Extensões locais</summary>
+      <p>
+        Abra Extensões, ative o modo desenvolvedor e selecione a pasta com
+        manifest.json. Use a janela DEV para testar. O perfil é separado e pode
+        gravar dados em disco.
+      </p>
+    </details>
+    <details>
       <summary>Botão direito e atalhos</summary>
       <p>
         Clique com o botão direito sobre um link, imagem, texto ou campo para
@@ -237,6 +251,45 @@
       A consulta envia o nome do site ao Google, sem o caminho ou os parâmetros
       da página.
     </p>
+  </dialog>
+  <dialog id="extensions" aria-labelledby="extTitle">
+    <button class="done" data-a="dismiss" aria-label="Fechar extensões">
+      ✕
+    </button>
+    <h2 id="extTitle">Extensões</h2>
+    <p class="notice">
+      O perfil de desenvolvimento usa disco e rede do sistema. Pode deixar dados
+      no computador. Suas abas privadas ficam separadas. Não use contas
+      sensíveis nos testes.
+    </p>
+    <label class="devToggle"
+      ><input type="checkbox" id="devMode" /> Modo desenvolvedor</label
+    >
+    <p>
+      Use apenas pastas confiáveis com manifest.json. O Electron aceita parte
+      das APIs do Chrome. Extraia arquivos ZIP antes de carregar. CRX e Chrome
+      Web Store não são suportados.
+    </p>
+    <div id="devPanel" hidden>
+      <button id="loadExt">＋ Carregar sem compactação</button>
+      <div id="extRows"></div>
+      <label for="testAddress">Página de teste</label>
+      <form id="testForm">
+        <input
+          id="testAddress"
+          autocomplete="off"
+          placeholder="https://example.org"
+          maxlength="4096"
+          required
+        /><button>Abrir janela DEV ↗</button>
+      </form>
+      <p>
+        Recarregar ou remover fecha as janelas DEV. Desativar, renovar a sessão
+        ou sair descarrega as extensões. Carregue a pasta novamente na próxima
+        sessão.
+      </p>
+    </div>
+    <output role="status" id="extMessage"></output>
   </dialog>
   <script src="ui.js"></script>
 </html>

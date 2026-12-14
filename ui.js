@@ -89,14 +89,21 @@ ave.listen((s) => {
     s.risk.flags.join(" ") || "As verificações locais são limitadas.";
   $("#rep").disabled = !s.risk.host;
   $("#rep").onclick = () => ave.send("reputation", s.risk.host);
-  for (const id of ["risk", "info"]) {
+  for (const id of ["risk", "info", "extensions"]) {
     const d = $("#" + id);
     if (s.panel === id && !d.open) {
       d.oncancel = panel.oncancel;
       d.showModal();
+      if (id === "extensions") manageExt("list");
       d.scrollTop = 0;
     }
     if (s.panel !== id && d.open) {
+      if (id === "extensions") {
+        $("#testForm").reset();
+        $("#extRows").replaceChildren();
+        $("#extMessage").textContent = "";
+        $("#devPanel").hidden = true;
+      }
       d.close();
       for (const section of d.querySelectorAll("details")) section.open = false;
     }
@@ -196,3 +203,52 @@ ave.listen((s) => {
   if ($("#message").textContent !== message)
     $("#message").textContent = message;
 });
+async function manageExt(op, value) {
+  const box = $("#extensions");
+  $("#extMessage").textContent =
+    op === "enable" ? "Preparando perfil de desenvolvimento…" : "Aguarde…";
+  const buttons = () => box.querySelectorAll("button,input");
+  buttons().forEach((b) => (b.disabled = true));
+  try {
+    const data = await ave.extensions(op, value);
+    if (!box.open) return;
+    $("#devMode").checked = data.enabled;
+    $("#devPanel").hidden = !data.enabled;
+    $("#extMessage").textContent = data.message;
+    const list = $("#extRows");
+    list.replaceChildren();
+    if (!data.items.length) list.textContent = "Nenhuma extensão carregada.";
+    for (const e of data.items) {
+      const row = document.createElement("div"),
+        title = document.createElement("strong"),
+        id = document.createElement("small");
+      title.textContent = e.name + " · " + e.version;
+      id.textContent = e.id;
+      row.append(title, id);
+      for (const [key, label] of [
+        ["popup", "Abrir popup"],
+        ["options", "Opções"],
+        ["reload", "Recarregar"],
+        ["remove", "Remover"],
+      ]) {
+        if (e[key] === false) continue;
+        const b = document.createElement("button");
+        b.textContent = label;
+        b.onclick = () => manageExt(key, e.id);
+        row.append(b);
+      }
+      list.append(row);
+    }
+  } catch {
+    $("#extMessage").textContent = "Operação indisponível. Reabra o painel.";
+  } finally {
+    buttons().forEach((b) => (b.disabled = false));
+  }
+}
+$("#devMode").onchange = (e) =>
+  manageExt(e.target.checked ? "enable" : "disable");
+$("#loadExt").onclick = () => manageExt("load");
+$("#testForm").onsubmit = (e) => {
+  e.preventDefault();
+  manageExt("test", $("#testAddress").value.trim());
+};
