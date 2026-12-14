@@ -1,27 +1,150 @@
-# AveBrowser Lite 2.0.0
+<img src="docs/ave.svg" width="100%" alt="AveBrowser Lite — Navegue. Feche. Esqueça.">
 
-Navegador experimental em Electron para sessões temporárias. Esta edição substitui o aplicativo anterior e usa um perfil separado. Os dados de instalações antigas não são apagados.
+<div align="center">
+
+**2.0.0** · Experimental · Electron 45 · Windows x64 e Linux
+
+[Começar](#primeiros-passos)　·　[Windows](#windows-x64)　·　[Linux](#linux)　·　[Atalhos](#atalhos)　·　[Privacidade](#privacidade)　·　[Ajuda](#ajuda)
+
+</div>
+
+# AveBrowser Lite
+
+O AveBrowser Lite é um navegador para sessões temporárias. Abra várias abas, marque favoritos e consulte as últimas 100 páginas da sessão. Quando terminar, clique em **Limpar e sair**. Na próxima abertura, o histórico e os favoritos estarão vazios.
+
+> [!IMPORTANT]
+> **Os downloads ficam no dispositivo.** A limpeza local também não apaga registros de sites, provedores de internet ou contas conectadas.
+
+## Primeiros passos
+
+| Sistema | Como usar hoje | Disponibilidade |
+| --- | --- | --- |
+| [Windows x64](#windows-x64) | Compilar ou baixar o artefato de uma execução bem-sucedida | Instalador NSIS configurado, sem assinatura digital. Instalação em Windows ainda não validada |
+| [Linux](#linux) | Executar pelo código-fonte | Teste básico em ambiente gráfico virtual. Sem pacotes AppImage, DEB ou RPM |
+| macOS | Sem distribuição oficial | Execução não validada e sem DMG configurado |
+
+**Primeira navegação** — Abra o Lite, digite `example.org` e pressione **Enter**. A seta ao lado da barra faz a mesma coisa. Domínios abrem por HTTPS por padrão. Se você digitar uma pesquisa, o Lite envia o texto ao Google.
+
+**Durante a sessão** — Use **＋** para abrir uma aba, **☆** para guardar a página e **Favoritos** para voltar a ela. As setas percorrem as páginas da aba atual. O indicador **Privado** mostra o modo de rede e a contagem de requisições bloqueadas.
+
+**Ao terminar** — Escolha **Limpar e sair**, feche a janela ou feche a última aba. As abas compartilham cookies e dados de sites enquanto a sessão estiver aberta.
 
 ## Windows x64
 
-Em [Actions](https://github.com/Charyflux/ave/actions/workflows/windows.yml), abra uma execução concluída com sucesso e baixe o artefato AveBrowser-Lite-Windows-x64. Extraia o ZIP. O instalador é experimental e não possui assinatura digital. Para compilar localmente com Node.js 24, execute `npm ci`, `npm test` e `npm run build:win`. O instalador fica em `dist/`.
+1. Abra [Instalador Windows no GitHub Actions](https://github.com/Charyflux/ave/actions/workflows/windows.yml).
+2. Se houver uma execução concluída com sucesso, abra o resumo e procure **Artifacts**. Entre no GitHub para baixar **AveBrowser-Lite-Windows-x64**.
+3. Extraia o ZIP. O arquivo `.exe` é experimental e não possui assinatura digital. Confira a origem antes de executar.
 
-## Usar a partir do código
+<details>
+<summary><strong>Sem artefato disponível? Compile no Windows</strong></summary>
 
-Com Node.js 24, execute `npm ci` e `npm start`. Digite o endereço e pressione Enter ou clique na seta. Domínios usam HTTPS por padrão. Pesquisas são enviadas ao Google.
+Instale [Git](https://git-scm.com/downloads) e [Node.js 24](https://nodejs.org/). Abra o PowerShell em uma pasta de trabalho e execute uma linha por vez.
 
-| Atalho | Ação |
+```powershell
+git clone https://github.com/Charyflux/ave.git
+cd ave
+npm ci
+npm test
+npm run build:win
+```
+
+O instalador fica em `dist/`. Para testar a interface sem gerar o instalador, use `npm start` após instalar as dependências.
+
+</details>
+
+## Linux
+
+Use uma sessão gráfica com Git, Node.js 24 e npm. Confira a versão com `node --version`. No terminal, execute os comandos como usuário comum.
+
+```bash
+git clone https://github.com/Charyflux/ave.git
+cd ave
+npm ci
+npm start
+```
+
+Nas próximas vezes, basta abrir o terminal na pasta `ave` e executar `npm start`. O procedimento usa o código-fonte. A compatibilidade com cada distribuição ainda precisa de validação.
+
+## Atalhos
+
+| Teclas | Ação |
 | --- | --- |
-| Ctrl ou Cmd + L | Selecionar endereço |
-| Ctrl ou Cmd + T / W | Abrir / fechar aba |
-| Ctrl ou Cmd + R | Recarregar |
-| Ctrl ou Cmd + D | Alternar favorito temporário |
-| Ctrl ou Cmd + H | Últimas 100 páginas da sessão |
+| <kbd>Ctrl</kbd> + <kbd>L</kbd> | Selecionar o endereço |
+| <kbd>Enter</kbd> | Abrir o endereço ou pesquisar |
+| <kbd>Esc</kbd> | Restaurar o endereço da página enquanto edita a barra |
+| <kbd>Ctrl</kbd> + <kbd>T</kbd> | Abrir uma aba |
+| <kbd>Ctrl</kbd> + <kbd>W</kbd> | Fechar a aba atual. Na última aba, encerra a sessão |
+| <kbd>Ctrl</kbd> + <kbd>R</kbd> | Recarregar a página |
+| <kbd>Ctrl</kbd> + <kbd>D</kbd> | Adicionar ou remover um favorito temporário |
+| <kbd>Ctrl</kbd> + <kbd>H</kbd> | Consultar o histórico da sessão |
 
-## Privacidade e limites
+## Privacidade
 
-As abas compartilham uma sessão em memória sem cache HTTP persistente. O app não oferece cofre de senhas. Fechar a última aba, fechar a janela ou escolher **Limpar e sair** encerra o processo e descarta histórico, favoritos e dados da sessão. Fechar uma única aba mantém a sessão das demais. Downloads, registros do sistema operacional, arquivos de falhas e registros de terceiros podem permanecer. Não há apagamento forense.
+| O que está em jogo | Como o Lite trata os dados |
+| --- | --- |
+| Histórico, favoritos e cookies | Ficam na sessão em memória e são descartados ao sair |
+| Cache e senhas | Cache HTTP persistente desativado. O app não oferece cofre de senhas |
+| Anúncios e rastreadores | Uma [lista local](policy.js) bloqueia alguns domínios. O contador soma requisições, inclusive repetidas |
+| Câmera, microfone e localização | O navegador nega solicitações de permissão. Algumas funções de sites podem ficar indisponíveis |
+| Arquivos e registros | Downloads, dados de versões anteriores, registros do sistema e relatórios de falha podem permanecer |
+| Identidade online | Sites podem reconhecer o usuário por login, endereço IP ou características do navegador |
 
-A lista local em policy.js bloqueia alguns domínios de publicidade e rastreamento. A cobertura é parcial e pode afetar sites. Permissões como câmera, microfone e localização são negadas. Não há atualizações automáticas. Mantenha o Electron atualizado.
+### Rede do sistema, VPN e Tor
 
-Por padrão o navegador segue a rede do sistema, inclusive uma VPN externa conforme as regras dela. Não instala, gerencia nem verifica uma VPN. Para solicitar um proxy Tor local já em execução, use `npm run tor` ou inicie o executável com `--tor`. O proxy configurado é SOCKS5 em 127.0.0.1 na porta 9050. A indicação no topo mostra a configuração solicitada e não confirma o circuito. O Lite não inclui o Tor Browser e não garante anonimato, proteção contra identificação do navegador ou cobertura de todo tráfego do sistema. Para necessidades de anonimato, prefira o [Tor Browser oficial](https://www.torproject.org/download/).
+Por padrão, o Lite segue as configurações de rede do sistema. Se você usa uma VPN externa, a cobertura depende das regras dela. Verifique a conexão no aplicativo da VPN. O Lite não instala nem controla uma VPN.
+
+O modo opcional `npm run tor` solicita um proxy SOCKS5 local em `127.0.0.1:9050`. Requer um serviço externo já em execução. Na versão instalada, a opção equivalente é `--tor`. A indicação no topo mostra a configuração solicitada. O app não verifica a identidade do proxy nem confirma o circuito. A conexão Tor ainda não foi validada.
+
+> [!NOTE]
+> O Lite não garante anonimato nem apagamento forense. Para as proteções específicas do Tor Browser, consulte o [projeto oficial](https://www.torproject.org/download/).
+
+## Ajuda
+
+<details>
+<summary><strong>O Enter não abriu a página. O que verificar?</strong></summary>
+
+Pressione Ctrl + L, digite um endereço completo como `https://example.org` e pressione Enter. Se a seta também falhar, confira a conexão e o modo de rede. O Lite aceita endereços HTTP e HTTPS sem credenciais embutidas.
+
+</details>
+
+<details>
+<summary><strong>Por que meus favoritos desapareceram?</strong></summary>
+
+Os favoritos duram uma sessão. Se precisar guardar um endereço para outro dia, copie-o antes de fechar a última aba. Essa cópia ficará fora do controle do Lite.
+
+</details>
+
+<details>
+<summary><strong>O aplicativo não inicia no Linux</strong></summary>
+
+Confirme que há uma sessão gráfica, que a versão do Node é 24 e que o terminal está na pasta com o arquivo `package.json`. Execute `npm ci` novamente. Se faltar uma biblioteca, consulte os pacotes da sua distribuição. Mantenha a proteção de sandbox ativada.
+
+</details>
+
+<details>
+<summary><strong>Como atualizar e testar?</strong></summary>
+
+O Lite não possui atualização automática. Em uma cópia clonada sem alterações locais, feche o app e execute os comandos abaixo na pasta do projeto.
+
+```bash
+git pull --ff-only
+npm ci
+npm test
+npm start
+```
+
+Os [testes automatizados](test.js) cobrem endereços, pesquisa, rejeição de protocolos e credenciais e filtragem por domínio. Para verificar a sessão, marque uma página, abra o histórico, escolha **Limpar e sair** e reabra o app. Confira se as duas listas estão vazias.
+
+</details>
+
+## Desenvolvimento
+
+- [main.js](main.js) gerencia janelas, abas, permissões e o encerramento da sessão.
+- [bridge.js](bridge.js) conecta a interface ao processo principal.
+- [ui.html](ui.html), [ui.css](ui.css) e [ui.js](ui.js) definem a interface e os controles.
+- [policy.js](policy.js) interpreta endereços e filtra requisições.
+- [package.json](package.json) define versões e comandos. O [fluxo do Windows](.github/workflows/windows.yml) executa os testes e empacota o instalador.
+
+Para [relatar um problema](https://github.com/Charyflux/ave/issues), informe o sistema, a versão do Lite, os passos para reproduzir e o resultado esperado. Remova dados pessoais e endereços privados das capturas.
+
+[↑ Voltar ao início](#avebrowser-lite)

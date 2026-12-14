@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 300" width="1080" height="300" role="img" aria-labelledby="name">
+<title id="name">AveBrowser Lite — Navegue. Feche. Esqueça.</title>
+<defs><radialGradient id="sky" cx="80%" cy="50%" r="70%"><stop stop-color="#452778"/><stop offset="1" stop-color="#10101c"/></radialGradient>
+<linearGradient id="wing" x2="0.8" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#ad81ff"/></linearGradient></defs>
+<style>
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes lift{50%{transform:translateY(-7px)}}
+@media (prefers-reduced-motion:no-preference){.orbit{animation:spin 24s linear infinite;transform-origin:855px 150px}.logo{animation:lift 5s ease-in-out infinite}}
+</style>
+<rect width="1080" height="300" rx="26" fill="url(#sky)"/>
+<g fill="none" stroke="#bc99ff" stroke-opacity=".23"><circle cx="855" cy="150" r="110"/><circle cx="855" cy="150" r="136"/><circle cx="855" cy="150" r="170"/><circle cx="855" cy="150" r="212"/><circle cx="855" cy="150" r="264"/></g>
+<g class="orbit"><circle cx="745" cy="150" r="6" fill="#70f1ce"/><circle cx="991" cy="150" r="4" fill="#fff"/><circle cx="855" cy="40" r="3" fill="#e1cfff"/></g>
+<g class="logo"><path fill="url(#wing)" d="M774 216 855 76 878 116 820 216Z"/><path fill="#9562ff" d="M888 133 936 216H889L865 173Z"/></g>
+<g font-family="Arial, sans-serif"><text x="60" y="75" fill="#82eacc" font-size="16" letter-spacing="4">SESSÃO TEMPORÁRIA</text>
+<text x="56" y="159" fill="#fff" font-size="72" font-weight="700" letter-spacing="-3">AveBrowser<tspan fill="#c6a9ff" font-weight="400"> Lite</tspan></text>
+<text x="60" y="222" font-size="28" fill="#d0cbe1">Navegue. Feche. Esqueça.</text></g></svg>
