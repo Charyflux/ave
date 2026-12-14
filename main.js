@@ -2,6 +2,7 @@ const AveSafety = require("./viewer.safety.js");
 let warningOpen = false;
 const {
   app,
+  powerMonitor,
   BrowserWindow,
   WebContentsView,
   Menu,
@@ -13,6 +14,8 @@ const {
   address,
   web,
   tracker,
+  ruleFor,
+  idleStatus,
   target,
   external,
   strip,
@@ -27,7 +30,36 @@ if (tor) {
     "disable_non_proxied_udp",
   );
 }
-const ask = new Set();
+const ask = new Set(),
+  report = new Map();
+const settings = { minutes: 0, history: true, clean: true };
+let latched = false,
+  warningSeconds = 0,
+  idleError = false;
+function tick() {
+  if (closing || busy || !settings.minutes) return;
+  try {
+    const next = idleStatus(
+      settings.minutes,
+      powerMonitor.getSystemIdleTime(),
+      latched,
+    );
+    latched = next.latched;
+    const changed = warningSeconds !== next.warning || idleError;
+    warningSeconds = next.warning;
+    idleError = false;
+    if (next.reset) {
+      void renew(true);
+      return;
+    }
+    if (changed) render();
+  } catch {
+    settings.minutes = 0;
+    idleError = true;
+    warningSeconds = 0;
+    render();
+  }
+}
 let filtered = 0,
   cleaned = 0;
 function site(wc) {
@@ -97,7 +129,7 @@ async function createSession() {
       web(d.url) &&
       !tracker(d.url)
     ) {
-      const next = target(d.url);
+      const next = target(d.url, settings.clean);
       if (next !== d.url) {
         if (fresh === privateSession) cleaned++;
         cb({ redirectURL: next });
@@ -150,9 +182,11 @@ async function createSession() {
         return;
       }
     }
-    const cancel = tracker(d.url);
+    const rule = ruleFor(d.url);
+    const cancel = !!rule;
     cb({ cancel });
     if (cancel && fresh === privateSession) {
+      report.set(rule, (report.get(rule) || 0) + 1);
       count++;
       render();
     }
@@ -183,8 +217,8 @@ async function createSession() {
   );
   return fresh;
 }
-async function renew() {
-  if (busy || !panel) return;
+async function renew(automatic = false) {
+  if (busy || (!panel && !automatic)) return;
   busy = true;
   render();
   try {
@@ -194,6 +228,8 @@ async function renew() {
     viewer?.destroy();
     privateSession = fresh;
     ask.clear();
+    report.clear();
+    warningSeconds = 0;
     filtered = cleaned = 0;
     current = null;
     for (const t of tabs.splice(0)) {
@@ -251,6 +287,11 @@ function render(focus = false) {
     star: favorites.has(current.url),
     count,
     panel,
+    settings,
+    warningSeconds,
+    idleError,
+    report: panel ? [...report].sort((a, b) => b[1] - a[1]) : [],
+    exceptions: panel ? [...ask].sort() : [],
     busy,
     denied,
     filtered,
@@ -332,7 +373,7 @@ function add() {
     t.url = url;
     t.title = new URL(url).hostname;
     t.error = "";
-    if (recent[0] !== url) {
+    if (settings.history && recent[0] !== url) {
       recent.unshift(url);
       recent.length = Math.min(100, recent.length);
     }
@@ -437,10 +478,37 @@ function run(action, value) {
     h = wc.navigationHistory;
   if (
     busy ||
-    (panel && !["dismiss", "renew", "exit", "permission"].includes(action))
+    (panel &&
+      ![
+        "dismiss",
+        "renew",
+        "exit",
+        "permission",
+        "settings",
+        "revoke",
+      ].includes(action))
   )
     return;
   switch (action) {
+    case "settings": {
+      if (!panel || !value) return;
+      if ([0, 5, 15, 30, 60].includes(value.minutes)) {
+        settings.minutes = value.minutes;
+        latched = false;
+        warningSeconds = 0;
+        idleError = false;
+      }
+      if (typeof value.history === "boolean") {
+        settings.history = value.history;
+        if (!settings.history) recent.length = 0;
+      }
+      if (typeof value.clean === "boolean") settings.clean = value.clean;
+      render();
+      break;
+    }
+    case "revoke":
+      if (panel && ask.delete(value)) render();
+      break;
     case "permission": {
       const key = site(wc);
       if (panel && key.startsWith("https://") && key === value) {
@@ -587,6 +655,7 @@ app
     });
     await win.loadFile("ui.html");
     add();
+    setInterval(tick, 1000).unref();
   })
   .catch((err) => {
     dialog.showErrorBox("Falha ao iniciar", err.message);

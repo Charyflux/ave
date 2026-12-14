@@ -461,3 +461,89 @@ dialog[open] {
 .extensions [data-a="links"] {
   color: #a5f57b;
 }
+
+dialog {
+  width: min(640px, 94vw);
+  padding: 22px;
+  scrollbar-color: #614693 #161125;
+}
+.metrics {
+  grid-template-columns: repeat(3, 1fr);
+}
+#network {
+  margin: 14px 0;
+  padding: 14px;
+  background: #1b1729;
+  border-radius: 12px;
+}
+#network strong {
+  color: #8dfbdc;
+}
+#network p,
+#prefs p {
+  margin: 6px 0;
+  font-size: 13px;
+}
+dialog details {
+  border-top: 1px solid #443751;
+  padding: 12px 0;
+}
+dialog details[open] summary {
+  margin-bottom: 14px;
+}
+#prefs label,
+#sites div,
+#rules div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+#sites div,
+#rules div {
+  justify-content: space-between;
+}
+#sites span,
+#rules span {
+  overflow-wrap: anywhere;
+  color: #f2eaff;
+  font-weight: 400;
+}
+#sites,
+#rules {
+  max-height: 160px;
+  overflow: auto;
+  color: #beaeda;
+  margin-top: 8px;
+}
+#sites button,
+#idle {
+  border: 1px solid #765da0;
+  border-radius: 9px;
+  color: white;
+  background: #312448;
+  padding: 7px 10px;
+}
+#prefs input {
+  flex: none;
+  accent-color: #b690ff;
+  width: 16px;
+  height: 16px;
+}
+#idle {
+  margin-left: auto;
+}
+#timerNotice,
+#mode.attention {
+  color: #ffd799;
+}
+#timerNotice:empty {
+  display: none;
+}
+dialog .controls {
+  position: sticky;
+  bottom: -22px;
+  background: #110d19;
+  padding: 10px 0;
+  margin-top: 4px;
+}

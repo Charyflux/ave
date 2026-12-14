@@ -37,7 +37,62 @@ renew.onclick = () => {
 };
 const permission = $("#permission");
 permission.onclick = () => ave.send("permission", permission.dataset.origin);
+$("#idle").onchange = (e) =>
+  ave.send("settings", { minutes: Number(e.target.value) });
+$("#keep").onchange = (e) =>
+  ave.send("settings", { history: e.target.checked });
+$("#clean").onchange = (e) => ave.send("settings", { clean: e.target.checked });
+function listRows(id, data, empty, action) {
+  const el = $(id),
+    key = JSON.stringify(data);
+  if (el.dataset.key === key) return;
+  el.dataset.key = key;
+  el.replaceChildren();
+  if (!data.length) el.textContent = empty;
+  for (const [name, value] of data) {
+    const row = document.createElement("div"),
+      label = document.createElement("span"),
+      end = document.createElement(action ? "button" : "strong");
+    label.textContent = name;
+    end.textContent = value;
+    if (action) end.onclick = () => ave.send(action, name);
+    row.append(label, end);
+    el.append(row);
+  }
+}
+panel.addEventListener("close", () => {
+  for (const id of ["#rules", "#sites"]) {
+    $(id).replaceChildren();
+    delete $(id).dataset.key;
+  }
+  $("#origin").textContent = "";
+  delete permission.dataset.origin;
+});
 ave.listen((s) => {
+  const notice = s.idleError
+    ? "Temporizador indisponível"
+    : s.warningSeconds
+      ? "Limpeza em " + s.warningSeconds + " s · mova o mouse para adiar"
+      : "";
+  $("#timerNotice").textContent =
+    notice ||
+    (s.settings.minutes
+      ? "Limpeza automática após " + s.settings.minutes + " min de inatividade."
+      : "");
+  $("#mode").classList.toggle("attention", !!notice);
+  if (s.panel) {
+    $("#idle").value = String(s.settings.minutes);
+    $("#keep").checked = s.settings.history;
+    $("#clean").checked = s.settings.clean;
+    listRows("#rules", s.report, "Nenhuma requisição bloqueada nesta sessão.");
+    listRows(
+      "#sites",
+      s.exceptions.map((key) => [key, "Bloquear"]),
+      "Nenhuma exceção nesta sessão.",
+      "revoke",
+    );
+  }
+
   if (s.panel) {
     $("#blocked").textContent = s.count;
     for (const key of ["denied", "visits", "saved", "filtered", "cleaned"])
@@ -52,9 +107,9 @@ ave.listen((s) => {
       : "Bloqueado · mudar para perguntar";
     $("#route").textContent = s.tor
       ? "Proxy local solicitado · Tor não verificado"
-      : "Rede do sistema · IP não ocultado pelo Lite";
+      : "Rede do sistema · IP externo não consultado";
     if (!panel.open) {
-      $("#permissions").open = false;
+      for (const d of panel.querySelectorAll("details")) d.open = false;
       warning.hidden = true;
       renew.textContent = "Nova sessão";
       $("#done").textContent = "Voltar";
@@ -100,9 +155,9 @@ ave.listen((s) => {
   }
   for (const a of ["back", "forward"]) $("[data-a=" + a + "]").disabled = !s[a];
   $("[data-a=star]").textContent = s.star ? "★" : "☆";
-  $("#mode").textContent = s.tor
-    ? "Privado · Proxy local 9050"
-    : "Privado · Rede do sistema";
+  $("#mode").textContent =
+    notice ||
+    (s.tor ? "Privado · Proxy local 9050" : "Privado · Rede do sistema");
   $("#shield").textContent = "Privacidade · " + s.count + " bloqueios";
   $("main").hidden = Boolean(s.url && !s.error);
   const message = s.error || "O anonimato começa no que você escolhe revelar.";

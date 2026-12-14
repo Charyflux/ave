@@ -2,9 +2,9 @@
 
 <div align="center">
 
-**2.8.0 · AveLinks** · Experimental · Electron 45 · Windows x64 e Linux
+**3.0.0 · Privacy Center** · Experimental · Electron 45 · Windows x64 e Linux
 
-[Phishing](#phishing) · [Domínios](#domínios)　·　[Começar](#primeiros-passos)　·　[Windows](#windows-x64)　·　[Linux](#linux)　·　[Atalhos](#atalhos)　·　[Privacidade](#privacidade)　·　[Ajuda](#ajuda)
+[Privacy Center](#privacy-center) · [Phishing](#phishing) · [Domínios](#domínios)　·　[Começar](#primeiros-passos)　·　[Windows](#windows-x64)　·　[Linux](#linux)　·　[Atalhos](#atalhos)　·　[Privacidade](#privacidade)　·　[Ajuda](#ajuda)
 
 </div>
 
@@ -14,6 +14,24 @@ O AveBrowser Lite combina alertas locais de phishing, sessões temporárias, vis
 
 > [!IMPORTANT]
 > **Os downloads ficam no dispositivo.** A limpeza local também não apaga registros de sites, provedores de internet ou contas conectadas.
+
+## Privacy Center
+
+Clique em **Privado** no canto superior direito ou em **Privacidade** na nova aba.
+
+- **Relatório de bloqueios** — Veja as requisições agrupadas pela regra local que as bloqueou. O relatório guarda contagens na memória, sem URLs completas ou parâmetros. Uma regra pode cobrir vários subdomínios e a contagem inclui repetições. A nova sessão zera o relatório.
+- **Permissões deste site** — Em uma origem HTTPS, ative ou desative a opção de perguntar. Revise as exceções em **Sites em modo Perguntar**. Use **Bloquear** para revogar pedidos futuros. Para encerrar um acesso já concedido, feche a aba.
+- **Preferências e limpeza automática** — Desative a lista do histórico para esvaziá-la e parar de registrar novas visitas. As pilhas de navegação de cada aba e os favoritos continuam disponíveis. Também é possível desligar a remoção de parâmetros publicitários sem desativar a prioridade HTTPS.
+- **Inatividade** — O temporizador inicia desligado. Escolha 5, 15, 30 ou 60 minutos. O Lite consulta o tempo de inatividade do computador informado pelo sistema operacional. Usar outros programas também pode adiar a limpeza. Nos 30 segundos finais aparece um aviso na barra. Para adiar, mova o mouse ou use o teclado. O comportamento depende de o sistema informar a inatividade corretamente.
+
+> [!WARNING]
+> Ao atingir o limite, o aplicativo inicia uma sessão vazia sem outro pedido de confirmação. Fecha todas as abas e o AveShield, inclusive durante leitura ou reprodução de vídeo. Salve trabalhos antes de ativar. As preferências de histórico, links e tempo continuam na nova sessão e retornam ao padrão quando o aplicativo é reiniciado. Downloads e cópias na área de transferência podem permanecer.
+
+### Proton VPN e Mullvad
+
+Use o aplicativo oficial do [Proton VPN](https://protonvpn.com/download) ou do [Mullvad](https://mullvad.net/download/). Conecte-o antes de navegar e verifique no próprio cliente se o AveBrowser Lite está incluído nas regras de roteamento. Após trocar de rede, confirme o estado da VPN novamente.
+
+O indicador **Rede do sistema** mostra a configuração solicitada pelo navegador. A central não consulta serviços externos de IP, não verifica o túnel, não ativa uma VPN e não impede tráfego se a VPN cair. O modo opcional de proxy local também não confirma o circuito. A compatibilidade com esses clientes não foi testada em conexão real.
 
 ## Barra do AveShield
 
@@ -124,7 +142,7 @@ O Lite fecha todas as abas e cria uma sessão independente em memória. Cookies,
 
 **Primeira navegação** — Abra o Lite, digite `example.org` e pressione **Enter**. A seta ao lado da barra faz a mesma coisa. Domínios abrem por HTTPS por padrão. Se você digitar uma pesquisa, o Lite envia o texto ao DuckDuckGo.
 
-**Durante a sessão** — Use **＋** para abrir uma aba, **☆** para guardar a página e **Favoritos** para voltar a ela. As setas percorrem as páginas da aba atual. O indicador **Privado** mostra o modo de rede e a contagem de requisições bloqueadas.
+**Durante a sessão** — Use **＋** para abrir uma aba, **☆** para guardar a página e **Favoritos** para voltar a ela. As setas percorrem as páginas da aba atual. O indicador **Privado** abre o relatório de bloqueios e as preferências de rede e sessão.
 
 **Ao terminar** — Escolha **Limpar e sair**, feche a janela ou feche a última aba. As abas compartilham cookies e dados de sites enquanto a sessão estiver aberta.
 

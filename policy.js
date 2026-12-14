@@ -62,9 +62,12 @@ function address(input) {
   return "https://duckduckgo.com/?q=" + encodeURIComponent(q);
 }
 function tracker(url) {
+  return !!ruleFor(url);
+}
+function ruleFor(url) {
   try {
     const host = new URL(url).hostname.replace(/\.$/, "");
-    return blocked.some((d) => host === d || host.endsWith("." + d));
+    return blocked.find((d) => host === d || host.endsWith("." + d));
   } catch {
     return false;
   }
@@ -99,12 +102,12 @@ function cleanLink(url) {
     url.slice(end)
   );
 }
-function target(url) {
+function target(url, clean = true) {
   if (!web(url)) return url;
   const u = new URL(url);
   const local = /^(localhost|127(?:\.\d+){3}|\[::1\])$/.test(u.hostname);
   if (u.protocol === "http:" && !local) u.protocol = "https:";
-  return cleanLink(u.href);
+  return clean ? cleanLink(u.href) : u.href;
 }
 function origin(url) {
   return web(url) ? new URL(url).origin : "";
@@ -123,7 +126,23 @@ function strip(headers, name) {
   for (const k of Object.keys(out)) if (k.toLowerCase() === name) delete out[k];
   return out;
 }
+function idleStatus(minutes, seconds, latched) {
+  if (
+    ![5, 15, 30, 60].includes(minutes) ||
+    !Number.isFinite(seconds) ||
+    seconds < 0
+  )
+    return { latched: false, reset: false, warning: 0 };
+  const left = minutes * 60 - seconds;
+  return {
+    latched: left <= 0,
+    reset: left <= 0 && !latched,
+    warning: left > 0 && left <= 30 ? left : 0,
+  };
+}
 module.exports = {
+  idleStatus,
+  ruleFor,
   address,
   web,
   tracker,

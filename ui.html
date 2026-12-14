@@ -103,7 +103,7 @@
       </svg>
     </div>
     <div class="intro">
-      <div class="label">Privacy Shield · 2.8</div>
+      <div class="label">Privacy Center · 3.0</div>
       <h1>AveBrowser <span>Lite</span></h1>
       <p id="message" role="status"></p>
       <section>
@@ -118,8 +118,8 @@
     </div>
   </main>
   <dialog aria-labelledby="heading">
-    <div class="label">Privacy Shield · 2.8</div>
-    <h2 id="heading">Sua sessão</h2>
+    <div class="label">Privacy Center · 3.0</div>
+    <h2 id="heading">Sua privacidade</h2>
     <div class="metrics">
       <div><strong id="blocked"></strong>Requisições bloqueadas</div>
       <div><strong id="denied"></strong>Permissões negadas</div>
@@ -128,7 +128,18 @@
       <div><strong id="filtered"></strong>Cabeçalhos de cookies removidos</div>
       <div><strong id="cleaned"></strong>Links ajustados</div>
     </div>
-    <p id="route"></p>
+    <div id="network">
+      <strong id="route"></strong>
+      <p>
+        VPN não verificada. Se usa Proton VPN ou Mullvad, confira a conexão e as
+        regras de exclusão no aplicativo da VPN.
+      </p>
+    </div>
+    <details id="breakdown">
+      <summary>Relatório de bloqueios</summary>
+      <p>Contagem por regra da lista local, sem caminhos ou parâmetros.</p>
+      <div id="rules"></div>
+    </details>
     <details id="permissions">
       <summary>Permissões deste site</summary>
       <p id="origin"></p>
@@ -137,14 +148,45 @@
         Câmera, microfone e localização. O modo Perguntar vale só nesta sessão.
         Para encerrar um acesso já concedido, feche a aba.
       </p>
+      <strong>Sites em modo Perguntar</strong>
+      <div id="sites"></div>
     </details>
-    <p>
-      Filtro de cookies HTTP entre hosts e prioridade HTTPS. Sites ainda podem
-      identificar você.
-    </p>
+    <details id="prefs">
+      <summary>Preferências e limpeza automática</summary>
+      <label
+        ><input id="keep" type="checkbox" /> Manter histórico da sessão</label
+      >
+      <p>
+        Desativar apaga a lista Histórico. Voltar e avançar continuam
+        disponíveis nas abas.
+      </p>
+      <label
+        ><input id="clean" type="checkbox" /> Remover parâmetros publicitários
+        de links</label
+      >
+      <p>
+        HTTPS prioritário e filtro de cookies HTTP entre hosts continuam ativos.
+      </p>
+      <label
+        >Limpar após inatividade do computador
+        <select id="idle">
+          <option value="0">Desligado</option>
+          <option value="5">5 minutos</option>
+          <option value="15">15 minutos</option>
+          <option value="30">30 minutos</option>
+          <option value="60">60 minutos</option>
+        </select></label
+      >
+      <p>
+        O temporizador fecha todas as abas e o AveShield, inclusive durante
+        vídeos. Salve seu trabalho. Preferências valem até sair do aplicativo.
+      </p>
+    </details>
+    <p role="status" id="timerNotice"></p>
     <div id="warning" hidden>
-      Isso fecha todas as abas e descarta histórico, favoritos e cookies.
-      Alterações não salvas podem ser perdidas. Downloads salvos permanecem.
+      Isso fecha o AveShield e todas as abas e descarta histórico, favoritos e
+      cookies. Alterações não salvas podem ser perdidas. Downloads salvos
+      permanecem.
     </div>
     <div class="controls">
       <button id="done" data-a="dismiss">Voltar</button>

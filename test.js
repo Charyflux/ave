@@ -60,3 +60,26 @@ test("Cookies de subrecursos", () => {
   );
 });
 test("Filtro ampliado", () => assert.ok(tracker("https://cdn.segment.com/a")));
+const { idleStatus, ruleFor } = require("./policy");
+test("Temporizador desligado e intervalos inválidos não encerram a sessão", () => {
+  for (const mins of [0, -5, 2, 12])
+    assert.equal(idleStatus(mins, 7200, false).reset, false);
+});
+test("Avisa, limpa uma vez por pausa e rearma com atividade", () => {
+  assert.equal(idleStatus(5, 270, false).warning, 30);
+  assert.equal(idleStatus(5, 300, false).reset, true);
+  assert.equal(idleStatus(5, 350, true).reset, false);
+  assert.equal(idleStatus(5, 0, true).latched, false);
+});
+test("Relatório agrupa por regra sem guardar o caminho", () => {
+  assert.equal(
+    ruleFor("https://a.doubleclick.net/ad?request=1"),
+    "doubleclick.net",
+  );
+});
+test("Limpeza opcional mantém prioridade HTTPS", () => {
+  assert.equal(
+    target("http://example.org/?utm_medium=abc", false),
+    "https://example.org/?utm_medium=abc",
+  );
+});
