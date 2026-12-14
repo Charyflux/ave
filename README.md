@@ -2,7 +2,7 @@
 
 <div align="center">
 
-**2.1.0 · Privacy Edition** · Experimental · Electron 45 · Windows x64 e Linux
+**2.2.0 · Privacy Shield** · Experimental · Electron 45 · Windows x64 e Linux
 
 [Começar](#primeiros-passos)　·　[Windows](#windows-x64)　·　[Linux](#linux)　·　[Atalhos](#atalhos)　·　[Privacidade](#privacidade)　·　[Ajuda](#ajuda)
 
@@ -23,7 +23,12 @@ O AveBrowser Lite é um navegador para sessões temporárias. Abra várias abas,
 
 O Lite fecha todas as abas e cria uma sessão independente em memória. Cookies, armazenamento dos sites, histórico, favoritos e contadores anteriores deixam de estar disponíveis na nova sessão. Salve seu trabalho antes de confirmar. Downloads salvos permanecem no disco. A troca de sessão não muda seu IP nem garante anonimato.
 
-A edição 2.1 amplia a lista para 20 domínios de publicidade e rastreamento, incluindo seus subdomínios. O filtro funciona localmente, sem enviar o histórico a um serviço de análise. O painel não verifica conexões externas.
+## Privacy Shield 2.2
+
+- **Cookies HTTP** — O Lite remove cabeçalhos Cookie e Set-Cookie de subrecursos de outros hosts, inclusive subdomínios. O contador mede cabeçalhos, não cookies individuais. Navegações principais ficam de fora. O filtro não cobre todas as formas de armazenamento por scripts e pode interferir em logins incorporados.
+- **Links e HTTPS** — Na navegação principal por GET, o Lite troca HTTP por HTTPS, exceto em localhost e endereços de loopback. Sites apenas HTTP podem falhar. O Lite remove parâmetros de campanha conhecidos, como utm_source, fbclid e gclid. Preserva parâmetros em links com marcadores conhecidos de assinatura ou autenticação. Formatos personalizados ainda podem falhar. O contador inclui upgrades HTTPS e limpezas.
+- **Permissões** — Abra uma página HTTPS e selecione **Privado → Permissões deste site**. Alterne entre bloquear e perguntar para câmera, microfone e localização em conjunto. O modo Perguntar não concede acesso automaticamente. Ele se aplica à origem da página principal, incluindo a porta, durante a sessão. O sistema operacional também pode impedir o acesso. Feche a aba para encerrar acessos em uso.
+- **Rastreadores** — A lista local inclui mais domínios de publicidade e análise. O Lite não envia o histórico a um serviço de análise. A filtragem é parcial e não oculta seu IP.
 
 ## Primeiros passos
 
@@ -33,7 +38,7 @@ A edição 2.1 amplia a lista para 20 domínios de publicidade e rastreamento, i
 | [Linux](#linux) | Executar pelo código-fonte | Teste básico em ambiente gráfico virtual. Sem pacotes AppImage, DEB ou RPM |
 | macOS | Sem distribuição oficial | Execução não validada e sem DMG configurado |
 
-**Primeira navegação** — Abra o Lite, digite `example.org` e pressione **Enter**. A seta ao lado da barra faz a mesma coisa. Domínios abrem por HTTPS por padrão. Se você digitar uma pesquisa, o Lite envia o texto ao Google.
+**Primeira navegação** — Abra o Lite, digite `example.org` e pressione **Enter**. A seta ao lado da barra faz a mesma coisa. Domínios abrem por HTTPS por padrão. Se você digitar uma pesquisa, o Lite envia o texto ao DuckDuckGo.
 
 **Durante a sessão** — Use **＋** para abrir uma aba, **☆** para guardar a página e **Favoritos** para voltar a ela. As setas percorrem as páginas da aba atual. O indicador **Privado** mostra o modo de rede e a contagem de requisições bloqueadas.
 
@@ -95,7 +100,7 @@ Nas próximas vezes, basta abrir o terminal na pasta `ave` e executar `npm start
 | Histórico, favoritos e cookies | Ficam na sessão em memória e são descartados ao sair |
 | Cache e senhas | Cache HTTP persistente desativado. O app não oferece cofre de senhas |
 | Anúncios e rastreadores | Uma [lista local](policy.js) bloqueia alguns domínios. O contador soma requisições, inclusive repetidas |
-| Câmera, microfone e localização | O navegador nega solicitações de permissão. Algumas funções de sites podem ficar indisponíveis |
+| Câmera, microfone e localização | Bloqueados por padrão. O painel permite ativar perguntas por origem HTTPS |
 | Arquivos e registros | Downloads, dados de versões anteriores, registros do sistema e relatórios de falha podem permanecer |
 | Identidade online | Sites podem reconhecer o usuário por login, endereço IP ou características do navegador |
 
@@ -113,7 +118,7 @@ O modo opcional `npm run tor` solicita um proxy SOCKS5 local em `127.0.0.1:9050`
 <details>
 <summary><strong>O Enter não abriu a página. O que verificar?</strong></summary>
 
-Pressione Ctrl + L, digite um endereço completo como `https://example.org` e pressione Enter. Se a seta também falhar, confira a conexão e o modo de rede. O Lite aceita endereços HTTP e HTTPS sem credenciais embutidas.
+Pressione Ctrl + L, digite um endereço completo como `https://example.org` e pressione Enter. Se a seta também falhar, confira a conexão e o modo de rede. O Lite prioriza HTTPS e rejeita endereços com credenciais embutidas.
 
 </details>
 

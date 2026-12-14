@@ -35,15 +35,26 @@ renew.onclick = () => {
     $("#done").focus();
   } else ave.send("renew");
 };
+const permission = $("#permission");
+permission.onclick = () => ave.send("permission", permission.dataset.origin);
 ave.listen((s) => {
   if (s.panel) {
     $("#blocked").textContent = s.count;
-    for (const key of ["denied", "visits", "saved"])
+    for (const key of ["denied", "visits", "saved", "filtered", "cleaned"])
       $("#" + key).textContent = s[key];
+    permission.dataset.origin = s.site;
+    permission.disabled = s.busy || !s.site.startsWith("https://");
+    $("#origin").textContent = permission.disabled
+      ? "Abra uma página HTTPS para configurar."
+      : s.site;
+    permission.textContent = s.asking
+      ? "Perguntar · mudar para bloquear"
+      : "Bloqueado · mudar para perguntar";
     $("#route").textContent = s.tor
       ? "Proxy local solicitado · Tor não verificado"
       : "Rede do sistema · IP não ocultado pelo Lite";
     if (!panel.open) {
+      $("#permissions").open = false;
       warning.hidden = true;
       renew.textContent = "Nova sessão";
       $("#done").textContent = "Voltar";

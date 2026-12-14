@@ -7,7 +7,15 @@ const {
   ipcMain,
   dialog,
 } = require("electron");
-const { address, web, tracker } = require("./policy");
+const {
+  address,
+  web,
+  tracker,
+  target,
+  external,
+  strip,
+  origin,
+} = require("./policy");
 const path = require("node:path");
 const tor = process.argv.includes("--tor");
 if (tor) {
@@ -16,6 +24,12 @@ if (tor) {
     "force-webrtc-ip-handling-policy",
     "disable_non_proxied_udp",
   );
+}
+const ask = new Set();
+let filtered = 0,
+  cleaned = 0;
+function site(wc) {
+  return wc && !wc.isDestroyed() ? origin(wc.getURL()) : "";
 }
 let panel = false,
   busy = false,
@@ -31,9 +45,39 @@ async function createSession() {
       ? { mode: "fixed_servers", proxyRules: "socks5://127.0.0.1:9050" }
       : { mode: "system" },
   );
-  fresh.setPermissionRequestHandler((wc, p, cb) => {
-    cb(false);
-    if (fresh === privateSession) {
+  fresh.setPermissionRequestHandler(async (wc, p, cb, d) => {
+    const key = site(wc);
+    const valid = () =>
+      fresh === privateSession &&
+      !closing &&
+      !panel &&
+      current?.view.webContents === wc &&
+      site(wc) === key &&
+      ask.has(key);
+    let permit = false;
+    if (
+      valid() &&
+      d.isMainFrame &&
+      origin(d.requestingUrl) === key &&
+      ["media", "geolocation"].includes(p)
+    ) {
+      try {
+        const answer = await dialog.showMessageBox(win, {
+          type: "question",
+          message: key,
+          detail:
+            p === "media"
+              ? "Permitir acesso à câmera ou ao microfone neste pedido?"
+              : "Permitir acesso à localização neste pedido?",
+          buttons: ["Negar", "Permitir uma vez"],
+          cancelId: 0,
+          defaultId: 0,
+        });
+        permit = answer.response === 1 && valid();
+      } catch {}
+    }
+    cb(permit);
+    if (!permit && fresh === privateSession) {
       denied++;
       render();
     }
@@ -45,6 +89,19 @@ async function createSession() {
     }),
   );
   fresh.webRequest.onBeforeRequest((d, cb) => {
+    if (
+      d.resourceType === "mainFrame" &&
+      d.method === "GET" &&
+      web(d.url) &&
+      !tracker(d.url)
+    ) {
+      const next = target(d.url);
+      if (next !== d.url) {
+        if (fresh === privateSession) cleaned++;
+        cb({ redirectURL: next });
+        return;
+      }
+    }
     const cancel = tracker(d.url);
     cb({ cancel });
     if (cancel && fresh === privateSession) {
@@ -53,6 +110,29 @@ async function createSession() {
     }
   });
 
+  function protect(d, cb, field, name) {
+    const headers = d[field] || {};
+    const top =
+      d.webContents && !d.webContents.isDestroyed()
+        ? d.webContents.getURL()
+        : "";
+    if (!external(d.url, top, d.resourceType)) return cb({ [field]: headers });
+    const result = strip(headers, name);
+    cb({ [field]: result });
+    if (
+      fresh === privateSession &&
+      Object.keys(headers).length !== Object.keys(result).length
+    ) {
+      filtered++;
+      render();
+    }
+  }
+  fresh.webRequest.onBeforeSendHeaders((d, cb) =>
+    protect(d, cb, "requestHeaders", "cookie"),
+  );
+  fresh.webRequest.onHeadersReceived((d, cb) =>
+    protect(d, cb, "responseHeaders", "set-cookie"),
+  );
   return fresh;
 }
 async function renew() {
@@ -64,6 +144,8 @@ async function renew() {
     if (closing) return;
     const previous = privateSession;
     privateSession = fresh;
+    ask.clear();
+    filtered = cleaned = 0;
     current = null;
     for (const t of tabs.splice(0)) {
       win.contentView.removeChildView(t.view);
@@ -122,6 +204,10 @@ function render(focus = false) {
     panel,
     busy,
     denied,
+    filtered,
+    cleaned,
+    site: site(current.view.webContents),
+    asking: ask.has(site(current.view.webContents)),
     visits: recent.length,
     saved: favorites.size,
     tor,
@@ -236,8 +322,21 @@ function run(action, value) {
   if (closing || !current) return;
   const wc = current.view.webContents,
     h = wc.navigationHistory;
-  if (busy || (panel && !["dismiss", "renew", "exit"].includes(action))) return;
+  if (
+    busy ||
+    (panel && !["dismiss", "renew", "exit", "permission"].includes(action))
+  )
+    return;
   switch (action) {
+    case "permission": {
+      const key = site(wc);
+      if (panel && key.startsWith("https://") && key === value) {
+        if (ask.has(key)) ask.delete(key);
+        else ask.add(key);
+        render();
+      }
+      break;
+    }
     case "go":
       if (typeof value === "string") {
         const url = address(value);

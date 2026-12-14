@@ -1,4 +1,20 @@
 const blocked = [
+  "ads.linkedin.com",
+  "ads.twitter.com",
+  "analytics.pinterest.com",
+  "ct.pinterest.com",
+  "stats.g.doubleclick.net",
+  "pubmatic.com",
+  "rubiconproject.com",
+  "openx.net",
+  "casalemedia.com",
+  "quantserve.com",
+  "mouseflow.com",
+  "fullstory.com",
+  "tracking.tradedoubler.com",
+  "cdn.segment.com",
+  "api.segment.io",
+  "adsystem.com",
   "bat.bing.com",
   "analytics.tiktok.com",
   "snap.licdn.com",
@@ -43,7 +59,7 @@ function address(input) {
     return web(url) ? new URL(url).href : "";
   }
   if (/^[a-z][\w+.-]*:/i.test(q)) return "";
-  return "https://www.google.com/search?q=" + encodeURIComponent(q);
+  return "https://duckduckgo.com/?q=" + encodeURIComponent(q);
 }
 function tracker(url) {
   try {
@@ -53,4 +69,67 @@ function tracker(url) {
     return false;
   }
 }
-module.exports = { address, web, tracker };
+
+// Preserve the original bytes of all retained parameters and fragments.
+function cleanLink(url) {
+  if (!web(url)) return url;
+  const hash = url.indexOf("#"),
+    end = hash < 0 ? url.length : hash;
+  const start = url.indexOf("?");
+  if (start < 0 || start >= end) return url;
+  const parts = url.slice(start + 1, end).split("&");
+  const keys = parts.map((part) => part.split("=")[0]);
+  if (
+    keys.some((k) =>
+      /signature|^sig$|token|^state$|^code$|^oauth|^x-amz-|^x-goog-|^hmac$|^policy$|%/i.test(
+        k,
+      ),
+    )
+  )
+    return url;
+  const kept = parts.filter(
+    (_, i) =>
+      !/^(utm_(source|medium|campaign|term|content|id)|gclid|fbclid|msclkid|dclid|ttclid|gbraid|wbraid)$/i.test(
+        keys[i],
+      ),
+  );
+  return (
+    url.slice(0, start) +
+    (kept.length ? "?" + kept.join("&") : "") +
+    url.slice(end)
+  );
+}
+function target(url) {
+  if (!web(url)) return url;
+  const u = new URL(url);
+  const local = /^(localhost|127(?:\.\d+){3}|\[::1\])$/.test(u.hostname);
+  if (u.protocol === "http:" && !local) u.protocol = "https:";
+  return cleanLink(u.href);
+}
+function origin(url) {
+  return web(url) ? new URL(url).origin : "";
+}
+function external(url, top, type) {
+  if (type === "mainFrame") return false;
+  if (!web(top)) return true;
+  try {
+    return new URL(url).hostname !== new URL(top).hostname;
+  } catch {
+    return true;
+  }
+}
+function strip(headers, name) {
+  const out = { ...headers };
+  for (const k of Object.keys(out)) if (k.toLowerCase() === name) delete out[k];
+  return out;
+}
+module.exports = {
+  address,
+  web,
+  tracker,
+  cleanLink,
+  target,
+  origin,
+  external,
+  strip,
+};

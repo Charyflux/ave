@@ -1,6 +1,6 @@
 {
   "name": "avebrowser-lite",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "main": "main.js",
   "description": "Navegador de sessões temporárias",
   "author": "Charyflux",

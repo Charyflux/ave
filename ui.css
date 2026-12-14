@@ -381,3 +381,19 @@ dialog p {
     font-size: 23px;
   }
 }
+
+dialog summary {
+  cursor: pointer;
+  color: #84ffe1;
+  font-weight: 600;
+}
+#permission {
+  background: #452871;
+  border: 1px solid #8661c0;
+}
+#origin {
+  overflow-wrap: anywhere;
+}
+dialog[open] {
+  overscroll-behavior: contain;
+}

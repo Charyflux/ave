@@ -23,7 +23,7 @@
         autocomplete="off"
         spellcheck="false"
         autofocus
-        placeholder="Pesquisar no Google ou digitar endereço"
+        placeholder="Pesquisar no DuckDuckGo ou digitar endereço"
       /><button title="Ir" type="submit">➜</button>
     </form>
     <button data-a="star" title="Favoritar nesta sessão">☆</button
@@ -40,7 +40,7 @@
       </svg>
     </div>
     <div class="intro">
-      <div class="label">Privacy Edition · 2.1</div>
+      <div class="label">Privacy Shield · 2.2</div>
       <h1>AveBrowser <span>Lite</span></h1>
       <p id="message" role="status"></p>
       <section>
@@ -55,18 +55,29 @@
     </div>
   </main>
   <dialog aria-labelledby="heading">
-    <div class="label">Privacy Edition · 2.1</div>
+    <div class="label">Privacy Shield · 2.2</div>
     <h2 id="heading">Sua sessão</h2>
     <div class="metrics">
       <div><strong id="blocked"></strong>Requisições bloqueadas</div>
       <div><strong id="denied"></strong>Permissões negadas</div>
       <div><strong id="visits"></strong>Itens no histórico</div>
       <div><strong id="saved"></strong>Favoritos</div>
+      <div><strong id="filtered"></strong>Cabeçalhos de cookies removidos</div>
+      <div><strong id="cleaned"></strong>Links ajustados</div>
     </div>
     <p id="route"></p>
+    <details id="permissions">
+      <summary>Permissões deste site</summary>
+      <p id="origin"></p>
+      <button id="permission"></button>
+      <p>
+        Câmera, microfone e localização. O modo Perguntar vale só nesta sessão.
+        Para encerrar um acesso já concedido, feche a aba.
+      </p>
+    </details>
     <p>
-      Câmera, microfone e localização estão bloqueados. A lista local filtra
-      alguns rastreadores. Sites ainda podem identificar você.
+      Filtro de cookies HTTP entre hosts e prioridade HTTPS. Sites ainda podem
+      identificar você.
     </p>
     <div id="warning" hidden>
       Isso fecha todas as abas e descarta histórico, favoritos e cookies.
