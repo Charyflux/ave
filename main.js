@@ -399,7 +399,7 @@ function openViewer(tool) {
   const downloads = child.webContents.session;
   const saveInventory = (event, item, wc) => {
     if (wc === child.webContents)
-      item.setSaveDialogOptions({ title: "Salvar inventário no dispositivo" });
+      item.setSaveDialogOptions({ title: "Salvar arquivo no dispositivo" });
   };
   downloads.on("will-download", saveInventory);
   child.once("closed", () =>
@@ -461,6 +461,7 @@ function run(action, value) {
       win.webContents.focus();
       render(true);
       break;
+    case "explorer":
     case "domains":
     case "mail":
     case "cve":
@@ -590,3 +591,34 @@ app
     dialog.showErrorBox("Falha ao iniciar", err.message);
     app.exit(1);
   });
+
+ipcMain.handle("snapshot", async (event) => {
+  if (
+    !viewer ||
+    event.sender !== viewer.webContents ||
+    event.senderFrame !== viewer.webContents.mainFrame ||
+    closing ||
+    busy ||
+    panel ||
+    !current?.url ||
+    current.error
+  )
+    return "Abra uma página antes de capturar.";
+  const tab = current;
+  try {
+    const image = await tab.view.webContents.capturePage();
+    if (image.isEmpty() || current !== tab || closing || !viewer)
+      return "Página indisponível.";
+    const { filePath, canceled } = await dialog.showSaveDialog(viewer, {
+      title: "Salvar a área visível da página em PNG",
+      defaultPath: "pagina.png",
+      filters: [{ name: "PNG", extensions: ["png"] }],
+    });
+    if (canceled || !filePath || !tabs.includes(tab))
+      return "Captura cancelada.";
+    await require("node:fs/promises").writeFile(filePath, image.toPNG());
+    return "Captura salva em PNG.";
+  } catch {
+    return "Não foi possível salvar a captura.";
+  }
+});

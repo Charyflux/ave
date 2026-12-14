@@ -1,8 +1,8 @@
 {
   "name": "avebrowser-lite",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "main": "main.js",
-  "description": "AveBrowser Lite com alertas locais de phishing, sessões temporárias e AveShield",
+  "description": "AveBrowser Lite com navegação temporária e Web Explorer para organizar arquivos, notas e relatórios locais",
   "author": "Charyflux",
   "scripts": {
     "start": "electron .",

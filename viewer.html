@@ -140,5 +140,102 @@
     </dialog>
     <script src="viewer.safety.js"></script>
     <script src="viewer.mail.js"></script>
+    <dialog id="explorer" aria-labelledby="exTitle">
+      <div class="exRow">
+        <small>AVESHIELD　/　2.7</small><button id="exClose">Fechar ×</button>
+      </div>
+      <h2 id="exTitle">Web Explorer</h2>
+      <div class="exRow">
+        <select id="projects" aria-label="Projeto"></select
+        ><button id="newProject">＋ Projeto</button
+        ><button id="snap">Capturar página</button>
+      </div>
+      <div class="exRow">
+        <input id="titleProject" aria-label="Nome do projeto" maxlength="70" />
+      </div>
+      <div id="exTabs">
+        <button data-pane="mapView">Mapa</button
+        ><button data-pane="notesView">Relatório</button
+        ><button data-pane="compareView">Comparar JSON</button>
+      </div>
+      <section id="mapView">
+        <div class="exRow">
+          <button id="readMap">Importar XML / TXT</button
+          ><input id="mapFile" type="file" hidden accept=".xml,.txt" /><button
+            id="loadDemo"
+          >
+            Exemplo
+          </button>
+        </div>
+        <p id="stats"></p>
+        <div class="exRow">
+          <input
+            id="pathFilter"
+            type="search"
+            placeholder="Filtrar caminho"
+            aria-label="Caminho"
+          /><select id="hostFilter" aria-label="Domínio"></select
+          ><select id="extFilter" aria-label="Extensão"></select>
+        </div>
+        <div id="tree"></div>
+        <div class="exRow">
+          <button id="prevMap">←</button><span id="mapPage"></span
+          ><button id="nextMap">→</button>
+        </div>
+      </section>
+      <section id="notesView" hidden>
+        <label
+          >Resumo e observações<textarea
+            id="notes"
+            maxlength="30000"
+            spellcheck="false"
+          ></textarea>
+        </label>
+        <label
+          >Próximos passos<textarea
+            id="actions"
+            maxlength="10000"
+            spellcheck="false"
+          ></textarea>
+        </label>
+        <p>
+          Markdown e JSON incluem as notas e os endereços filtrados. CSV contém
+          apenas os endereços filtrados.
+        </p>
+      </section>
+      <section id="compareView" hidden>
+        <div class="exRow">
+          <textarea
+            id="jsonA"
+            aria-label="JSON anterior"
+            placeholder="JSON anterior"
+            maxlength="100000"
+            spellcheck="false"
+          ></textarea
+          ><textarea
+            id="jsonB"
+            aria-label="JSON novo"
+            placeholder="JSON novo"
+            maxlength="100000"
+            spellcheck="false"
+          ></textarea>
+        </div>
+        <button id="compare">Comparar valores</button>
+        <pre id="diff"></pre>
+      </section>
+      <p id="exStatus" role="status"></p>
+      <div class="exRow">
+        <select id="exFormat" aria-label="Tipo de arquivo">
+          <option>Markdown</option>
+          <option>JSON</option>
+          <option>CSV</option></select
+        ><button id="exportMap">Exportar</button>
+      </div>
+      <p>
+        Dados temporários até fechar o AveShield. Arquivos exportados permanecem
+        no dispositivo.
+      </p>
+    </dialog>
+    <script src="viewer.explorer.js"></script>
   </body>
 </html>

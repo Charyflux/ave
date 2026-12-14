@@ -455,3 +455,6 @@ dialog[open] {
     width: 30px;
   }
 }
+.extensions [data-a="explorer"] {
+  color: #ff95dd;
+}

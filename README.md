@@ -2,7 +2,7 @@
 
 <div align="center">
 
-**2.6.0 · AveShield** · Experimental · Electron 45 · Windows x64 e Linux
+**2.7.0 · Web Explorer** · Experimental · Electron 45 · Windows x64 e Linux
 
 [Phishing](#phishing) · [Domínios](#domínios)　·　[Começar](#primeiros-passos)　·　[Windows](#windows-x64)　·　[Linux](#linux)　·　[Atalhos](#atalhos)　·　[Privacidade](#privacidade)　·　[Ajuda](#ajuda)
 
@@ -17,7 +17,7 @@ O AveBrowser Lite combina alertas locais de phishing, sessões temporárias, vis
 
 ## Barra do AveShield
 
-Os quatro atalhos ficam fixos entre a estrela e **Favoritos**, à direita da barra de endereço. Passe o mouse sobre o ícone para ver seu nome.
+Os cinco atalhos ficam fixos entre a estrela e **Favoritos**, à direita da barra de endereço. Passe o mouse sobre o ícone para ver seu nome.
 
 | Ícone | Abre |
 | --- | --- |
@@ -25,8 +25,21 @@ Os quatro atalhos ficam fixos entre a estrela e **Favoritos**, à direita da bar
 | Globo lilás | Inventário de domínios |
 | Escudo âmbar | Verificação manual de mensagens |
 | Lupa azul | Campo de consulta manual de CVE |
+| Mapa rosa | Web Explorer |
 
 Os atalhos reutilizam a mesma janela do AveShield. Ao sair do painel de mensagens, o texto da análise é apagado.
+
+## Web Explorer
+
+Clique no **mapa rosa** entre a lupa e Favoritos. Escolha **Exemplo** para testar com quatro páginas fictícias. Filtre por `.pdf` e confira a árvore, as contagens e a exportação.
+
+- **Mapa** — Importe um sitemap XML ou TXT com uma URL HTTP ou HTTPS por linha. Cada arquivo pode ter até 2 MiB. O limite é de 5.000 endereços únicos por projeto. Parâmetros e fragmentos são removidos antes da deduplicação. Não há busca automática de páginas nem de sitemaps filhos.
+- **Projetos** — Edite o nome, filtre por caminho, host e extensão e use **＋ Projeto** para manter listas e notas separadas na memória.
+- **Relatório** — Registre observações e próximos passos. Markdown e JSON incluem as notas e todas as páginas do filtro atual. CSV exporta só os endereços filtrados.
+- **Capturar página** — Salve em PNG a parte visível da página ativa do Lite. Confira se a imagem contém informações pessoais antes de compartilhar.
+- **Comparar JSON** — Cole dois documentos de até 100 mil caracteres cada. O painel mostra até 500 diferenças em valores interpretados pelo JavaScript, com remoções em vermelho e adições em verde. Para identificadores numéricos muito longos, prefira strings.
+
+Fechar o painel mantém os projetos na janela do AveShield. Fechar essa janela ou iniciar uma nova sessão descarta os projetos. Exporte o que deseja guardar antes de sair. Arquivos e capturas salvos no disco permanecem.
 
 ## Phishing
 

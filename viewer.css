@@ -281,3 +281,105 @@ main {
     padding: 8px;
   }
 }
+#explorer {
+  margin: 0 0 0 auto;
+  width: min(670px, 96vw);
+  max-height: 100vh;
+  height: 100vh;
+  padding: 24px;
+  color: #f8f6ff;
+  background: linear-gradient(160deg, #2c1749, #0e0b17 60%);
+  border: none;
+  border-left: 1px solid #885cca;
+}
+#explorer::backdrop {
+  background: #05030acc;
+}
+#explorer section {
+  display: block;
+  padding: 14px;
+  border: 1px solid #483659;
+  border-radius: 12px;
+}
+#explorer [hidden] {
+  display: none;
+}
+#explorer h2 {
+  font-size: 30px;
+  margin: 6px 0 16px;
+}
+#explorer p {
+  font-size: 13px;
+  color: #c5bbda;
+  line-height: 1.55;
+}
+#explorer #stats,
+#explorer #exStatus {
+  color: #83ffde;
+}
+.exRow,
+#exTabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+#exClose,
+#snap {
+  margin-left: auto;
+}
+#exTabs button,
+#explorer input,
+#projects {
+  flex: 1;
+  min-width: 0;
+}
+#explorer select {
+  max-width: 38%;
+}
+#exTabs [aria-pressed="true"],
+#exportMap,
+#readMap {
+  background: #6c36be;
+}
+#explorer textarea {
+  width: 100%;
+  height: 130px;
+  resize: vertical;
+  min-width: 0;
+  background: #100b1b;
+  color: white;
+  padding: 10px;
+  border: 1px solid #564371;
+  border-radius: 8px;
+  margin: 6px 0;
+}
+#tree,
+#diff {
+  max-height: 33vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font: 13px/1.8 monospace;
+  padding: 10px;
+  background: #100c19;
+  border-radius: 8px;
+}
+#tree details {
+  padding-left: 12px;
+}
+#tree summary {
+  cursor: pointer;
+  color: #ccaaff;
+}
+#diff .removed {
+  color: #ff929e;
+}
+#diff .added {
+  color: #75f7bd;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #explorer[open] {
+    animation: slide 0.2s ease-out;
+  }
+}
