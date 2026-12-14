@@ -2,7 +2,7 @@
 
 <div align="center">
 
-**2.7.0 · Web Explorer** · Experimental · Electron 45 · Windows x64 e Linux
+**2.8.0 · AveLinks** · Experimental · Electron 45 · Windows x64 e Linux
 
 [Phishing](#phishing) · [Domínios](#domínios)　·　[Começar](#primeiros-passos)　·　[Windows](#windows-x64)　·　[Linux](#linux)　·　[Atalhos](#atalhos)　·　[Privacidade](#privacidade)　·　[Ajuda](#ajuda)
 
@@ -17,7 +17,7 @@ O AveBrowser Lite combina alertas locais de phishing, sessões temporárias, vis
 
 ## Barra do AveShield
 
-Os cinco atalhos ficam fixos entre a estrela e **Favoritos**, à direita da barra de endereço. Passe o mouse sobre o ícone para ver seu nome.
+Os seis atalhos ficam fixos entre a estrela e **Favoritos**, à direita da barra de endereço. Passe o mouse sobre o ícone para ver seu nome.
 
 | Ícone | Abre |
 | --- | --- |
@@ -26,8 +26,22 @@ Os cinco atalhos ficam fixos entre a estrela e **Favoritos**, à direita da barr
 | Escudo âmbar | Verificação manual de mensagens |
 | Lupa azul | Campo de consulta manual de CVE |
 | Mapa rosa | Web Explorer |
+| Corrente verde | AveLinks |
 
 Os atalhos reutilizam a mesma janela do AveShield. Ao sair do painel de mensagens, o texto da análise é apagado.
+
+## AveLinks
+
+Clique na **corrente verde** ao lado do mapa rosa. Use **Exemplo** para testar quatro entradas, três delas únicas. Selecione `.pdf` e marque **Sem duplicados** para exportar um único endereço.
+
+- **Adicionar** aceita uma URL HTTP ou HTTPS completa por linha. **Importar arquivo** aceita TXT, CSV simples de uma coluna com cabeçalho opcional `url` ou JSON com uma lista de endereços ou um objeto com a chave `urls`.
+- **Limites** — 2 MiB por arquivo, 200 mil caracteres por colagem, 10 mil entradas no total e 4.096 caracteres por endereço. A lista acumula as importações. **Limpar tudo** descarta os dados e filtros do painel.
+- **Organização** — A busca funciona por palavra e extensão. Agrupe por domínio ou exiba uma lista simples. Em **Domínios ignorados**, separe os nomes por vírgula para ocultar também os subdomínios. O filtro não apaga entradas.
+- **Saída** — A cópia e a exportação TXT, CSV ou JSON incluem todas as páginas do filtro atual. O painel mostra até 50 itens por página.
+
+O AveLinks trata URLs como texto, sem abrir links ou coletar conteúdo das abas. Endereços com usuário ou senha são rejeitados. A remoção de parâmetros e fragmentos pode mudar o destino de um link ou juntar duas entradas. O caminho ainda pode conter informações privadas. Confira antes de compartilhar.
+
+A lista dura até limpar o painel, fechar a janela AveShield ou iniciar outra sessão. O navegador não apaga a área de transferência nem arquivos salvos no dispositivo.
 
 ## Web Explorer
 

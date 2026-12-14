@@ -237,5 +237,80 @@
       </p>
     </dialog>
     <script src="viewer.explorer.js"></script>
+    <dialog id="links" aria-labelledby="linksTitle">
+      <div class="exRow">
+        <small>AVESHIELD　/　LOCAL</small
+        ><button id="linksClose">Fechar ×</button>
+      </div>
+      <h2 id="linksTitle">AveLinks</h2>
+      <p>
+        Um endereço HTTP ou HTTPS por linha. Parâmetros e fragmentos serão
+        descartados. Nenhuma página será acessada.
+      </p>
+      <textarea
+        id="linksPaste"
+        spellcheck="false"
+        maxlength="200000"
+        placeholder="https://example.org/guia.pdf"
+        aria-label="Colar lista de links"
+      ></textarea>
+      <div class="exRow">
+        <button id="linksAdd">Adicionar</button
+        ><input
+          id="linksFile"
+          hidden
+          type="file"
+          accept=".txt,.json,.csv"
+        /><button id="linksImport">Importar arquivo</button
+        ><button id="linksDemo">Exemplo</button
+        ><button id="linksClear">Limpar tudo</button>
+      </div>
+      <div id="linksStats"></div>
+      <div class="exRow">
+        <input
+          id="linksFind"
+          type="search"
+          aria-label="Filtrar links"
+          placeholder="Pesquisar na lista"
+        /><select id="linksExt" aria-label="Extensão"></select>
+      </div>
+      <div class="exRow">
+        <label
+          ><input id="linksUnique" type="checkbox" checked /> Sem
+          duplicados</label
+        ><label
+          ><input id="linksGroup" type="checkbox" checked /> Agrupar por
+          domínio</label
+        >
+      </div>
+      <details>
+        <summary>Domínios ignorados</summary>
+        <input
+          id="linksIgnore"
+          placeholder="example.org, example.net"
+          aria-label="Domínios ignorados"
+          maxlength="2000"
+        />
+        <p>Separe por vírgulas. A regra inclui subdomínios.</p>
+      </details>
+      <div id="linksList"></div>
+      <div class="exRow">
+        <button id="linksPrev" aria-label="Anterior">←</button
+        ><span id="linksPage"></span
+        ><button id="linksNext" aria-label="Próxima">→</button
+        ><button id="linksCopy">Copiar filtrados</button
+        ><select id="linksFmt" aria-label="Exportar como">
+          <option>TXT</option>
+          <option>CSV</option>
+          <option>JSON</option></select
+        ><button id="linksSave">Exportar</button>
+      </div>
+      <p role="status" id="linksStatus"></p>
+      <p>
+        A lista fica na memória do AveShield. Cópias e arquivos salvos podem
+        permanecer no dispositivo.
+      </p>
+    </dialog>
+    <script src="viewer.links.js"></script>
   </body>
 </html>

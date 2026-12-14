@@ -458,3 +458,6 @@ dialog[open] {
 .extensions [data-a="explorer"] {
   color: #ff95dd;
 }
+.extensions [data-a="links"] {
+  color: #a5f57b;
+}

@@ -461,6 +461,7 @@ function run(action, value) {
       win.webContents.focus();
       render(true);
       break;
+    case "links":
     case "explorer":
     case "domains":
     case "mail":

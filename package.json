@@ -1,12 +1,12 @@
 {
   "name": "avebrowser-lite",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "main": "main.js",
-  "description": "AveBrowser Lite com navegação temporária e Web Explorer para organizar arquivos, notas e relatórios locais",
+  "description": "AveBrowser Lite com navegação temporária, AveLinks e organização local de arquivos e relatórios",
   "author": "Charyflux",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test.js inventory.test.js phishing.test.js",
+    "test": "node --test test.js inventory.test.js phishing.test.js links.test.js",
     "build:win": "electron-builder --win nsis --x64 --publish never",
     "tor": "electron . --tor"
   },

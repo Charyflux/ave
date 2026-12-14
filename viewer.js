@@ -178,8 +178,8 @@ window.catalog.onTool((tool) => {
   const dialog = document.querySelector("dialog[open]");
   if (dialog?.id === tool) return;
   dialog?.close();
-  if (tool === "explorer") {
-    $("explorer").showModal();
+  if (tool === "explorer" || tool === "links") {
+    $(tool).showModal();
     return;
   }
   if (tool === "domains") $("manager").click();

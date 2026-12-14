@@ -383,3 +383,97 @@ main {
     animation: slide 0.2s ease-out;
   }
 }
+#links {
+  margin: 0 0 0 auto;
+  width: min(660px, 96vw);
+  max-height: 100vh;
+  height: 100vh;
+  padding: 20px 26px;
+  color: #faf7ff;
+  background: linear-gradient(155deg, #291749, #0d0b16 65%);
+  border: none;
+  border-left: 1px solid #9169da;
+}
+#links::backdrop {
+  background: #05030acc;
+}
+#links h2 {
+  margin: 0;
+  font-size: 30px;
+}
+#links small,
+#linksStats {
+  color: #abf989;
+}
+#links p,
+#links label,
+#links summary {
+  font-size: 13px;
+  color: #d0c6e4;
+  line-height: 1.55;
+}
+#linksPaste,
+#linksIgnore {
+  width: 100%;
+  padding: 10px;
+  background: #110d1c;
+  border-radius: 10px;
+  border: 1px solid #5b4975;
+  color: white;
+  resize: vertical;
+}
+#linksPaste {
+  height: 68px;
+}
+#linksClose,
+#linksClear,
+#linksCopy {
+  margin-left: auto;
+}
+#links input[type="checkbox"] {
+  width: auto;
+  accent-color: #b7ff99;
+}
+#linksFind {
+  flex: 1;
+}
+#linksExt {
+  max-width: 40%;
+}
+#linksList {
+  margin-top: 12px;
+  padding: 12px;
+  min-height: 100px;
+  max-height: 28vh;
+  overflow: auto;
+  background: #0e0a17;
+  border: 1px solid #493462;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  font: 13px/1.8 monospace;
+}
+#linksList summary,
+#links #linksStatus {
+  color: #87eed9;
+}
+#links summary {
+  cursor: pointer;
+}
+#linksList div {
+  border-bottom: 1px solid #2e213f;
+  padding: 4px 8px;
+  user-select: text;
+}
+#linksAdd,
+#linksSave {
+  background: #6936bc;
+}
+#links button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #links[open] {
+    animation: slide 0.2s ease-out;
+  }
+}
