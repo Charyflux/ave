@@ -2,7 +2,7 @@
 
 <div align="center">
 
-**2.2.0 · Privacy Shield** · Experimental · Electron 45 · Windows x64 e Linux
+**2.3.0 · Privacy Shield + AveShield** · Experimental · Electron 45 · Windows x64 e Linux
 
 [Começar](#primeiros-passos)　·　[Windows](#windows-x64)　·　[Linux](#linux)　·　[Atalhos](#atalhos)　·　[Privacidade](#privacidade)　·　[Ajuda](#ajuda)
 
@@ -14,6 +14,18 @@ O AveBrowser Lite é um navegador para sessões temporárias. Abra várias abas,
 
 > [!IMPORTANT]
 > **Os downloads ficam no dispositivo.** A limpeza local também não apaga registros de sites, provedores de internet ou contas conectadas.
+
+## AveShield · Visualizador local
+
+Abra **AveShield** na barra de abas ou use **Ctrl + O** no navegador. Dentro do visualizador, use **Abrir arquivo** ou **Ctrl + O** para selecionar um arquivo UTF-8 de até 2 MiB (`.js`, `.mjs`, `.cjs` ou `.json`). O Lite formata o conteúdo automaticamente. Para trabalhar com texto colado, escolha a linguagem e clique em **Formatar**.
+
+- Use **Ctrl + F** e as setas para navegar pelos resultados. Os marcadores junto aos números de linha recolhem blocos individuais.
+- **Original** volta ao texto anterior à formatação. Editar o conteúdo redefine esse ponto de retorno. O arquivo em disco permanece intacto.
+- **Copiar** envia o conteúdo à área de transferência do sistema, onde ele pode permanecer após fechar o aplicativo. **Limpar** descarta o conteúdo do visualizador.
+- O editor usa CodeMirror e Prettier locais. O texto é tratado como dados. A formatação altera a apresentação e pode alterar a representação de valores. Confira o original antes de reutilizar.
+- Digite um identificador como `CVE-2024-1234` e clique em **Consultar NVD**. Uma nova aba abre a ficha pública no NIST. O navegador envia o identificador na URL, sem anexar o código. O formato válido não garante que exista uma ficha. Reabra **AveShield** para retornar ao texto. Uma nova sessão fecha o visualizador.
+
+O módulo é integrado ao Lite. Ele não inspeciona páginas visitadas, não coleta scripts e não determina se um site é afetado por uma CVE.
 
 ## Nova sessão sem fechar o navegador
 

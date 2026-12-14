@@ -397,3 +397,8 @@ dialog summary {
 dialog[open] {
   overscroll-behavior: contain;
 }
+[data-a="viewer"] {
+  color: #79ffda;
+  background: #19302e;
+  flex-shrink: 0;
+}

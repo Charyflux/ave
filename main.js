@@ -143,6 +143,7 @@ async function renew() {
     const fresh = await createSession();
     if (closing) return;
     const previous = privateSession;
+    viewer?.destroy();
     privateSession = fresh;
     ask.clear();
     filtered = cleaned = 0;
@@ -238,6 +239,7 @@ function keys(wc) {
     if (k.type !== "keyDown" || !(k.control || k.meta) || k.alt) return;
     const command = {
       l: "focus",
+      o: "viewer",
       t: "new",
       w: "close",
       r: "reload",
@@ -318,6 +320,52 @@ function navigate(url) {
   render();
   current.view.webContents.loadURL(url).catch(() => {});
 }
+let viewer;
+function openViewer() {
+  if (viewer && !viewer.isDestroyed()) {
+    viewer.show();
+    viewer.focus();
+    return;
+  }
+  const child = new BrowserWindow({
+    parent: win,
+    width: 1040,
+    height: 730,
+    minWidth: 770,
+    minHeight: 520,
+    backgroundColor: "#100e19",
+    webPreferences: {
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      preload: path.join(__dirname, "viewer-bridge.js"),
+      partition: "ave-viewer",
+    },
+  });
+  viewer = child;
+  child.webContents.on("will-navigate", (e) => e.preventDefault());
+  child.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  child.on("closed", () => {
+    if (viewer === child) viewer = null;
+  });
+  child.loadFile("viewer.html");
+}
+ipcMain.on("manual-cve", (event, id) => {
+  if (
+    closing ||
+    busy ||
+    panel ||
+    !viewer ||
+    event.sender !== viewer.webContents ||
+    event.senderFrame !== viewer.webContents.mainFrame
+  )
+    return;
+  if (typeof id !== "string" || !/^CVE-[0-9]{4}-[0-9]{4,19}$/.test(id)) return;
+  viewer.hide();
+  win.focus();
+  add();
+  navigate("https://nvd.nist.gov/vuln/detail/" + id);
+});
 function run(action, value) {
   if (closing || !current) return;
   const wc = current.view.webContents,
@@ -347,6 +395,9 @@ function run(action, value) {
     case "focus":
       win.webContents.focus();
       render(true);
+      break;
+    case "viewer":
+      openViewer();
       break;
     case "new":
       add();
@@ -450,6 +501,7 @@ app
       if (closing) return;
       closing = true;
       win.hide();
+      viewer?.destroy();
       for (const t of tabs) t.view.webContents.close();
       favorites.clear();
       recent.length = 0;

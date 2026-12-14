@@ -1,6 +1,6 @@
 {
   "name": "avebrowser-lite",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "main": "main.js",
   "description": "Navegador de sessões temporárias",
   "author": "Charyflux",
@@ -21,7 +21,10 @@
       "main.js",
       "policy.js",
       "bridge.js",
-      "ui.*"
+      "ui.*",
+      "viewer.*",
+      "format-worker.js",
+      "viewer-bridge.js"
     ],
     "win": {
       "signAndEditExecutable": false
@@ -31,5 +34,9 @@
       "allowToChangeInstallationDirectory": true
     }
   },
-  "repository": "https://github.com/Charyflux/ave.git"
+  "repository": "https://github.com/Charyflux/ave.git",
+  "dependencies": {
+    "codemirror": "5.65.21",
+    "prettier": "3.10.3"
+  }
 }
