@@ -2,7 +2,7 @@
 
 <div align="center">
 
-**3.4.0 · AveGuard e AveLens** · Experimental · Electron 45 · Windows x64 e Linux
+**4.0.0 · AveWorkspace** · Experimental · Electron 45 · Windows x64 e Linux
 
 [Privacy Center](#privacy-center) · [Botão direito](#botão-direito)　·　[Começar](#primeiros-passos)　·　[Windows](#windows-x64)　·　[Linux](#linux)　·　[Atalhos](#atalhos)　·　[Privacidade](#privacidade)　·　[Ajuda](#ajuda)
 
@@ -15,20 +15,28 @@
 - **ⓘ Guia do navegador** abre no topo, ao lado do indicador de privacidade. Expanda cada seção para conhecer os recursos e limites. Use Esc para voltar à página.
 - **Escudo na barra de endereços** mostra a análise local. Clique para ver os motivos. Cinza indica ausência de análise, verde indica que nenhum sinal foi detectado, amarelo pede atenção e vermelho indica risco elevado. Algumas grafias enganosas e envios HTTP sem criptografia na navegação principal geram avisos antes de prosseguir. A verificação de formulários ocorre no documento principal ao carregar e pode perder alterações posteriores. Há falsos positivos e falsos negativos.
 - **Consulta opcional** abre o relatório de transparência do Google com o nome do site, sem caminho ou parâmetros. Evite consultar domínios internos. A análise automática não envia endereços ao serviço.
-## AveGuard
+## AveWorkspace
 
-Clique na chave ao lado da lupa para revisar seu próprio texto ou arquivo local de até 64 KiB. Escolha Texto, JavaScript, CSS ou JSON. A prévia numera as linhas e formata código válido com Prettier. CodeMirror destaca a sintaxe até 32 mil caracteres. O painel não lê as páginas visitadas nem envia o texto a servidores.
+Clique no botão ◈ ao lado da estrela ou pressione **Ctrl+Shift+K**. Ele também mostra o estado do domínio quando um projeto tem listas de escopo. A janela separada mantém a página acessível. Escolha **Projetos e arquivos** para criar, exportar ou importar um projeto. Use o seletor lateral para mudar de projeto.
 
-O original permanece visível. A prévia oculta linhas inteiras com sinais como @, possíveis documentos e palavras associadas a dados confidenciais. Pode ocultar linhas comuns e deixar passar dados, especialmente em várias linhas. A prévia pode deixar de ser código válido. Revise antes de confirmar **Copiar prévia**. A proteção não intercepta cópias manuais nem compartilhamentos em sites. Fechar o painel limpa os campos. A área de transferência do sistema pode manter cópias.
+| Ferramenta | Como usar |
+|---|---|
+| AveNotes | Registre notas com horário e origem da aba, sem o caminho ou parâmetros. |
+| AveCapture | Capture a área visível ou a página inteira, depois arraste para recortar, ocultar, circular, inserir uma seta ou comentar. Salve a cópia em PNG com cálculo de SHA-256. A captura inteira redimensiona a página temporariamente e pode falhar acima de 12 mil pixels de altura ou em páginas dinâmicas. |
+| AveReport | Preencha título, descrição, impacto, evidências, recomendações e referências. Exporte em PDF ou Markdown. |
+| AveSearch | Busque notícias ou documentos públicos no Google, com filtros de PDF e data. |
+| AveJSON | Formate e compare dois documentos locais por linha, com chaves ordenadas. Use cópias porque a conversão pode arredondar números grandes ou descartar chaves duplicadas. |
+| AveHash | Calcule SHA-256 de um arquivo de até 128 MB e compare com uma referência. |
+| AveTimeline | Consulte notas, capturas e exportações ou registre eventos manualmente. |
+| AveTranslate | Cole o trecho e escolha um idioma de destino no Google Tradutor. |
+| AveMetadata | Confira tipo, tamanho, dimensões e data de modificação de JPEG, PNG ou WebP. Recrie um PNG a partir dos pixels, sem copiar EXIF. A imagem pode perder animação e informações de cor. |
+| AveLibrary | Guarde referências HTTP ou HTTPS sem credenciais, parâmetros ou fragmentos. |
+| AveMind | Organize até 150 ideias em uma árvore por projeto. |
+| AveScope | Registre o programa e as regras. Liste domínios exatos, um por linha. Exclusões prevalecem. O indicador é informativo, não concede autorização e não bloqueia a navegação. |
 
-## AveLens
+**Privacidade** — Busca e tradução abrem uma aba externa após confirmação e enviam os termos ao Google. Abrir referências também acessa sites externos. Os outros recursos trabalham localmente. Confira a origem das páginas antes de registrar notas e revise as capturas antes de compartilhar.
 
-Clique em **Requisições bloqueadas** na lupa e escolha **Todas as abas** ou **Aba atual**. Cada linha mostra a regra de domínio da lista local, a categoria estimada, o total e o horário do bloqueio mais recente. Uma aba acumula bloqueios entre navegações. O total da sessão inclui abas fechadas e requisições sem aba identificada. O relatório não guarda caminhos, parâmetros ou cookies. A nova sessão zera os totais e horários.
-
-
-Clique na lupa ao lado da estrela de favoritos para conferir o domínio, a conexão HTTP ou HTTPS e os alertas locais da aba atual. O painel também mostra a configuração de rede, o estado do histórico e os totais de bloqueios e permissões negadas de todas as abas da sessão. Feche com Esc ou **Voltar à navegação**.
-
-O AveLens vem integrado ao aplicativo para Windows e Linux. Não requer instalação separada e abrir o painel não faz consultas externas. HTTPS indica uma conexão criptografada e não garante a legitimidade do site. Confirme o domínio antes de enviar dados.
+**Salvamento** — Fechar o painel apenas o oculta. Renovar a sessão, atingir o limite de inatividade ou sair descarta os projetos em memória. Antes disso, exporte o projeto ativo em .ave com uma senha de pelo menos 12 caracteres. O arquivo usa AES-256-GCM e PBKDF2-SHA-256 com 600 mil iterações. Não há recuperação de senha. O limite do projeto é 8 MB. Salve separadamente as imagens. Arquivos usados para cálculo de hash, consultas, textos de tradução e comparações JSON não fazem parte do arquivo. PDF, Markdown e PNG permanecem no disco sem criptografia do aplicativo.
 
 ## Botão direito
 
@@ -45,7 +53,7 @@ O menu nativo acompanha o tema do sistema. As extensões e o AveSearch foram rem
 
 Clique em **Privado** no canto superior direito ou em **Privacidade** na nova aba.
 
-- **Relatório de bloqueios** — Veja as requisições agrupadas pela regra local que as bloqueou. O relatório guarda contagens e horários na memória, sem URLs completas ou parâmetros. Uma regra pode cobrir vários subdomínios e a contagem inclui repetições. A nova sessão zera o relatório.
+- **Relatório de bloqueios** — Veja as requisições agrupadas pela regra local que as bloqueou. O relatório guarda contagens na memória, sem URLs completas ou parâmetros. Uma regra pode cobrir vários subdomínios e a contagem inclui repetições. A nova sessão zera o relatório.
 - **Permissões deste site** — Em uma origem HTTPS, ative ou desative a opção de perguntar. Revise as exceções em **Sites em modo Perguntar**. Use **Bloquear** para revogar pedidos futuros. Para encerrar um acesso já concedido, feche a aba.
 - **Preferências e limpeza automática** — Desative a lista do histórico para esvaziá-la e parar de registrar novas visitas. As pilhas de navegação de cada aba e os favoritos continuam disponíveis. Também é possível desligar a remoção de parâmetros publicitários sem desativar a prioridade HTTPS.
 - **Inatividade** — O temporizador inicia desligado. Escolha 5, 15, 30 ou 60 minutos. O Lite consulta o tempo de inatividade do computador informado pelo sistema operacional. Usar outros programas também pode adiar a limpeza. Nos 30 segundos finais aparece um aviso na barra. Para adiar, mova o mouse ou use o teclado. O comportamento depende de o sistema informar a inatividade corretamente.
@@ -125,6 +133,8 @@ npm start
 Nas próximas vezes, basta abrir o terminal na pasta `ave` e executar `npm start`. O procedimento usa o código-fonte. A compatibilidade com cada distribuição ainda precisa de validação.
 
 ## Atalhos
+
+**Ctrl+Shift+K** abre o AveWorkspace.
 
 | Teclas | Ação |
 | --- | --- |

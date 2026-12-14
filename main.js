@@ -1,4 +1,5 @@
 const AveSafety = require("./safety.js");
+let workspace;
 let warningOpen = false;
 const {
   app,
@@ -31,8 +32,7 @@ if (tor) {
   );
 }
 const ask = new Set(),
-  report = new Map(),
-  latest = new Map();
+  report = new Map();
 const settings = { minutes: 0, history: true, clean: true };
 let latched = false,
   warningSeconds = 0,
@@ -196,16 +196,6 @@ async function createSession() {
     cb({ cancel });
     if (cancel && fresh === privateSession) {
       report.set(rule, (report.get(rule) || 0) + 1);
-      const time = Date.now();
-      latest.set(rule, time);
-      const tab = tabs.find((t) => t.view.webContents.id === d.webContentsId);
-      if (tab) {
-        tab.blocks ??= new Map();
-        tab.blocks.set(rule, {
-          total: (tab.blocks.get(rule)?.total || 0) + 1,
-          time,
-        });
-      }
       count++;
       render();
     }
@@ -244,11 +234,11 @@ async function renew(automatic = false) {
     const fresh = await createSession();
     if (closing) return;
     const previous = privateSession;
+    workspace.reset();
     closeSources();
     privateSession = fresh;
     ask.clear();
     report.clear();
-    latest.clear();
     warningSeconds = 0;
     filtered = cleaned = 0;
     current = null;
@@ -335,16 +325,8 @@ function render(focus = false) {
     star: favorites.has(current.url),
     count,
     panel,
+    scope: workspace.status(),
     risk: protection(current),
-    blocks:
-      panel === "lens"
-        ? [...report].map(([rule, total]) => ({
-            rule,
-            total,
-            time: latest.get(rule),
-            active: current.blocks?.get(rule),
-          }))
-        : [],
     settings,
     warningSeconds,
     idleError,
@@ -519,6 +501,11 @@ function keys(wc) {
       const page = current.view.webContents;
       if (k.key.toLowerCase() === "p") page.print({ silent: false });
       else source(page.getURL());
+      return;
+    }
+    if (k.shift && k.key.toLowerCase() === "k") {
+      e.preventDefault();
+      run("workspace");
       return;
     }
     const command = {
@@ -746,9 +733,10 @@ function run(action, value) {
           encodeURIComponent(value),
       );
       break;
+    case "workspace":
+      workspace.open();
+      break;
     case "info":
-    case "guard":
-    case "lens":
     case "risk":
     case "privacy":
       panel = action;
@@ -790,6 +778,18 @@ app
     win.webContents.on("will-navigate", (e) => e.preventDefault());
     win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     keys(win.webContents);
+    workspace = require("./workspace.main")({
+      win,
+      getTab: () => current,
+      available: () => !panel && !busy && !closing,
+      render,
+      layout,
+      visit: (url) => {
+        add();
+        navigate(url);
+      },
+      context,
+    });
     context(win, win.webContents);
     ipcMain.on("command", (e, ...args) => {
       if (
@@ -804,6 +804,7 @@ app
       if (closing) return;
       closing = true;
       win.hide();
+      workspace.reset();
       closeSources();
       for (const t of tabs) t.view.webContents.close();
       favorites.clear();

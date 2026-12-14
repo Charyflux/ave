@@ -69,6 +69,10 @@ panel.addEventListener("close", () => {
   delete permission.dataset.origin;
 });
 ave.listen((s) => {
+  const badge = $("#desk");
+  badge.dataset.level = s.scope.level;
+  badge.textContent = "◈ " + s.scope.label;
+  badge.title = "AveWorkspace (Ctrl+Shift+K) · " + s.scope.tip;
   const labels = {
     gray: "Sem análise",
     green: "Nenhum sinal detectado",
@@ -85,38 +89,7 @@ ave.listen((s) => {
     s.risk.flags.join(" ") || "As verificações locais são limitadas.";
   $("#rep").disabled = !s.risk.host;
   $("#rep").onclick = () => ave.send("reputation", s.risk.host);
-  if (s.panel === "lens") {
-    const { host, level, flags } = s.risk;
-    $("#lensHost").textContent =
-      host ||
-      (s.error
-        ? "Página indisponível"
-        : s.url
-          ? "Aguardando a página"
-          : "Nova aba");
-    $("#lensProtocol").textContent = !host
-      ? "Conexão não avaliada"
-      : s.url.startsWith("https:")
-        ? "HTTPS · Conexão criptografada"
-        : "HTTP · Sem criptografia";
-    $("#lensLevel").dataset.level = level;
-    $("#lensLevel").textContent = labels[level];
-    $("#lensNotes").textContent = s.error
-      ? "Não foi possível concluir a navegação."
-      : flags.join(" ") ||
-        "Nenhum alerta nas verificações locais de endereço e formulários.";
-    $("#lensNet").textContent = s.tor
-      ? "Proxy local solicitado"
-      : "Rede do sistema";
-    $("#lensBlocks").textContent = s.count;
-    blocks = s.blocks;
-    if (!$("#blockList").hidden) drawBlocks();
-    $("#lensDenied").textContent = s.denied;
-    $("#lensHistory").textContent = s.settings.history
-      ? "Ativado"
-      : "Desativado";
-  }
-  for (const id of ["risk", "info", "lens", "guard"]) {
+  for (const id of ["risk", "info"]) {
     const d = $("#" + id);
     if (s.panel === id && !d.open) {
       d.oncancel = panel.oncancel;
@@ -124,13 +97,6 @@ ave.listen((s) => {
       d.scrollTop = 0;
     }
     if (s.panel !== id && d.open) {
-      if (id === "guard") clearGuard();
-      if (id === "lens") {
-        showBlocks(false);
-        $("#scope").value = "all";
-        blocks = [];
-        $("#entries").replaceChildren();
-      }
       d.close();
       for (const section of d.querySelectorAll("details")) section.open = false;
     }
@@ -230,45 +196,3 @@ ave.listen((s) => {
   if ($("#message").textContent !== message)
     $("#message").textContent = message;
 });
-let blocks = [];
-function drawBlocks() {
-  const local = $("#scope").value === "active";
-  const entries = $("#entries");
-  entries.replaceChildren();
-  const rows = blocks
-    .map((b) => ({ rule: b.rule, ...(local ? b.active : b) }))
-    .filter((b) => b.total)
-    .sort((a, b) => b.time - a.time);
-  if (!rows.length)
-    entries.textContent = "Nenhum bloqueio registrado neste filtro.";
-  for (const { rule, time, total } of rows) {
-    const category =
-      /analytics|hotjar|clarity|mouseflow|fullstory|segment|quantserve|scorecardresearch/.test(
-        rule,
-      )
-        ? "Análise de uso"
-        : /ads|doubleclick|taboola|pubmatic|criteo|outbrain|adnxs|googlesyndication/.test(
-              rule,
-            )
-          ? "Publicidade"
-          : "Rastreamento";
-    const title = document.createElement("strong"),
-      detail = document.createElement("div");
-    title.textContent = rule + " × " + total;
-    detail.textContent =
-      category + " · " + new Date(time).toLocaleString("pt-BR");
-    entries.append(title, detail);
-  }
-}
-function showBlocks(open) {
-  $("#blockList").hidden = !open;
-  $("#expandBlocks").setAttribute("aria-expanded", String(open));
-  if (open) {
-    drawBlocks();
-    $("#scope").focus();
-    $("#blockList").scrollIntoView({ block: "nearest" });
-  }
-}
-$("#scope").onchange = drawBlocks;
-$("#lensBlocks").onclick = $("#expandBlocks").onclick = () =>
-  showBlocks($("#blockList").hidden);
