@@ -69,6 +69,35 @@ panel.addEventListener("close", () => {
   delete permission.dataset.origin;
 });
 ave.listen((s) => {
+  const labels = {
+    gray: "Sem análise",
+    green: "Nenhum sinal detectado",
+    yellow: "Atenção",
+    red: "Risco elevado",
+  };
+  const icon = $("[data-a=risk]");
+  icon.dataset.level = s.risk.level;
+  icon.title = "AveShield · " + labels[s.risk.level];
+  icon.setAttribute("aria-label", icon.title);
+  $("#status").textContent = labels[s.risk.level];
+  $("#hostname").textContent = s.risk.host;
+  $("#reasons").textContent =
+    s.risk.flags.join(" ") || "As verificações locais são limitadas.";
+  $("#rep").disabled = !s.risk.host;
+  $("#rep").onclick = () => ave.send("reputation", s.risk.host);
+  for (const id of ["risk", "info", "search"]) {
+    const d = $("#" + id);
+    if (s.panel === id && !d.open) {
+      d.oncancel = panel.oncancel;
+      d.showModal();
+      d.scrollTop = 0;
+    }
+    if (s.panel !== id && d.open) {
+      d.close();
+      if (id === "search") $("#docs").reset();
+      for (const section of d.querySelectorAll("details")) section.open = false;
+    }
+  }
   const notice = s.idleError
     ? "Temporizador indisponível"
     : s.warningSeconds
@@ -80,7 +109,7 @@ ave.listen((s) => {
       ? "Limpeza automática após " + s.settings.minutes + " min de inatividade."
       : "");
   $("#mode").classList.toggle("attention", !!notice);
-  if (s.panel) {
+  if (s.panel === "privacy") {
     $("#idle").value = String(s.settings.minutes);
     $("#keep").checked = s.settings.history;
     $("#clean").checked = s.settings.clean;
@@ -93,7 +122,7 @@ ave.listen((s) => {
     );
   }
 
-  if (s.panel) {
+  if (s.panel === "privacy") {
     $("#blocked").textContent = s.count;
     for (const key of ["denied", "visits", "saved", "filtered", "cleaned"])
       $("#" + key).textContent = s[key];
@@ -164,3 +193,19 @@ ave.listen((s) => {
   if ($("#message").textContent !== message)
     $("#message").textContent = message;
 });
+$("#docs").onsubmit = (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const clean = (k) => f.get(k).replaceAll('"', " ").trim();
+  const topic = clean("topic");
+  if (!topic) return;
+  const q = [
+    f.has("literal") ? '"' + topic + '"' : topic,
+    clean("domain") && "site:" + clean("domain"),
+    clean("heading") && 'intitle:"' + clean("heading") + '"',
+    clean("omit") && '-"' + clean("omit") + '"',
+    clean("since") && "after:" + clean("since"),
+    f.has("pdf") && "filetype:pdf",
+  ];
+  ave.send("publicSearch", q.filter(Boolean).join(" "));
+};

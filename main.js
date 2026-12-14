@@ -138,6 +138,14 @@ async function createSession() {
     }
     if (d.resourceType === "mainFrame") {
       const result = AveSafety.inspect(d.url);
+      if (
+        result &&
+        d.url.startsWith("http:") &&
+        !["GET", "HEAD"].includes(d.method)
+      )
+        result.flags.push(
+          "Envio por HTTP sem criptografia. Cancele para proteger seus dados.",
+        );
       if (result?.flags.length) {
         const tab = tabs.find((t) => t.view.webContents.id === d.webContentsId);
         if (!tab || closing || fresh !== privateSession || warningOpen)
@@ -147,7 +155,7 @@ async function createSession() {
           .showMessageBox(win, {
             type: "warning",
             title: "AveShield · Verifique o endereço",
-            message: "Possível phishing",
+            message: "Verifique o destino antes de continuar",
             detail:
               "Destino: " +
               result.host +
@@ -274,6 +282,34 @@ let win,
 const tabs = [],
   favorites = new Set(),
   recent = [];
+function protection(t) {
+  const wc = t.view.webContents;
+  const check =
+    !t.error &&
+    t.url &&
+    !wc.isLoadingMainFrame() &&
+    wc.getURL() === t.url &&
+    AveSafety.inspect(t.url);
+  if (!check)
+    return {
+      level: "gray",
+      host: "",
+      flags: ["Abra uma página e aguarde o carregamento."],
+    };
+  const { host, flags } = check;
+  const severe = flags.some((f) => /Grafia|outro domínio|antes de @/.test(f));
+  if (t.url.startsWith("http:")) flags.push("Conexão HTTP sem criptografia.");
+  if (t.formRisk === true)
+    flags.push("Há formulário com destino HTTP. Evite enviar dados.");
+  if (t.formRisk == null)
+    flags.push("Verificação de formulários indisponível ou em andamento.");
+  return {
+    host,
+    flags,
+    level:
+      severe || t.formRisk === true ? "red" : flags.length ? "yellow" : "green",
+  };
+}
 function render(focus = false) {
   if (closing || !current) return;
   const h = current.view.webContents.navigationHistory;
@@ -287,6 +323,7 @@ function render(focus = false) {
     star: favorites.has(current.url),
     count,
     panel,
+    risk: protection(current),
     settings,
     warningSeconds,
     idleError,
@@ -380,7 +417,32 @@ function add() {
     if (current === t) layout();
     render();
   }
-  wc.on("did-navigate", (_, url) => update(url));
+  wc.on("did-navigate", (_, url) => {
+    t.formRisk = null;
+    t.documentId = Symbol();
+    update(url);
+  });
+  wc.on("did-start-loading", () => {
+    if (current === t) render();
+  });
+  wc.on("did-stop-loading", () => {
+    if (current === t) render();
+  });
+  wc.on("dom-ready", async () => {
+    const id = t.documentId;
+    if (!id) return;
+    const risk = await wc
+      .executeJavaScriptInIsolatedWorld(1001, [
+        {
+          code: "Array.prototype.some.call(document.forms,f=>new URL(f.getAttribute('action')||location.href,document.baseURI).protocol==='http:')",
+        },
+      ])
+      .catch(() => null);
+    if (t.documentId === id && tabs.includes(t)) {
+      t.formRisk = risk;
+      if (current === t) render();
+    }
+  });
   wc.on("did-navigate-in-page", (_, url, main) => {
     if (main) update(url);
   });
@@ -481,6 +543,8 @@ function run(action, value) {
     (panel &&
       ![
         "dismiss",
+        "publicSearch",
+        "reputation",
         "renew",
         "exit",
         "permission",
@@ -586,8 +650,33 @@ function run(action, value) {
       ).popup({ window: win });
       break;
     }
+    case "publicSearch":
+      if (
+        panel !== "search" ||
+        typeof value !== "string" ||
+        !value.trim() ||
+        value.length > 500
+      )
+        return;
+      panel = false;
+      add();
+      navigate("https://www.google.com/search?q=" + encodeURIComponent(value));
+      break;
+    case "reputation":
+      if (panel !== "risk" || !value || value !== protection(current).host)
+        return;
+      panel = false;
+      add();
+      navigate(
+        "https://transparencyreport.google.com/safe-browsing/search?url=" +
+          encodeURIComponent(value),
+      );
+      break;
+    case "info":
+    case "risk":
+    case "search":
     case "privacy":
-      panel = true;
+      panel = action;
       layout();
       win.webContents.focus();
       render();

@@ -2,13 +2,20 @@
 
 <div align="center">
 
-**3.0.0 · Privacy Center** · Experimental · Electron 45 · Windows x64 e Linux
+**3.1.0 · Smart Protection** · Experimental · Electron 45 · Windows x64 e Linux
 
 [Privacy Center](#privacy-center) · [Phishing](#phishing) · [Domínios](#domínios)　·　[Começar](#primeiros-passos)　·　[Windows](#windows-x64)　·　[Linux](#linux)　·　[Atalhos](#atalhos)　·　[Privacidade](#privacidade)　·　[Ajuda](#ajuda)
 
 </div>
 
 # AveBrowser Lite
+
+**Antes de agir, teste e confirme as informações em fontes oficiais.** Confira o endereço por um canal independente antes de pagar, entrar em contas ou enviar dados.
+
+- **ⓘ Guia do navegador** abre no topo, ao lado de AveSearch. Expanda cada seção para conhecer os recursos e limites. Use Esc para voltar à página.
+- **Escudo na barra de endereços** mostra a análise local. Clique para ver os motivos. Cinza indica ausência de análise, verde indica que nenhum sinal foi detectado, amarelo pede atenção e vermelho indica risco elevado. Algumas grafias enganosas e envios HTTP sem criptografia na navegação principal geram avisos antes de prosseguir. A verificação de formulários ocorre no documento principal ao carregar e pode perder alterações posteriores. Há falsos positivos e falsos negativos.
+- **Consulta opcional** abre o relatório de transparência do Google com o nome do site, sem caminho ou parâmetros. Evite consultar domínios internos. A análise automática não envia endereços ao serviço.
+- **AveSearch** combina assunto, frase exata, site, título, palavra excluída, data e PDF. A busca abre em nova aba e envia a consulta ao Google quando você confirma.
 
 O AveBrowser Lite combina alertas locais de phishing, sessões temporárias, visualização de código e inventário local de domínios. Abra várias abas, marque favoritos e consulte as últimas 100 páginas da sessão. Quando terminar, clique em **Limpar e sair**. Na próxima abertura, o histórico e os favoritos estarão vazios.
 

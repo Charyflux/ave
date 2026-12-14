@@ -36,6 +36,32 @@ const AveSafety = (() => {
     const flags = [];
     if (u.username || u.password)
       flags.push("Há dados antes de @ que podem disfarçar o destino.");
+    for (const domain of trustedNames) {
+      const brand = domain.split(".")[0];
+      if (brand.length < 5 || host === domain || host.endsWith("." + domain))
+        continue;
+      if (
+        host
+          .split(".")
+          .some(
+            (label) =>
+              label !== brand &&
+              label
+                .replaceAll("0", "o")
+                .replaceAll("1", "l")
+                .replaceAll("3", "e")
+                .replaceAll("5", "s")
+                .replaceAll("i", "l") === brand.replaceAll("i", "l"),
+          )
+      ) {
+        flags.push(
+          "Grafia parecida com " +
+            domain +
+            ". Confira cada letra antes de prosseguir.",
+        );
+        break;
+      }
+    }
     const padded = "." + host + ".";
     for (const domain of trustedNames) {
       if (

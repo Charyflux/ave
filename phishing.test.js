@@ -29,3 +29,8 @@ test("mensagem e redação de parâmetros", () => {
   assert.deepEqual(r.hosts, ["example.org"]);
   assert.equal(review("Reunião amanhã às 14h.").alerts.length, 0);
 });
+test("grafias parecidas em rótulos de domínio", () => {
+  for (const h of ["g00gle.example", "paypa1.example", "micr0soft.example"])
+    assert.match(inspect("https://" + h).flags.join(), /Grafia/);
+  assert.equal(inspect("https://example.org/paypa1").flags.length, 0);
+});

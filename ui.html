@@ -12,12 +12,35 @@
     <div id="tabs"></div>
     <button data-a="new" title="Nova aba (Ctrl+T)">＋</button
     ><button id="mode" data-a="privacy">Sessão privada</button>
+    <button data-a="search" aria-haspopup="dialog">AveSearch</button>
+    <button
+      data-a="info"
+      aria-haspopup="dialog"
+      aria-label="Informações do navegador"
+      title="Guia do AveBrowser Lite"
+    >
+      ⓘ
+    </button>
   </header>
   <nav>
     <button data-a="back" title="Voltar">←</button
     ><button data-a="forward" title="Avançar">→</button
     ><button data-a="reload" title="Recarregar">↻</button>
     <form>
+      <button type="button" data-a="risk" aria-haspopup="dialog">
+        <svg
+          width="18"
+          height="20"
+          viewBox="0 0 20 22"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path d="M10 2 18 5V10Q18 16 10 20Q2 16 2 10V5Z" />
+          <path d="M10 7V12M10 14V16" />
+        </svg>
+      </button>
       <input
         aria-label="Endereço"
         autocomplete="off"
@@ -192,6 +215,109 @@
       <button id="done" data-a="dismiss">Voltar</button>
       <button id="renew">Nova sessão</button>
     </div>
+  </dialog>
+
+  <dialog id="info" aria-labelledby="guide">
+    <button class="done" data-a="dismiss" autofocus>Fechar</button>
+    <h2 id="guide">Guia do AveBrowser Lite</h2>
+    <p class="notice">
+      <strong
+        >Antes de agir, teste e confirme as informações em fontes
+        oficiais.</strong
+      >
+      Confira o endereço por um canal independente antes de entrar em uma conta,
+      pagar, enviar dados ou abrir arquivos. Os alertas podem errar ou deixar
+      passar ameaças.
+    </p>
+    <details>
+      <summary>Navegação e pesquisa</summary>
+      <p>
+        Digite um endereço ou uma busca e pressione Enter. A busca padrão usa o
+        DuckDuckGo. Ctrl+L seleciona a barra e Ctrl+T abre outra aba. A estrela
+        salva um favorito temporário. O AveSearch envia ao Google os termos e
+        filtros que você confirmar.
+      </p>
+    </details>
+    <details>
+      <summary>Escudo e phishing</summary>
+      <p>
+        Clique no escudo para conferir o endereço e os motivos do alerta. Cinza
+        indica análise indisponível, verde indica ausência de sinais conhecidos,
+        amarelo pede atenção e vermelho indica risco elevado. A análise local
+        verifica alguns nomes parecidos e formulários HTTP ao carregar.
+        Formulários dinâmicos podem escapar. A consulta ao Google é opcional.
+      </p>
+    </details>
+    <details>
+      <summary>Privacidade, rede e limpeza</summary>
+      <p>
+        Clique em Privado para revisar bloqueios, permissões, histórico, limpeza
+        de links e temporizador de inatividade. Limpar e sair encerra a sessão
+        temporária, incluindo cookies e favoritos. Downloads, relatórios salvos
+        e conteúdo copiado podem permanecer.
+      </p>
+      <p>
+        A rede padrão expõe seu IP. O proxy opcional depende de um serviço Tor
+        externo. O navegador não confirma a rota, não inclui VPN e não garante
+        anonimato.
+      </p>
+    </details>
+    <details>
+      <summary>AveShield e ferramentas locais</summary>
+      <p>
+        Abra código ou JSON para leitura, consulte uma CVE informada na NVD e
+        revise mensagens coladas em Phishing. Remova dados pessoais antes de
+        colar. Domínios organiza listas importadas. AveLinks organiza links
+        fornecidos por você. O Web Explorer permite comparar projetos locais,
+        revisar capturas e exportar relatórios. Confira os resultados antes de
+        compartilhá-los.
+      </p>
+    </details>
+  </dialog>
+  <dialog id="risk" aria-labelledby="status">
+    <button class="done" data-a="dismiss">Fechar</button>
+    <h2 id="status"></h2>
+    <strong id="hostname"></strong>
+    <p id="reasons"></p>
+    <p>
+      Confira o endereço por outra fonte. Nenhuma análise garante segurança.
+    </p>
+    <button id="rep">Consultar este domínio no Google Safe Browsing</button>
+    <p>
+      A consulta envia o nome do site ao Google, sem o caminho ou os parâmetros
+      da página.
+    </p>
+  </dialog>
+  <dialog id="search" aria-label="AveSearch">
+    <button class="done" data-a="dismiss">Fechar</button>
+    <h2>AveSearch</h2>
+    <p>
+      Pesquise documentos públicos. Ao buscar, você envia os termos e filtros ao
+      Google.
+    </p>
+    <form id="docs" autocomplete="off">
+      <label
+        >Assunto<input
+          name="topic"
+          required
+          maxlength="120"
+          placeholder="Energia solar"
+          autofocus
+      /></label>
+      <label
+        >Site opcional<input
+          name="domain"
+          maxlength="100"
+          placeholder="gov.br"
+          pattern="[a-zA-Z0-9.\-]+"
+      /></label>
+      <label>Palavra no título<input name="heading" maxlength="70" /></label>
+      <label>Excluir palavra<input name="omit" maxlength="50" /></label>
+      <label>Publicado após<input name="since" type="date" /></label>
+      <label><input name="literal" type="checkbox" /> Frase exata</label>
+      <label><input name="pdf" type="checkbox" /> Apenas PDF</label>
+      <button type="submit">Buscar no Google ↗</button>
+    </form>
   </dialog>
   <script src="ui.js"></script>
 </html>

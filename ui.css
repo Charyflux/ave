@@ -547,3 +547,63 @@ dialog .controls {
   padding: 10px 0;
   margin-top: 4px;
 }
+[data-a="info"] {
+  font-size: 22px;
+  color: #88ffe1;
+}
+[data-a="search"] {
+  color: #d2baff;
+}
+[data-a="risk"] {
+  color: #aaa5c0;
+  display: grid;
+  place-items: center;
+}
+[data-level="green"] {
+  color: #64f0bb;
+}
+[data-level="yellow"] {
+  color: #ffd27c;
+}
+[data-level="red"] {
+  color: #ff829d;
+}
+.done {
+  float: right;
+}
+dialog .notice {
+  border-left: 3px solid #ffcf74;
+  background: #302437;
+  color: #ffebc5;
+  padding: 14px;
+  line-height: 1.55;
+}
+#hostname {
+  overflow-wrap: anywhere;
+}
+#docs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  padding: 12px;
+}
+#docs label:first-child,
+#docs button {
+  grid-column: 1/-1;
+}
+#docs input:not([type="checkbox"]) {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  background: #100e1d;
+  padding: 8px;
+  color: white;
+  color-scheme: dark;
+}
+#docs input[type="checkbox"] {
+  width: auto;
+}
+#docs button,
+#rep {
+  background: #6139aa;
+}

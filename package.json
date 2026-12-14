@@ -1,8 +1,8 @@
 {
   "name": "avebrowser-lite",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "main": "main.js",
-  "description": "AveBrowser Lite com Privacy Center, sessões temporárias, filtros locais e limpeza por inatividade",
+  "description": "AveBrowser Lite com guia interativo, AveSearch, alertas locais de phishing e sessões temporárias",
   "author": "Charyflux",
   "scripts": {
     "start": "electron .",
