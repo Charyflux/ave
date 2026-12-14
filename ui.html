@@ -72,7 +72,30 @@
       </svg>
     </button>
 
-    <button data-a="favorites">Favoritos</button
+    <button
+      data-a="guard"
+      aria-label="Abrir AveGuard"
+      title="AveGuard · Revisar texto"
+      aria-haspopup="dialog"
+    >
+      <svg width="30" height="30" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="19" fill="#14132a" stroke="#20e2ee" />
+        <path
+          stroke="#ffd274"
+          stroke-width="3"
+          d="M20 21H34M27 21V15M32 21V17"
+        />
+        <circle
+          cx="15"
+          cy="21"
+          r="6"
+          fill="none"
+          stroke="#ff5068"
+          stroke-width="4"
+        />
+        <circle cx="15" cy="21" r="3" fill="#00dce1" />
+      </svg></button
+    ><button data-a="favorites">Favoritos</button
     ><button data-a="history">Histórico</button
     ><button data-a="exit">Limpar e sair</button>
   </nav>
@@ -85,7 +108,7 @@
       </svg>
     </div>
     <div class="intro">
-      <div class="label">Privacy Center · 3.3</div>
+      <div class="label">Privacy Center · 3.4</div>
       <h1>AveBrowser <span>Lite</span></h1>
       <p id="message" role="status"></p>
       <section>
@@ -100,7 +123,7 @@
     </div>
   </main>
   <dialog aria-labelledby="heading">
-    <div class="label">Privacy Center · 3.3</div>
+    <div class="label">Privacy Center · 3.4</div>
     <h2 id="heading">Sua privacidade</h2>
     <div class="metrics">
       <div><strong id="blocked"></strong>Requisições bloqueadas</div>
@@ -226,6 +249,15 @@
       </p>
     </details>
     <details>
+      <summary>AveGuard e bloqueios</summary>
+      <p>
+        Clique na chave para revisar textos locais com ocultação automática de
+        linhas. O original permanece visível no campo de entrada. Na lupa,
+        clique em Requisições bloqueadas para consultar as regras da sessão ou
+        da aba atual.
+      </p>
+    </details>
+    <details>
       <summary>Botão direito e atalhos</summary>
       <p>
         Clique com o botão direito sobre um link, imagem, texto ou campo para
@@ -283,8 +315,29 @@
     <dl>
       <dt>Rede</dt>
       <dd id="lensNet"></dd>
-      <dt>Requisições bloqueadas</dt>
-      <dd id="lensBlocks"></dd>
+      <dt>
+        <button
+          aria-controls="blockList"
+          aria-expanded="false"
+          id="expandBlocks"
+        >
+          Requisições bloqueadas ›
+        </button>
+      </dt>
+      <dd>
+        <button id="lensBlocks" aria-label="Ver total de bloqueios"></button>
+      </dd>
+      <div id="blockList" hidden>
+        <select id="scope" aria-label="Filtrar bloqueios">
+          <option value="all">Todas as abas</option>
+          <option value="active">Aba atual</option>
+        </select>
+        <p>
+          O domínio corresponde à lista local. Categoria estimada pela regra.
+          Horário do último bloqueio.
+        </p>
+        <div id="entries"></div>
+      </div>
       <dt>Permissões negadas</dt>
       <dd id="lensDenied"></dd>
       <dt>Histórico da sessão</dt>
@@ -296,5 +349,49 @@
     </p>
     <button data-a="dismiss" class="lensReturn">Voltar à navegação</button>
   </dialog>
+  <dialog id="guard" aria-labelledby="guardTitle">
+    <button class="done" data-a="dismiss" aria-label="Fechar AveGuard">
+      ✕
+    </button>
+    <h2 id="guardTitle">AveGuard</h2>
+    <p>
+      Revise seu próprio texto antes de compartilhar. O conteúdo é processado
+      neste dispositivo e descartado ao fechar o painel.
+    </p>
+    <div class="guardBar">
+      <button id="choose">Abrir arquivo</button
+      ><input
+        id="localDoc"
+        type="file"
+        hidden
+        accept=".txt,.json,.css,.js"
+      /><select id="lang" aria-label="Formato">
+        <option value="txt">Texto</option>
+        <option value="json">JSON</option>
+        <option value="js">JavaScript</option>
+        <option value="css">CSS</option></select
+      ><button id="erase">Limpar</button>
+    </div>
+    <textarea
+      id="draft"
+      autofocus
+      autocomplete="off"
+      spellcheck="false"
+      aria-label="Texto original"
+      placeholder="Cole seu texto aqui ou abra um arquivo de até 64 KiB."
+    ></textarea>
+    <div class="lensLabel">Prévia para compartilhar</div>
+    <pre id="preview" tabindex="0" aria-label="Prévia formatada"></pre>
+    <p id="feedback" role="status"></p>
+    <p>
+      A ocultação por linha pode falhar, especialmente com dados em várias
+      linhas. Revise a prévia. Cópias ficam na área de transferência.
+    </p>
+    <button class="lensReturn" id="safeCopy" disabled>Copiar prévia</button>
+  </dialog>
+  <script src="node_modules/codemirror/addon/runmode/runmode-standalone.js"></script>
+  <script src="node_modules/codemirror/mode/javascript/javascript.js"></script>
+  <script src="node_modules/codemirror/mode/css/css.js"></script>
+  <script src="guard.view.js"></script>
   <script src="ui.js"></script>
 </html>

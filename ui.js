@@ -109,12 +109,14 @@ ave.listen((s) => {
       ? "Proxy local solicitado"
       : "Rede do sistema";
     $("#lensBlocks").textContent = s.count;
+    blocks = s.blocks;
+    if (!$("#blockList").hidden) drawBlocks();
     $("#lensDenied").textContent = s.denied;
     $("#lensHistory").textContent = s.settings.history
       ? "Ativado"
       : "Desativado";
   }
-  for (const id of ["risk", "info", "lens"]) {
+  for (const id of ["risk", "info", "lens", "guard"]) {
     const d = $("#" + id);
     if (s.panel === id && !d.open) {
       d.oncancel = panel.oncancel;
@@ -122,6 +124,13 @@ ave.listen((s) => {
       d.scrollTop = 0;
     }
     if (s.panel !== id && d.open) {
+      if (id === "guard") clearGuard();
+      if (id === "lens") {
+        showBlocks(false);
+        $("#scope").value = "all";
+        blocks = [];
+        $("#entries").replaceChildren();
+      }
       d.close();
       for (const section of d.querySelectorAll("details")) section.open = false;
     }
@@ -221,3 +230,45 @@ ave.listen((s) => {
   if ($("#message").textContent !== message)
     $("#message").textContent = message;
 });
+let blocks = [];
+function drawBlocks() {
+  const local = $("#scope").value === "active";
+  const entries = $("#entries");
+  entries.replaceChildren();
+  const rows = blocks
+    .map((b) => ({ rule: b.rule, ...(local ? b.active : b) }))
+    .filter((b) => b.total)
+    .sort((a, b) => b.time - a.time);
+  if (!rows.length)
+    entries.textContent = "Nenhum bloqueio registrado neste filtro.";
+  for (const { rule, time, total } of rows) {
+    const category =
+      /analytics|hotjar|clarity|mouseflow|fullstory|segment|quantserve|scorecardresearch/.test(
+        rule,
+      )
+        ? "Análise de uso"
+        : /ads|doubleclick|taboola|pubmatic|criteo|outbrain|adnxs|googlesyndication/.test(
+              rule,
+            )
+          ? "Publicidade"
+          : "Rastreamento";
+    const title = document.createElement("strong"),
+      detail = document.createElement("div");
+    title.textContent = rule + " × " + total;
+    detail.textContent =
+      category + " · " + new Date(time).toLocaleString("pt-BR");
+    entries.append(title, detail);
+  }
+}
+function showBlocks(open) {
+  $("#blockList").hidden = !open;
+  $("#expandBlocks").setAttribute("aria-expanded", String(open));
+  if (open) {
+    drawBlocks();
+    $("#scope").focus();
+    $("#blockList").scrollIntoView({ block: "nearest" });
+  }
+}
+$("#scope").onchange = drawBlocks;
+$("#lensBlocks").onclick = $("#expandBlocks").onclick = () =>
+  showBlocks($("#blockList").hidden);

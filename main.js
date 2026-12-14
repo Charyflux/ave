@@ -31,7 +31,8 @@ if (tor) {
   );
 }
 const ask = new Set(),
-  report = new Map();
+  report = new Map(),
+  latest = new Map();
 const settings = { minutes: 0, history: true, clean: true };
 let latched = false,
   warningSeconds = 0,
@@ -195,6 +196,16 @@ async function createSession() {
     cb({ cancel });
     if (cancel && fresh === privateSession) {
       report.set(rule, (report.get(rule) || 0) + 1);
+      const time = Date.now();
+      latest.set(rule, time);
+      const tab = tabs.find((t) => t.view.webContents.id === d.webContentsId);
+      if (tab) {
+        tab.blocks ??= new Map();
+        tab.blocks.set(rule, {
+          total: (tab.blocks.get(rule)?.total || 0) + 1,
+          time,
+        });
+      }
       count++;
       render();
     }
@@ -237,6 +248,7 @@ async function renew(automatic = false) {
     privateSession = fresh;
     ask.clear();
     report.clear();
+    latest.clear();
     warningSeconds = 0;
     filtered = cleaned = 0;
     current = null;
@@ -324,6 +336,15 @@ function render(focus = false) {
     count,
     panel,
     risk: protection(current),
+    blocks:
+      panel === "lens"
+        ? [...report].map(([rule, total]) => ({
+            rule,
+            total,
+            time: latest.get(rule),
+            active: current.blocks?.get(rule),
+          }))
+        : [],
     settings,
     warningSeconds,
     idleError,
@@ -726,6 +747,7 @@ function run(action, value) {
       );
       break;
     case "info":
+    case "guard":
     case "lens":
     case "risk":
     case "privacy":
