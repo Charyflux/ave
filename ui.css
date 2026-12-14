@@ -89,40 +89,206 @@ input {
 [data-a="exit"] {
   background: #553797;
 }
+
+form {
+  min-width: 0;
+}
+form:focus-within {
+  box-shadow: 0 0 16px #985aff33;
+}
+[data-a="exit"] {
+  background: linear-gradient(115deg, #6134ab, #432483);
+}
 main {
-  text-align: center;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   height: calc(100vh - 104px);
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  background: radial-gradient(ellipse at 50% 40%, #281c44, transparent 65%);
+  display: flex;
+  align-items: center;
+  background:
+    radial-gradient(
+      ellipse 52% 82% at 78% 47%,
+      #58229b 0%,
+      #2d1259 35%,
+      #110820 69%,
+      transparent 100%
+    ),
+    linear-gradient(145deg, #11091f, #040307 70%);
+}
+main[hidden] {
+  display: none;
+}
+.intro {
+  margin-left: 7vw;
+  width: 49vw;
+}
+.label {
+  text-transform: uppercase;
+  font: 600 12px monospace;
+  letter-spacing: 0.24em;
+  color: #78ffdc;
+}
+.label:before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #76ffdc;
+  box-shadow: 0 0 12px #42ffd6;
+  margin: 0 12px 1px 0;
 }
 h1 {
-  font-size: clamp(34px, 5vw, 62px);
-  letter-spacing: -0.055em;
-  margin: 12px 0 0;
+  font-size: clamp(44px, 5.3vw, 90px);
+  letter-spacing: -0.06em;
+  line-height: 1.12;
+  margin: 22px 0 14px;
 }
 span {
   font-weight: 300;
-  color: #bb9cff;
+  color: #c6a9ff;
+  text-shadow: 0 0 25px #a752ff85;
 }
-p,
-footer {
-  color: #b4aec5;
+#message {
+  color: #ded4f0;
+  font: clamp(13px, 1.3vw, 20px)/1.6 monospace;
+  margin: 0;
+  max-width: 42ch;
+  text-wrap: balance;
+}
+#message:before {
+  content: "> ";
+  color: #75ffdb;
+}
+#message:after {
+  content: "_";
+  color: #75ffdb;
 }
 section {
-  margin: 24px 0 38px;
-  gap: 14px;
+  margin: clamp(20px, 5vh, 52px) 0 24px;
+  gap: 12px;
 }
 section button {
-  padding: 16px;
-  background: #241e34;
-  border: 1px solid #46375f;
+  background: #151023df;
+  border: 1px solid #594479;
+  padding: 14px;
+  font-size: clamp(12px, 1.1vw, 16px);
+}
+section button:first-child {
+  background: linear-gradient(110deg, #6329c2, #431f81);
+  border-color: #aa80ff;
+  box-shadow: 0 0 24px #843aff38;
+}
+section button:hover {
+  border-color: #92ffe3;
+  box-shadow: 0 0 18px #65ffd52b;
 }
 kbd {
-  color: #c6abff;
+  color: #eee4ff;
 }
 footer {
-  font-size: 13px;
+  color: #b7afca;
+  font-size: clamp(12px, 1vw, 16px);
   line-height: 1.75;
+}
+.space {
+  position: absolute;
+  z-index: -1;
+  left: 78%;
+  top: 47%;
+  width: min(34vw, 60vh);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+.space svg {
+  width: 48%;
+  height: auto;
+  filter: drop-shadow(0 0 18px #be83ff8a);
+}
+.space path:first-child {
+  fill: #e2d4ff;
+}
+.space path:last-child {
+  fill: #a575ff;
+}
+.space i {
+  position: absolute;
+  width: 72%;
+  aspect-ratio: 1;
+  border: 1px solid #dbbaff55;
+  border-radius: 50%;
+  color: #70ffda;
+  --period: 22s;
+}
+.space i:nth-child(2) {
+  width: 94%;
+  color: white;
+  --period: 36s;
+  transform: rotate(145deg);
+}
+.space i:nth-child(3) {
+  width: 120%;
+  color: #c8a9ff;
+  --period: 48s;
+  transform: rotate(230deg);
+}
+.space i:nth-child(4) {
+  width: 149%;
+  opacity: 0.48;
+}
+.space i:nth-child(5) {
+  width: 182%;
+  opacity: 0.24;
+}
+.space i:nth-child(-n + 3):after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  translate: -50% -50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow:
+    0 0 10px,
+    0 0 22px;
+}
+.space i:first-child:after {
+  width: 11px;
+  height: 11px;
+}
+@keyframes orbit {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes hoverLogo {
+  50% {
+    translate: 0 -5%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .space i:nth-child(-n + 3) {
+    animation: orbit var(--period) linear infinite;
+  }
+  .space i:nth-child(2) {
+    animation-direction: reverse;
+  }
+  .space svg {
+    animation: hoverLogo 6s ease-in-out infinite;
+  }
+}
+@media (max-width: 1020px) {
+  .intro {
+    margin-left: 5vw;
+    width: 53vw;
+  }
+  section button {
+    padding: 12px 9px;
+  }
 }

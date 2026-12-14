@@ -63,5 +63,8 @@ ave.listen((s) => {
     ? "Privado · Proxy local 9050"
     : "Privado · Rede do sistema";
   $("#shield").textContent = "Privacidade · " + s.count + " bloqueios";
-  $("#message").textContent = s.error || "Navegue. Feche. Esqueça.";
+  $("main").hidden = Boolean(s.url && !s.error);
+  const message = s.error || "O anonimato começa no que você escolhe revelar.";
+  if ($("#message").textContent !== message)
+    $("#message").textContent = message;
 });
