@@ -1,12 +1,12 @@
 {
   "name": "avebrowser-lite",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "main": "main.js",
-  "description": "Navegador de sessões temporárias",
+  "description": "AveBrowser Lite com sessões temporárias, visualizador de código e inventário local de domínios",
   "author": "Charyflux",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test.js",
+    "test": "node --test test.js inventory.test.js",
     "build:win": "electron-builder --win nsis --x64 --publish never",
     "tor": "electron . --tor"
   },

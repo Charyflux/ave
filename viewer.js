@@ -156,6 +156,7 @@ $("catalogForm").onsubmit = (e) => {
 document.addEventListener(
   "keydown",
   (e) => {
+    if (document.getElementById("domains")?.open) return;
     if (!(e.ctrlKey || e.meta)) return;
     switch (e.key.toLowerCase()) {
       case "f":

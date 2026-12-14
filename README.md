@@ -2,18 +2,39 @@
 
 <div align="center">
 
-**2.3.0 · Privacy Shield + AveShield** · Experimental · Electron 45 · Windows x64 e Linux
+**2.4.0 · AveShield Domain Manager** · Experimental · Electron 45 · Windows x64 e Linux
 
-[Começar](#primeiros-passos)　·　[Windows](#windows-x64)　·　[Linux](#linux)　·　[Atalhos](#atalhos)　·　[Privacidade](#privacidade)　·　[Ajuda](#ajuda)
+[Domínios](#domínios)　·　[Começar](#primeiros-passos)　·　[Windows](#windows-x64)　·　[Linux](#linux)　·　[Atalhos](#atalhos)　·　[Privacidade](#privacidade)　·　[Ajuda](#ajuda)
 
 </div>
 
 # AveBrowser Lite
 
-O AveBrowser Lite é um navegador para sessões temporárias. Abra várias abas, marque favoritos e consulte as últimas 100 páginas da sessão. Quando terminar, clique em **Limpar e sair**. Na próxima abertura, o histórico e os favoritos estarão vazios.
+O AveBrowser Lite combina navegação em sessões temporárias, visualização de código e inventário local de domínios. Abra várias abas, marque favoritos e consulte as últimas 100 páginas da sessão. Quando terminar, clique em **Limpar e sair**. Na próxima abertura, o histórico e os favoritos estarão vazios.
 
 > [!IMPORTANT]
 > **Os downloads ficam no dispositivo.** A limpeza local também não apaga registros de sites, provedores de internet ou contas conectadas.
+
+## Domínios
+
+**Teste rápido da versão 2.4** — Abra **AveShield → Domínios → Testar exemplo**. Aparecem quatro nomes fictícios. Digite `loja`, escolha o tipo `AAAA` e clique em **Exportar filtro**. O CSV terá apenas `loja.example.org`. Use **Limpar lista** antes de importar seus dados.
+
+### Importe seu inventário
+
+Cada arquivo UTF-8 pode ter até 2 MiB. O painel combina os arquivos em uma lista de até 10 mil nomes únicos. Maiúsculas e pontos finais são normalizados. Registros diferentes para o mesmo nome ficam agrupados. A hierarquia usa somente os nomes importados.
+
+| Formato | Conteúdo esperado |
+| --- | --- |
+| TXT | Um nome completo por linha, em ASCII ou Punycode |
+| CSV simples | Colunas `name,type` ou `nome;tipo`. Evite campos com delimitadores internos |
+| JSON | Lista de nomes ou de objetos com `name` e `type`. Também aceita uma lista em `result` |
+| Zona DNS | Exportação textual com nomes completos ou relativos a `$ORIGIN`. Use registros com nome explícito |
+
+**Cloudflare** — Na zona que você administra, abra **DNS → Records → Import and Export** e exporte o arquivo. Em **Domínios**, escolha **Importar arquivo**. O painel lê os nomes e tipos dos registros em linhas simples. Ele não restaura zonas nem preserva os valores, TTLs ou outras configurações. Confira a contagem de linhas ignoradas.
+
+**Exportação** — CSV e JSON incluem os tipos associados a cada nome filtrado. TXT contém apenas os nomes. A exportação inclui todas as páginas do filtro. Os arquivos salvos permanecem no dispositivo.
+
+**Privacidade** — O painel trabalha apenas com arquivos selecionados e exemplos locais. Não consulta DNS, não examina sites nem precisa de senha ou token da Cloudflare. Voltar ao código mantém a lista em memória. Fechar a janela AveShield, limpar a lista ou iniciar outra sessão descarta o inventário.
 
 ## AveShield · Visualizador local
 

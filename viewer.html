@@ -17,7 +17,7 @@
   <body>
     <header>
       <h1><span>Λ</span> AveShield</h1>
-      <small>LEITURA LOCAL</small>
+      <button id="manager">Domínios</button>
       <form id="catalogForm">
         <input
           id="cve"
@@ -68,5 +68,48 @@
     <script src="node_modules/codemirror/addon/search/searchcursor.js"></script>
     <script src="node_modules/codemirror/addon/display/placeholder.js"></script>
     <script src="viewer.js"></script>
+    <dialog id="domains" aria-labelledby="domainTitle">
+      <div class="row">
+        <small>AVESHIELD　/　LOCAL</small
+        ><button id="closeDomains">Voltar ao código ×</button>
+      </div>
+      <h2 id="domainTitle">Domínios</h2>
+      <p>
+        Importe seu inventário em TXT, CSV, JSON ou zona DNS. Os nomes ficam
+        apenas nesta janela. Arquivos exportados permanecem no disco.
+      </p>
+      <div class="row">
+        <button id="import">＋ Importar arquivo</button
+        ><input
+          id="sourceFile"
+          type="file"
+          accept=".txt,.json,.csv,.zone,.bind,.dns"
+          hidden
+        /><button id="sample">Testar exemplo</button
+        ><button id="erase">Limpar lista</button>
+      </div>
+      <p role="status" id="feedback">Até 2 MiB por arquivo · 10 mil nomes</p>
+      <div class="row">
+        <input
+          type="search"
+          id="filter"
+          placeholder="Filtrar por nome"
+          aria-label="Filtrar por nome"
+        /><select id="kind" aria-label="Tipo DNS"></select
+        ><strong id="total"></strong>
+      </div>
+      <ul id="results"></ul>
+      <div class="row">
+        <button id="before" aria-label="Página anterior">←</button
+        ><span id="page"></span
+        ><button id="after" aria-label="Próxima página">→</button
+        ><select id="output" aria-label="Formato de exportação">
+          <option>CSV</option>
+          <option>JSON</option>
+          <option>TXT</option></select
+        ><button id="save">Exportar filtro</button>
+      </div>
+    </dialog>
+    <script src="viewer.inventory.js"></script>
   </body>
 </html>

@@ -343,6 +343,15 @@ function openViewer() {
     },
   });
   viewer = child;
+  const downloads = child.webContents.session;
+  const saveInventory = (event, item, wc) => {
+    if (wc === child.webContents)
+      item.setSaveDialogOptions({ title: "Salvar inventário no dispositivo" });
+  };
+  downloads.on("will-download", saveInventory);
+  child.once("closed", () =>
+    downloads.removeListener("will-download", saveInventory),
+  );
   child.webContents.on("will-navigate", (e) => e.preventDefault());
   child.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   child.on("closed", () => {
