@@ -35,6 +35,9 @@ renew.onclick = () => {
     $("#done").focus();
   } else ave.send("renew");
 };
+for (const button of document.querySelectorAll("[data-profile]"))
+  button.onclick = () => ave.send("profile", button.dataset.profile);
+$("#saveRules").onclick = () => ave.send("rules", $("#extraRules").value);
 const permission = $("#permission");
 permission.onclick = () => ave.send("permission", permission.dataset.origin);
 $("#idle").onchange = (e) =>
@@ -65,6 +68,7 @@ panel.addEventListener("close", () => {
     $(id).replaceChildren();
     delete $(id).dataset.key;
   }
+  $("#extraRules").value = "";
   $("#origin").textContent = "";
   delete permission.dataset.origin;
 });
@@ -87,7 +91,9 @@ ave.listen((s) => {
   $("#hostname").textContent = s.risk.host;
   $("#reasons").textContent =
     s.risk.flags.join(" ") || "As verificações locais são limitadas.";
-  $("#rep").disabled = !s.risk.host;
+  const strict = s.settings.profile === "strict";
+  $("#rep").disabled = !s.risk.host || strict;
+  $("#rep").title = strict ? "Consulta desativada no perfil Restrito" : "";
   $("#rep").onclick = () => ave.send("reputation", s.risk.host);
   for (const id of ["risk", "info", "extensions"]) {
     const d = $("#" + id);
@@ -120,6 +126,19 @@ ave.listen((s) => {
       : "");
   $("#mode").classList.toggle("attention", !!notice);
   if (s.panel === "privacy") {
+    for (const b of document.querySelectorAll("[data-profile]")) {
+      b.setAttribute("aria-pressed", String(b.dataset.profile === s.settings.profile));
+      b.disabled = s.busy;
+    }
+    $("#profileNote").textContent = {
+      standard: "Permissões por site · Serviços externos disponíveis",
+      private: "Localização bloqueada · Consultas externas com confirmação",
+      strict: "Câmera, microfone e localização bloqueados · Consultas externas desativadas",
+    }[s.settings.profile];
+    $("#ruleStatus").textContent = s.builtInCount + " regras internas · " +
+      s.localRules.length + " extras ativas";
+    if (!panel.open) $("#extraRules").value = s.localRules.join("\n");
+    $("#keep").disabled = $("#clean").disabled = strict;
     $("#idle").value = String(s.settings.minutes);
     $("#keep").checked = s.settings.history;
     $("#clean").checked = s.settings.clean;
@@ -137,8 +156,8 @@ ave.listen((s) => {
     for (const key of ["denied", "visits", "saved", "filtered", "cleaned"])
       $("#" + key).textContent = s[key];
     permission.dataset.origin = s.site;
-    permission.disabled = s.busy || !s.site.startsWith("https://");
-    $("#origin").textContent = permission.disabled
+    permission.disabled = strict || s.busy || !s.site.startsWith("https://");
+    $("#origin").textContent = strict ? "Permissões bloqueadas pelo perfil Restrito." : permission.disabled
       ? "Abra uma página HTTPS para configurar."
       : s.site;
     permission.textContent = s.asking
@@ -196,7 +215,7 @@ ave.listen((s) => {
   $("[data-a=star]").textContent = s.star ? "★" : "☆";
   $("#mode").textContent =
     notice ||
-    (s.tor ? "Privado · Proxy local 9050" : "Privado · Rede do sistema");
+    s.profile.label + (s.tor ? " · Proxy local 9050" : " · Rede do sistema");
   $("#shield").textContent = "Privacidade · " + s.count + " bloqueios";
   $("main").hidden = Boolean(s.url && !s.error);
   const message = s.error || "O anonimato começa no que você escolhe revelar.";
@@ -223,7 +242,7 @@ async function manageExt(op, value) {
         title = document.createElement("strong"),
         id = document.createElement("small");
       title.textContent = e.name + " · " + e.version;
-      id.textContent = e.id;
+      id.textContent = e.id + " · Permissões declaradas e opcionais — " + e.permissions;
       row.append(title, id);
       for (const [key, label] of [
         ["popup", "Abrir popup"],

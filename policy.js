@@ -46,7 +46,7 @@ function web(value) {
     return false;
   }
 }
-function address(input) {
+function address(input, search = true) {
   const q = input.trim();
   if (!q) return "";
   if (/^https?:\/\//i.test(q)) return web(q) ? new URL(q).href : "";
@@ -59,15 +59,17 @@ function address(input) {
     return web(url) ? new URL(url).href : "";
   }
   if (/^[a-z][\w+.-]*:/i.test(q)) return "";
+  if (!search) return "";
   return "https://duckduckgo.com/?q=" + encodeURIComponent(q);
 }
-function tracker(url) {
-  return !!ruleFor(url);
+function tracker(url, extra) {
+  return !!ruleFor(url, extra);
 }
-function ruleFor(url) {
+function ruleFor(url, extra = []) {
   try {
     const host = new URL(url).hostname.replace(/\.$/, "");
-    return blocked.find((d) => host === d || host.endsWith("." + d));
+    const matches = (d) => host === d || host.endsWith("." + d);
+    return blocked.find(matches) || extra.find(matches);
   } catch {
     return false;
   }
@@ -152,3 +154,29 @@ module.exports = {
   external,
   strip,
 };
+
+// Session presets. All profiles keep the built-in cookie filter.
+const profiles = Object.freeze({
+  standard: { label: "Padrão", media: true, location: true, services: "allow", dev: true },
+  private: { label: "Privado", media: true, location: false, services: "ask", dev: false },
+  strict: { label: "Restrito", media: false, location: false, services: "deny", dev: false },
+});
+function profileFor(key) {
+  return typeof key === "string" && Object.hasOwn(profiles, key)
+    ? profiles[key] : null;
+}
+function canRequest(key, type) {
+  const profile = profileFor(key);
+  return !!profile && ((type === "media" && profile.media) ||
+    (type === "geolocation" && profile.location));
+}
+function localRules(input) {
+  if (typeof input !== "string" || input.length > 24000) return null;
+  const hosts = [...new Set(input.toLowerCase().split(/\s+/).filter(Boolean))];
+  if (hosts.length > 300 || hosts.some(host =>
+    host.length > 253 || !host.includes(".") ||
+    !host.split(".").every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))
+  )) return null;
+  return hosts;
+}
+Object.assign(module.exports, { profileFor, canRequest, localRules, builtInCount: blocked.length });

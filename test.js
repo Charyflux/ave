@@ -83,3 +83,43 @@ test("Limpeza opcional mantém prioridade HTTPS", () => {
     "https://example.org/?utm_medium=abc",
   );
 });
+
+const { profileFor, canRequest, localRules } = require("./policy");
+test("perfis recusam chaves inválidas e permissões desconhecidas", () => {
+  for (const key of ["constructor", "__proto__", null, ["standard"]]) {
+    assert.equal(profileFor(key), null);
+    assert.equal(canRequest(key, "media"), false);
+  }
+  assert.equal(canRequest("standard", "notifications"), false);
+});
+test("limites de mídia e localização por perfil", () => {
+  for (const [key, media, geo] of [
+    ["standard", true, true], ["private", true, false], ["strict", false, false],
+  ]) {
+    assert.equal(canRequest(key, "media"), media);
+    assert.equal(canRequest(key, "geolocation"), geo);
+  }
+});
+test("serviços opcionais e extensões", () => {
+  assert.deepEqual(["standard", "private", "strict"].map(k =>
+    [profileFor(k).services, profileFor(k).dev]),
+    [["allow", true], ["ask", false], ["deny", false]]);
+});
+test("endereço direto não envia texto ao buscador", () => {
+  assert.equal(address("texto pessoal", false), "");
+  assert.equal(address("example.org", false), "https://example.org/");
+});
+test("regras extras são locais e respeitam limites de domínio", () => {
+  const rules = localRules("ExAmple.org\nexample.org");
+  assert.deepEqual(rules, ["example.org"]);
+  assert.equal(ruleFor("https://a.example.org", rules), "example.org");
+  assert.ok(!tracker("https://badexample.org", rules));
+  assert.ok(!tracker("https://a.example.org"));
+  assert.ok(tracker("https://doubleclick.net", rules));
+  assert.deepEqual(localRules(" "), []);
+});
+test("listas inválidas são rejeitadas por inteiro", () => {
+  for (const input of ["a.com https://b.org", "*.com", "a..com", "x.org/path",
+    "-bad.org", null, "a".repeat(24001), Array.from({length:301}, (_,i) => i+".org").join(" ")])
+    assert.equal(localRules(input), null);
+});

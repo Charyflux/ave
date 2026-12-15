@@ -62,7 +62,23 @@ O menu nativo acompanha o tema do sistema. A barra continua pesquisando pelo Duc
 
 ## Privacy Center
 
-Clique em **Privado** no canto superior direito ou em **Privacidade** na nova aba.
+O perfil inicial é **Padrão** a cada abertura. Para mudar, clique no perfil no topo, escolha outro e confirme. Salve trabalhos antes de trocar. A troca encerra a sessão, inclusive o Workspace, favoritos e regras adicionais. Renovar a sessão mantém o perfil escolhido até sair.
+
+| Controle | Padrão | Privado | Restrito |
+|---|---|---|---|
+| Câmera e microfone | Por site | Por site | Bloqueados |
+| Localização | Por site | Bloqueada | Bloqueada |
+| Histórico da sessão | Ligado inicialmente | Desligado inicialmente | Desativado |
+| Busca na barra, reputação e links do Workspace | Disponíveis | Confirmação | Desativados |
+| DEV | Só sem Tor | Desativado | Desativado |
+| Downloads | Aviso na janela de destino | Confirmação adicional | Confirmação adicional |
+
+As três opções mantêm a filtragem de cookies HTTP entre hosts. O perfil Restrito mantém a limpeza de parâmetros publicitários ligada. A navegação normal continua conectada à internet. As restrições de serviços se aplicam aos comandos do aplicativo, não ao conteúdo carregado por sites. Nenhum perfil garante anonimato.
+
+Em **Domínios bloqueados nesta sessão**, cole até 300 domínios ASCII separados por espaços ou linhas e clique em **Aplicar lista**. A lista complementa as regras internas para novas requisições. Aplique o campo vazio para remover os extras. Não há atualização remota. Os totais do relatório incluem bloqueios anteriores da mesma sessão.
+
+
+Clique no **perfil ativo** no canto superior direito ou em **Privacidade** na nova aba.
 
 - **Relatório de bloqueios** — Veja as requisições agrupadas pela regra local que as bloqueou. O relatório guarda contagens na memória, sem URLs completas ou parâmetros. Uma regra pode cobrir vários subdomínios e a contagem inclui repetições. A nova sessão zera o relatório.
 - **Permissões deste site** — Em uma origem HTTPS, ative ou desative a opção de perguntar. Revise as exceções em **Sites em modo Perguntar**. Use **Bloquear** para revogar pedidos futuros. Para encerrar um acesso já concedido, feche a aba.
@@ -80,7 +96,7 @@ O indicador **Rede do sistema** mostra a configuração solicitada pelo navegado
 
 ## Nova sessão sem fechar o navegador
 
-1. Clique em **Privado** no topo da janela ou em **Privacidade** na nova aba.
+1. Clique no **perfil ativo** no topo da janela ou em **Privacidade** na nova aba.
 2. Confira quantas requisições foram bloqueadas, quantos pedidos de permissão foram negados e quantos itens há no histórico e nos favoritos. Os contadores são locais e incluem repetições.
 3. Escolha **Nova sessão** e confirme em **Fechar abas e limpar**. Para manter as abas abertas, clique em **Cancelar** ou pressione Esc.
 

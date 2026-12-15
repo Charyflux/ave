@@ -3,7 +3,7 @@ const { BrowserWindow, ipcMain, dialog } = require("electron"),
   fs = require("node:fs/promises"),
   scope = require("./workspace.core"),
   { web } = require("./policy");
-module.exports = ({ win, getTab, available, render, visit, context }) => {
+module.exports = ({ win, getTab, available, render, visit, context, allowService }) => {
   let child,
     allow = "",
     deny = "",
@@ -86,6 +86,7 @@ module.exports = ({ win, getTab, available, render, visit, context }) => {
       arg.length <= 8000 &&
       web(arg)
     ) {
+      if (!allowService(w, new URL(arg).hostname) || !valid()) return false;
       w.hide();
       win.show();
       visit(arg);

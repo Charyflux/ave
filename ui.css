@@ -594,3 +594,33 @@ dialog .notice {
     min-width: 0;
   }
 }
+
+#profiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+#profiles button {
+  border: 1px solid #674792;
+  border-radius: 10px;
+  padding: 10px 4px;
+}
+#profiles button[aria-pressed="true"] {
+  background: #593490;
+  border-color: #c3a2ff;
+  color: white;
+}
+#extraRules {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  background: #100c19;
+  color: #faf6ff;
+  border: 1px solid #7958aa;
+  border-radius: 8px;
+  padding: 10px;
+  margin: 10px 0;
+  resize: vertical;
+}
+#ruleStatus { color: #cbb1fa; }
+#extRows small { overflow-wrap: anywhere; white-space: normal; }

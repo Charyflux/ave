@@ -75,7 +75,7 @@
       </svg>
     </div>
     <div class="intro">
-      <div class="label">Privacy Center · 4.1</div>
+      <div class="label">Privacy Center · Perfis</div>
       <h1>AveBrowser <span>Lite</span></h1>
       <p id="message" role="status"></p>
       <section>
@@ -90,8 +90,21 @@
     </div>
   </main>
   <dialog aria-labelledby="heading">
-    <div class="label">Privacy Center · 4.1</div>
+    <div class="label">Privacy Center · Perfis</div>
     <h2 id="heading">Sua privacidade</h2>
+    <div id="profiles" role="group" aria-label="Perfil da sessão">
+      <button data-profile="standard">Padrão</button>
+      <button data-profile="private">Privado</button>
+      <button data-profile="strict">Restrito</button>
+    </div>
+    <p id="profileNote" aria-live="polite"></p>
+    <details>
+      <summary>Comparar perfis</summary>
+      <p><b>Padrão</b> permite consultas externas e o perfil DEV sem Tor. Permissões sensíveis exigem autorização por site.</p>
+      <p><b>Privado</b> bloqueia localização e DEV, pede confirmação para serviços externos e inicia sem lista de histórico.</p>
+      <p><b>Restrito</b> bloqueia também câmera, microfone, lista de histórico, busca pela barra, consulta de reputação e abertura de links pelo Workspace. Digite endereços para navegar.</p>
+      <p>Todos usam memória e filtram cookies HTTP entre hosts. Trocar fecha a sessão. Ao reiniciar o aplicativo, o perfil volta ao Padrão.</p>
+    </details>
     <div class="metrics">
       <div><strong id="blocked"></strong>Requisições bloqueadas</div>
       <div><strong id="denied"></strong>Permissões negadas</div>
@@ -107,6 +120,14 @@
         regras de exclusão no aplicativo da VPN.
       </p>
     </div>
+    <details>
+      <summary>Domínios bloqueados nesta sessão</summary>
+      <p id="ruleStatus" role="status"></p>
+      <label for="extraRules">Adicione até 300 domínios, um por linha, sem https:// ou caminhos. Inclui subdomínios.</label>
+      <textarea id="extraRules" rows="4" maxlength="24000" spellcheck="false" placeholder="exemplo.org"></textarea>
+      <button id="saveRules">Aplicar lista</button>
+      <p>Vale para novas requisições. Para remover os extras, aplique a lista vazia. A nova sessão descarta os extras.</p>
+    </details>
     <details id="breakdown">
       <summary>Relatório de bloqueios</summary>
       <p>Contagem por regra da lista local, sem caminhos ou parâmetros.</p>
@@ -117,7 +138,7 @@
       <p id="origin"></p>
       <button id="permission"></button>
       <p>
-        Câmera, microfone e localização. O modo Perguntar vale só nesta sessão.
+        O perfil define quais permissões estão disponíveis. O modo Perguntar vale só nesta sessão.
         Para encerrar um acesso já concedido, feche a aba.
       </p>
       <strong>Sites em modo Perguntar</strong>
@@ -198,7 +219,7 @@
     <details>
       <summary>Privacidade, rede e limpeza</summary>
       <p>
-        Clique em Privado para revisar bloqueios, permissões, histórico, limpeza
+        Clique no perfil ativo para revisar bloqueios, permissões, histórico, limpeza
         de links e temporizador de inatividade. Limpar e sair encerra a sessão
         temporária, incluindo cookies e favoritos. Downloads e conteúdo copiado
         podem permanecer.

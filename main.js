@@ -12,7 +12,7 @@ const {
   dialog,
 } = require("electron");
 const {
-  address,
+  address, profileFor, canRequest, localRules, builtInCount,
   web,
   tracker,
   ruleFor,
@@ -33,7 +33,8 @@ if (tor) {
 }
 const ask = new Set(),
   report = new Map();
-const settings = { minutes: 0, history: true, clean: true };
+let rules = [];
+const settings = { profile: "standard", minutes: 0, history: true, clean: true };
 let latched = false,
   warningSeconds = 0,
   idleError = false;
@@ -70,6 +71,21 @@ let panel = false,
   busy = false,
   generation = 0,
   denied = 0;
+function allowService(owner, destination) {
+  const mode = profileFor(settings.profile).services;
+  if (mode === "deny") {
+    dialog.showMessageBoxSync(owner, {
+      message: "Serviço externo desativado no perfil Restrito.",
+      detail: "Para navegar, digite um endereço na barra.",
+    });
+    return false;
+  }
+  return mode === "allow" || dialog.showMessageBoxSync(owner, {
+    type: "question", message: "Enviar dados para " + destination + "?",
+    detail: "O site receberá os dados desta consulta ou navegação.",
+    buttons: ["Cancelar", "Continuar"], defaultId: 0, cancelId: 0,
+  }) === 1;
+}
 async function createSession() {
   const fresh = session.fromPartition("ave-memory-" + ++generation, {
     cache: false,
@@ -94,7 +110,7 @@ async function createSession() {
       valid() &&
       d.isMainFrame &&
       origin(d.requestingUrl) === key &&
-      ["media", "geolocation"].includes(p)
+      canRequest(settings.profile, p)
     ) {
       try {
         const answer = await dialog.showMessageBox(win, {
@@ -118,17 +134,26 @@ async function createSession() {
     }
   });
   fresh.setPermissionCheckHandler(() => false);
-  fresh.on("will-download", (_, item) =>
+  fresh.on("will-download", (event, item) => {
+    if (fresh !== privateSession || busy || closing ||
+        (settings.profile !== "standard" && dialog.showMessageBoxSync(win, {
+          type: "warning", message: "Salvar um arquivo neste computador?",
+          detail: "O arquivo permanece no disco mesmo após limpar a sessão.",
+          buttons: ["Cancelar", "Escolher destino"], defaultId: 0, cancelId: 0,
+        }) !== 1)) {
+      event.preventDefault();
+      return;
+    }
     item.setSaveDialogOptions({
       title: "O arquivo ficará no disco após sair",
-    }),
-  );
+    });
+  });
   fresh.webRequest.onBeforeRequest((d, cb) => {
     if (
       d.resourceType === "mainFrame" &&
       d.method === "GET" &&
       web(d.url) &&
-      !tracker(d.url)
+      !tracker(d.url, rules)
     ) {
       const next = target(d.url, settings.clean);
       if (next !== d.url) {
@@ -191,7 +216,7 @@ async function createSession() {
         return;
       }
     }
-    const rule = ruleFor(d.url);
+    const rule = ruleFor(d.url, rules);
     const cancel = !!rule;
     cb({ cancel });
     if (cancel && fresh === privateSession) {
@@ -226,7 +251,7 @@ async function createSession() {
   );
   return fresh;
 }
-async function renew(automatic = false) {
+async function renew(automatic = false, nextProfile = settings.profile) {
   if (busy || (!panel && !automatic)) return;
   busy = true;
   render();
@@ -234,9 +259,15 @@ async function renew(automatic = false) {
     const fresh = await createSession();
     if (closing) return;
     const previous = privateSession;
-    await extensions.reset().catch(() => {});
+    const devClean = await extensions.reset().then(() => true, () => false);
     workspace.reset();
     closeSources();
+    if (settings.profile !== nextProfile) {
+      settings.profile = nextProfile;
+      settings.history = nextProfile === "standard";
+      settings.clean = true;
+    }
+    rules = [];
     privateSession = fresh;
     ask.clear();
     report.clear();
@@ -260,7 +291,7 @@ async function renew(automatic = false) {
       previous.clearCache(),
       previous.clearStorageData(),
     ]);
-    if (!closing && results.some((r) => r.status === "rejected"))
+    if (!closing && (!devClean || results.some((r) => r.status === "rejected")))
       dialog.showErrorBox(
         "Limpeza parcial",
         "A nova sessão foi isolada. Feche o aplicativo para descartar a sessão anterior.",
@@ -329,6 +360,9 @@ function render(focus = false) {
     scope: workspace.status(),
     risk: protection(current),
     settings,
+    profile: profileFor(settings.profile),
+    builtInCount,
+    localRules: panel === "privacy" ? rules : [],
     warningSeconds,
     idleError,
     report: panel ? [...report].sort((a, b) => b[1] - a[1]) : [],
@@ -630,12 +664,34 @@ function run(action, value) {
         "renew",
         "exit",
         "permission",
-        "settings",
+        "settings", "profile", "rules",
         "revoke",
       ].includes(action))
   )
     return;
   switch (action) {
+    case "profile": {
+      const next = profileFor(value);
+      if (panel !== "privacy" || !next || value === settings.profile) return;
+      if (dialog.showMessageBoxSync(win, {
+        type: "warning", message: "Iniciar sessão no perfil " + next.label + "?",
+        detail: "Isso fecha abas, Workspace e extensões. Histórico, favoritos, regras extras e trabalhos não salvos serão descartados.",
+        buttons: ["Cancelar", "Fechar e trocar"], cancelId: 0, defaultId: 0,
+      }) === 1) void renew(false, value);
+      else render();
+      break;
+    }
+    case "rules": {
+      if (panel !== "privacy") return;
+      const parsed = localRules(value);
+      if (!parsed) {
+        dialog.showErrorBox("Lista inválida", "Use até 300 domínios sem protocolo, curingas ou caminhos.");
+        return;
+      }
+      rules = parsed;
+      render();
+      break;
+    }
     case "settings": {
       if (!panel || !value) return;
       if ([0, 5, 15, 30, 60].includes(value.minutes)) {
@@ -644,11 +700,11 @@ function run(action, value) {
         warningSeconds = 0;
         idleError = false;
       }
-      if (typeof value.history === "boolean") {
+      if (settings.profile !== "strict" && typeof value.history === "boolean") {
         settings.history = value.history;
         if (!settings.history) recent.length = 0;
       }
-      if (typeof value.clean === "boolean") settings.clean = value.clean;
+      if (settings.profile !== "strict" && typeof value.clean === "boolean") settings.clean = value.clean;
       render();
       break;
     }
@@ -657,7 +713,7 @@ function run(action, value) {
       break;
     case "permission": {
       const key = site(wc);
-      if (panel && key.startsWith("https://") && key === value) {
+      if (profileFor(settings.profile).media && panel && key.startsWith("https://") && key === value) {
         if (ask.has(key)) ask.delete(key);
         else ask.add(key);
         render();
@@ -666,7 +722,9 @@ function run(action, value) {
     }
     case "go":
       if (typeof value === "string") {
-        const url = address(value);
+        const direct = address(value, false);
+        const url = direct || address(value);
+        if (!direct && url && !allowService(win, "DuckDuckGo")) return render(true);
         if (url) navigate(url);
         else render(true);
       }
@@ -727,6 +785,7 @@ function run(action, value) {
     case "reputation":
       if (panel !== "risk" || !value || value !== protection(current).host)
         return;
+      if (!allowService(win, "Google Safe Browsing")) return;
       panel = false;
       add();
       navigate(
@@ -784,10 +843,12 @@ app
       win,
       () => panel === "extensions" && !busy && !closing,
       tor,
+      () => profileFor(settings.profile).dev,
     );
     workspace = require("./workspace.main")({
       win,
       getTab: () => current,
+      allowService,
       available: () => !panel && !busy && !closing,
       render,
       layout,

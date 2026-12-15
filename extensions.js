@@ -40,7 +40,7 @@ function review(m) {
     .filter((x) => typeof x === "string");
   return [...new Set(items)].join(", ") || "Nenhuma permissão listada";
 }
-function manager(win, available, tor) {
+function manager(win, available, tor, allowDev) {
   const { BrowserWindow, ipcMain, dialog, session, Menu } = require("electron");
   let dev,
     enabled = false,
@@ -74,6 +74,7 @@ function manager(win, available, tor) {
             id: e.id,
             name: e.name,
             version: e.version,
+            permissions: review(e.manifest),
             popup: !!localPage(e, "popup"),
             options: !!localPage(e, "options"),
           }))
@@ -164,6 +165,7 @@ function manager(win, available, tor) {
         );
       }
       if (op === "enable") {
+        if (!allowDev()) return state("Extensões disponíveis apenas no perfil Padrão sem --tor.");
         if (tor)
           return state(
             "Reabra sem --tor para usar o perfil de desenvolvimento.",
