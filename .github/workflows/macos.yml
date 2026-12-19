@@ -3,8 +3,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    tags: ['v*']
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: macos-latest
@@ -24,3 +25,9 @@ jobs:
           name: AveBrowser-Lite-macOS-x64
           path: dist/*.dmg
           if-no-files-found: error
+      - name: Publicar no Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.dmg
+          generate_release_notes: true
