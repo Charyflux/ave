@@ -458,18 +458,30 @@ function renderCveFeed(feed, items, title) {
     feed.append(row);
   }
 }
+let linkActiveTab = "hosts";
 function renderLinks(links) {
   const stats = $("#linkStats");
   const blocked = $("#linkBlocked");
   const groupsEl = $("#linkGroups");
+  const subsEl = $("#linkSubs");
   const rowsEl = $("#linkRows");
   stats.replaceChildren();
   blocked.replaceChildren();
   groupsEl.replaceChildren();
+  subsEl.replaceChildren();
   rowsEl.replaceChildren();
   const box = document.createElement("div");
-  box.style.cssText = "display:flex;gap:16px;margin:10px 0;font-size:13px";
-  box.innerHTML = `<div><strong style="color:#ffebc5">${links.count}</strong> link(s) visível(is)</div><div><strong style="color:#b1a2d9">${links.all}</strong> extraído(s) total</div><div><strong style="color:#ff7675">${links.blocked.length}</strong> domínio(s) bloqueado(s)</div>`;
+  box.style.cssText = "display:flex;gap:14px;margin:10px 0;font-size:12px;flex-wrap:wrap";
+  const st = links.stats || { all: 0, internal: 0, external: 0, subdomain: 0, assets: 0, forms: 0, redirects: 0, uniqueHosts: 0, uniqueSubdomains: 0 };
+  box.innerHTML = `
+    <div><strong style="color:#ffebc5;font-size:14px">${links.count}</strong> visíveis</div>
+    <div><strong style="color:#b1a2d9">${links.all}</strong> extraídos</div>
+    <div><strong style="color:#74b9ff">${st.uniqueHosts || 0}</strong> hosts únicos</div>
+    <div><strong style="color:#fab1a0">${st.uniqueSubdomains || 0}</strong> subdomínios</div>
+    <div style="color:#2ecc71">${st.internal || 0} internos</div>
+    <div style="color:#fab1a0">${st.subdomain || 0} sub</div>
+    <div style="color:#74b9ff">${st.external || 0} externos</div>
+  `;
   stats.append(box);
   if (links.blocked.length) {
     const list = document.createElement("div");
@@ -502,54 +514,114 @@ function renderLinks(links) {
     const empty = document.createElement("div");
     empty.className = "linkEmpty";
     empty.textContent = "Abra uma página HTTP/HTTPS para extrair os links.";
-    rowsEl.append(empty);
+    groupsEl.append(empty);
     return;
   }
-  if (!links.count) {
-    const empty = document.createElement("div");
-    empty.className = "linkEmpty";
-    empty.textContent = "Todos os links foram filtrados pelos domínios bloqueados.";
-    rowsEl.append(empty);
-    return;
+
+  for (const tab of document.querySelectorAll("[data-ltab]")) {
+    tab.classList.toggle("active", tab.dataset.ltab === linkActiveTab);
+    tab.onclick = () => {
+      linkActiveTab = tab.dataset.ltab;
+      const st = JSON.parse(JSON.stringify(window.__lastState || {}));
+      renderLinks(st.links || links);
+    };
   }
-  for (const g of links.groups) {
-    const group = document.createElement("div");
-    group.className = "linkGroup";
-    const head = document.createElement("div");
-    head.className = "linkGroupHead";
-    head.innerHTML = `<strong>${escapeHtml(g.host)}</strong><span>${g.count} link(s) · <button class="linkBlockBtn" data-host="${escapeHtml(g.host)}" style="background:transparent;border:0;color:#ff7675;font-size:11px;cursor:pointer">bloquear</button></span>`;
-    const items = document.createElement("div");
-    items.className = "linkGroupItems";
-    for (const link of g.items) {
-      const row = document.createElement("div");
-      row.className = "linkItem";
-      row.innerHTML = `<a href="${escapeHtml(link.url)}" target="_blank" rel="noopener">${escapeHtml(link.url)}</a>`;
-      items.append(row);
+  groupsEl.hidden = linkActiveTab !== "hosts";
+  subsEl.hidden = linkActiveTab !== "subs";
+  rowsEl.hidden = linkActiveTab !== "all";
+
+  // Aba Hosts: agrupado por host
+  if (linkActiveTab === "hosts") {
+    if (!links.groups.length) {
+      const empty = document.createElement("div");
+      empty.className = "linkEmpty";
+      empty.textContent = "Nenhum link visível após filtros.";
+      groupsEl.append(empty);
+    } else {
+      for (const g of links.groups) {
+        const group = document.createElement("div");
+        group.className = "linkGroup";
+        const head = document.createElement("div");
+        head.className = "linkGroupHead";
+        head.innerHTML = `<strong>${escapeHtml(g.host)}</strong><span>${g.count} link(s) · <button class="linkBlockBtn" data-host="${escapeHtml(g.host)}" style="background:transparent;border:0;color:#ff7675;font-size:11px;cursor:pointer">bloquear</button></span>`;
+        const items = document.createElement("div");
+        items.className = "linkGroupItems";
+        for (const link of g.items) {
+          const row = document.createElement("div");
+          row.className = "linkItem";
+          row.innerHTML = `<a href="${escapeHtml(link.url)}" target="_blank" rel="noopener">${escapeHtml(link.url)}</a>`;
+          items.append(row);
+        }
+        head.querySelector(".linkBlockBtn").onclick = (e) => {
+          e.stopPropagation();
+          ave.send("blockDomain", g.host);
+        };
+        group.append(head);
+        group.append(items);
+        groupsEl.append(group);
+      }
     }
-    head.querySelector(".linkBlockBtn").onclick = (e) => {
-      e.stopPropagation();
-      ave.send("blockDomain", g.host);
-    };
-    group.append(head);
-    group.append(items);
-    groupsEl.append(group);
   }
-  const flat = document.createElement("div");
-  flat.style.cssText = "margin-top:14px";
-  const allItems = document.createElement("div");
-  for (const link of links.items) {
-    const row = document.createElement("div");
-    row.className = "linkItem";
-    row.innerHTML = `<a href="${escapeHtml(link.url)}" target="_blank" rel="noopener">${escapeHtml(link.url)}</a><button class="linkBlockBtn" data-host="${escapeHtml((() => { try { return new URL(link.url).host; } catch { return ""; } })())}">bloquear host</button>`;
-    const btn = row.querySelector("button");
-    btn.onclick = () => {
-      const host = btn.getAttribute("data-host");
-      if (host) ave.send("blockDomain", host);
-    };
-    allItems.append(row);
+
+  // Aba Subdomínios: lista única de subdomínios
+  if (linkActiveTab === "subs") {
+    if (!links.subdomains.length) {
+      const empty = document.createElement("div");
+      empty.className = "linkEmpty";
+      empty.textContent = "Nenhum subdomínio encontrado.";
+      subsEl.append(empty);
+    } else {
+      const intro = document.createElement("div");
+      intro.style.cssText = "background:#1c1530;padding:10px 12px;border-radius:10px;margin-bottom:10px;font-size:12px;color:#b1a2d9";
+      intro.textContent = `${links.subdomains.length} subdomínio(s) único(s) detectado(s) — lista apenas subdomínios com hosts únicos`;
+      subsEl.append(intro);
+      for (const sub of links.subdomains) {
+        const card = document.createElement("div");
+        card.className = "vulnRow";
+        card.dataset.severity = "info";
+        card.innerHTML = `
+          <div class="vulnRowHead">
+            <strong>${escapeHtml(sub.subdomain)}</strong>
+            <span class="vulnRowBadge" data-severity="info">subdomínio</span>
+            <span style="color:#636e72;font-size:11px;margin-left:auto">${sub.count} host(s)</span>
+          </div>
+          <p class="vulnRowDesc">${sub.hosts.map((h) => `<span class="vulnRowCode">${escapeHtml(h)}</span>`).join(" ")}</p>
+          <div style="margin-top:6px;display:flex;gap:8px">
+            <button class="linkBlockBtn" data-host="${escapeHtml(sub.hosts[0] || "")}" style="background:#2c2440;color:#ffebc5;border:0;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer">Bloquear este host</button>
+          </div>
+        `;
+        const btn = card.querySelector("button");
+        if (btn) btn.onclick = () => ave.send("blockDomain", btn.getAttribute("data-host"));
+        subsEl.append(card);
+      }
+    }
   }
-  flat.append(allItems);
-  rowsEl.append(flat);
+
+  // Aba Todos os links: lista flat
+  if (linkActiveTab === "all") {
+    if (!links.items.length) {
+      const empty = document.createElement("div");
+      empty.className = "linkEmpty";
+      empty.textContent = "Nenhum link visível.";
+      rowsEl.append(empty);
+    } else {
+      const allItems = document.createElement("div");
+      for (const link of links.items) {
+        const row = document.createElement("div");
+        row.className = "linkItem";
+        let host = "";
+        try { host = new URL(link.url).host; } catch {}
+        row.innerHTML = `<a href="${escapeHtml(link.url)}" target="_blank" rel="noopener">${escapeHtml(link.url)}</a><button class="linkBlockBtn" data-host="${escapeHtml(host)}" style="background:transparent;border:0;color:#ff7675;font-size:11px;cursor:pointer;margin-left:6px">bloquear ${escapeHtml(host)}</button>`;
+        const btn = row.querySelector("button");
+        btn.onclick = () => {
+          const h = btn.getAttribute("data-host");
+          if (h) ave.send("blockDomain", h);
+        };
+        allItems.append(row);
+      }
+      rowsEl.append(allItems);
+    }
+  }
 }
 let vulnActiveTab = "summary";
 function renderVuln(vuln) {

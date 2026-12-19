@@ -684,26 +684,47 @@ async function scanLinksTab(t) {
     return;
   }
   try {
-    const [{ html, location, baseURI }] = await wc.executeJavaScriptInIsolatedWorld(1004, [
+    // Coleta HTML completa incluindo iframe contents e shadow DOM quando possível.
+    const [{ html, location, baseURI, iframes }] = await wc.executeJavaScriptInIsolatedWorld(1004, [
       {
         code: `(function() {
+          // Coleta HTML completa
+          const main = document.documentElement.outerHTML || '';
+          // Coleta HTML dos iframes (mesma origem)
+          let iframesHtml = '';
+          const iframes = [];
+          try {
+            document.querySelectorAll('iframe').forEach((f, i) => {
+              if (i < 10) {
+                try {
+                  const doc = f.contentDocument || (f.contentWindow && f.contentWindow.document);
+                  if (doc) {
+                    const fhtml = doc.documentElement.outerHTML || '';
+                    iframesHtml += fhtml;
+                    iframes.push(f.src || '');
+                  }
+                } catch (e) {}
+              }
+            });
+          } catch {}
           return {
-            html: document.documentElement.outerHTML.slice(0, 800000),
+            html: (main + iframesHtml).slice(0, 800000),
             location: location.href,
-            baseURI: document.baseURI
+            baseURI: document.baseURI,
+            iframes,
           };
         })()`,
       },
     ]);
     const links = AveLinks.extractLinks({ html, location, baseURI });
-    linkFindings.set(t.documentId, { url, html, links, scannedAt: Date.now() });
+    linkFindings.set(t.documentId, { url, html, links, iframes: iframes || [], scannedAt: Date.now() });
     if (current === t) render();
   } catch {
-    linkFindings.set(t.documentId, { url, html: "", links: [], scannedAt: Date.now() });
+    linkFindings.set(t.documentId, { url, html: "", links: [], iframes: [], scannedAt: Date.now() });
   }
 }
 function getLinks(t) {
-  if (!t) return { count: 0, all: 0, groups: [], items: [], blocked: [...blockedDomains] };
+  if (!t) return { count: 0, all: 0, groups: [], subdomains: [], stats: null, items: [], blocked: [...blockedDomains] };
   const entry = linkFindings.get(t.documentId);
   const all = entry?.links || [];
   const currentHost = (() => { try { return new URL(entry?.url || "").host; } catch { return ""; } })();
@@ -714,10 +735,14 @@ function getLinks(t) {
     currentHost,
   });
   const groups = AveLinks.groupByHost(filtered);
+  const subdomains = AveLinks.extractSubdomains(filtered);
+  const stats = AveLinks.stats(filtered, currentHost);
   return {
     count: filtered.length,
     all: all.length,
     groups,
+    subdomains,
+    stats,
     items: filtered.slice(0, 500),
     blocked: [...blockedDomains],
   };

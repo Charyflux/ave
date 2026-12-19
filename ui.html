@@ -308,18 +308,24 @@
     <p class="notice">
       <strong>Links extraídos da página atual.</strong>
       Apenas links HTTP/HTTPS são mostrados. Recursos (imagens, scripts, CSS) e actions de formulário ficam ocultos por padrão.
-      Domínios bloqueados são removidos da lista.
+      Domínios bloqueados são removidos da lista. Subdomínios do mesmo site são agrupados.
     </p>
     <div id="linkStats"></div>
     <div id="linkControls">
-      <input type="text" id="linkBlockInput" placeholder="exemplo.com" autocomplete="off" maxlength="200" />
+      <input type="text" id="linkBlockInput" placeholder="exemplo.com ou *.cdn.exemplo.com" autocomplete="off" maxlength="200" />
       <button id="linkBlockBtn" class="primary">Bloquear domínio</button>
       <button id="linkCopyBtn">Copiar todos</button>
       <button id="linkClearBtn">Limpar bloqueios</button>
     </div>
     <div id="linkBlocked"></div>
+    <div class="cveTabs">
+      <button class="cveTab active" data-ltab="hosts">Hosts</button>
+      <button class="cveTab" data-ltab="subs">Subdomínios</button>
+      <button class="cveTab" data-ltab="all">Todos os links</button>
+    </div>
     <div id="linkGroups"></div>
-    <div id="linkRows"></div>
+    <div id="linkSubs" hidden></div>
+    <div id="linkRows" hidden></div>
   </dialog>
   <div id="cveToast" hidden role="alert" aria-live="polite">
     <div class="cveToastHeader">
