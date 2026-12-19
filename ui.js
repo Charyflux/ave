@@ -94,25 +94,34 @@ ave.listen((s) => {
     s.risk.flags.join(" ") || "As verificações locais são limitadas.";
   const secretBtn = $("#secretBtn");
   secretBtn.dataset.level = s.secrets.level;
-  secretBtn.hidden = s.secrets.count === 0 && s.secrets.level === "green";
+  secretBtn.hidden = false;
   $("#secretCount").textContent = s.secrets.count || "";
+  const secretDot = $("#secretDot");
+  secretDot.hidden = !(s.secrets.count > 0);
+  secretDot.dataset.level = s.secrets.level;
   secretBtn.title = s.secrets.count
     ? `SecretLens — ${s.secrets.count} secret(s) detectados (${s.secrets.critical} críticos, ${s.secrets.high} altos)`
     : "SecretLens — nenhum secret detectado";
   const cveBtn = $("#cveBtn");
   const standardProfile = s.settings.profile === "standard";
   cveBtn.dataset.level = s.cves.level;
-  cveBtn.hidden = !standardProfile || (s.cves.count === 0 && s.cves.level === "green");
+  cveBtn.hidden = !standardProfile;
   $("#cveCount").textContent = s.cves.count || "";
+  const cveDot = $("#cveDot");
+  cveDot.hidden = !(standardProfile && s.cves.count > 0);
+  cveDot.dataset.level = s.cves.level === "red" ? "red" : "yellow";
   cveBtn.title = standardProfile
     ? (s.cves.count
       ? `CVE Scanner — ${s.cves.count} CVE(s) (${s.cves.critical} críticas, ${s.cves.high} altas)`
       : "CVE Scanner — nenhuma CVE conhecida detectada")
     : "CVE Scanner — disponível apenas no perfil Padrão";
   const linkBtn = $("#linkBtn");
-  linkBtn.dataset.level = s.links.count > 0 ? "yellow" : "gray";
-  linkBtn.hidden = !s.links.all;
+  linkBtn.dataset.level = s.links.all > 0 ? "yellow" : "gray";
+  linkBtn.hidden = false;
   $("#linkCount").textContent = s.links.count || "";
+  const linkDot = $("#linkDot");
+  linkDot.hidden = !(s.links.all > 0);
+  linkDot.dataset.level = "yellow";
   linkBtn.title = s.links.all
     ? `Link Grabber — ${s.links.count} link(s) extraído(s) de ${s.links.all} total`
     : "Link Grabber — abra uma página para extrair links";

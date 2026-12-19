@@ -558,6 +558,34 @@ dialog .controls {
 #linkBtn[hidden] {
   display: none;
 }
+.extDot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: #ff4757;
+  border-radius: 50%;
+  margin-left: 4px;
+  box-shadow: 0 0 6px #ff4757aa, 0 0 1px #fff inset;
+  animation: extPulse 1.6s ease-in-out infinite;
+  vertical-align: middle;
+}
+.extDot[data-level="yellow"] {
+  background: #ffd27c;
+  box-shadow: 0 0 6px #ffd27caa, 0 0 1px #fff inset;
+}
+.extDot[hidden] {
+  display: none;
+}
+@keyframes extPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 0.75;
+  }
+}
 #cveToast {
   position: fixed;
   bottom: 24px;
