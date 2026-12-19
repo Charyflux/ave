@@ -40,6 +40,9 @@
           <path d="M10 7V12M10 14V16" />
         </svg>
       </button>
+      <button type="button" id="secretBtn" data-a="secrets" aria-haspopup="dialog" title="SecretLens — secrets detectados na página">
+        🔑 <span id="secretCount"></span>
+      </button>
       <input
         aria-label="Endereço"
         autocomplete="off"
@@ -271,6 +274,19 @@
     <p>
       A consulta envia o nome do site ao Google, sem o caminho ou os parâmetros
       da página.
+    </p>
+  </dialog>
+  <dialog id="secrets" aria-labelledby="secTitle">
+    <button class="done" data-a="dismiss">Fechar</button>
+    <h2 id="secTitle">🔑 SecretLens</h2>
+    <p class="notice">
+      <strong>Secrets detectados localmente nesta página.</strong>
+      Grandes sites podem conter falsos positivos. Confirme manualmente antes de reportar.
+    </p>
+    <div id="secStats"></div>
+    <div id="secRows"></div>
+    <p class="notice" style="margin-top:12px">
+      Esta verificação ocorre no navegador e não envia dados para servidores externos.
     </p>
   </dialog>
   <dialog id="extensions" aria-labelledby="extTitle">

@@ -510,6 +510,22 @@ dialog .controls {
 [data-level="red"] {
   color: #ff829d;
 }
+#secretBtn {
+  color: #aaa5c0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+#secretBtn[data-level="red"] {
+  color: #ff829d;
+}
+#secretBtn[data-level="yellow"] {
+  color: #ffd27c;
+}
+#secretBtn[hidden] {
+  display: none;
+}
 .done {
   float: right;
 }

@@ -91,16 +91,24 @@ ave.listen((s) => {
   $("#hostname").textContent = s.risk.host;
   $("#reasons").textContent =
     s.risk.flags.join(" ") || "As verificações locais são limitadas.";
+  const secretBtn = $("#secretBtn");
+  secretBtn.dataset.level = s.secrets.level;
+  secretBtn.hidden = s.secrets.count === 0 && s.secrets.level === "green";
+  $("#secretCount").textContent = s.secrets.count || "";
+  secretBtn.title = s.secrets.count
+    ? `SecretLens — ${s.secrets.count} secret(s) detectados (${s.secrets.critical} críticos, ${s.secrets.high} altos)`
+    : "SecretLens — nenhum secret detectado";
   const strict = s.settings.profile === "strict";
   $("#rep").disabled = !s.risk.host || strict;
   $("#rep").title = strict ? "Consulta desativada no perfil Restrito" : "";
   $("#rep").onclick = () => ave.send("reputation", s.risk.host);
-  for (const id of ["risk", "info", "extensions"]) {
+  for (const id of ["risk", "info", "extensions", "secrets"]) {
     const d = $("#" + id);
     if (s.panel === id && !d.open) {
       d.oncancel = panel.oncancel;
       d.showModal();
       if (id === "extensions") manageExt("list");
+      if (id === "secrets") renderSecrets(s.secrets);
       d.scrollTop = 0;
     }
     if (s.panel !== id && d.open) {
@@ -271,3 +279,32 @@ $("#testForm").onsubmit = (e) => {
   e.preventDefault();
   manageExt("test", $("#testAddress").value.trim());
 };
+function renderSecrets(secrets) {
+  const stats = $("#secStats");
+  const rows = $("#secRows");
+  stats.replaceChildren();
+  rows.replaceChildren();
+  if (!secrets.count) {
+    rows.textContent = "Nenhum secret detectado nesta página.";
+    return;
+  }
+  const counts = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
+  for (const f of secrets.items) counts[f.severity] = (counts[f.severity] || 0) + 1;
+  const colors = { critical: "#ff7675", high: "#fab1a0", medium: "#ffeaa7", low: "#74b9ff", info: "#b2bec3" };
+  for (const [sev, n] of Object.entries(counts)) {
+    if (!n) continue;
+    const box = document.createElement("div");
+    box.innerHTML = `<strong style="color:${colors[sev]}">${n}</strong> ${sev}`;
+    stats.append(box);
+  }
+  stats.style.cssText = "display:flex;gap:16px;margin:12px 0;font-size:13px";
+  for (const f of secrets.items) {
+    const row = document.createElement("div");
+    row.style.cssText = "background:#211c32;padding:12px;border-radius:12px;margin:8px 0;border-left:4px solid " + f.color;
+    row.innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:10px;text-transform:uppercase;font-weight:700;color:${f.color};border:1px solid ${f.color};padding:2px 6px;border-radius:6px">${f.severity}</span><strong>${escapeHtml(f.name)}</strong><small style="color:#b1a2d9">${escapeHtml(f.category)}</small></div><code style="display:block;margin:8px 0;font-size:12px;word-break:break-all;color:#dfe6e9">${escapeHtml(f.redacted)}</code><p style="font-size:12px;color:#b1a2d9;margin:0">${escapeHtml(f.tip)}</p><p style="font-size:11px;color:#636e72;margin:6px 0 0">origem: ${escapeHtml(f.source)}</p>`;
+    rows.append(row);
+  }
+}
+function escapeHtml(str) {
+  return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}

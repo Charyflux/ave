@@ -1,4 +1,5 @@
 const AveSafety = require("./safety.js");
+const AveSecrets = require("./secrets.js");
 let workspace, extensions;
 let warningOpen = false;
 const {
@@ -64,6 +65,7 @@ function tick() {
 }
 let filtered = 0,
   cleaned = 0;
+const secretFindings = new Map();
 function site(wc) {
   return wc && !wc.isDestroyed() ? origin(wc.getURL()) : "";
 }
@@ -280,6 +282,7 @@ async function renew(automatic = false, nextProfile = settings.profile) {
     }
     recent.length = 0;
     favorites.clear();
+    secretFindings.clear();
     count = 0;
     denied = 0;
     panel = false;
@@ -316,6 +319,72 @@ let win,
 const tabs = [],
   favorites = new Set(),
   recent = [];
+async function scanTab(t) {
+  if (!t || !t.view || t.view.webContents.isDestroyed()) return;
+  const wc = t.view.webContents;
+  const url = wc.getURL();
+  if (!url || !url.startsWith("http")) return;
+  const id = t.documentId;
+  if (!id) return;
+  try {
+    const collected = await wc.executeJavaScriptInIsolatedWorld(1002, [
+      {
+        code: `(function() {
+          const out = [];
+          try { out.push({ text: document.documentElement.innerHTML.slice(0, 500000), source: 'html' }); } catch(e) {}
+          try { if (document.body) out.push({ text: document.body.innerText.slice(0, 200000), source: 'text' }); } catch(e) {}
+          document.querySelectorAll('script:not([src])').forEach((s, i) => {
+            try { if (s.textContent) out.push({ text: s.textContent, source: 'inline-script-' + i }); } catch(e) {}
+          });
+          try { if (document.cookie) out.push({ text: document.cookie, source: 'cookie' }); } catch(e) {}
+          try {
+            for (let i = 0; i < localStorage.length; i++) {
+              const k = localStorage.key(i);
+              out.push({ text: k + '=' + localStorage.getItem(k), source: 'localStorage' });
+            }
+          } catch(e) {}
+          try {
+            for (let i = 0; i < sessionStorage.length; i++) {
+              const k = sessionStorage.key(i);
+              out.push({ text: k + '=' + sessionStorage.getItem(k), source: 'sessionStorage' });
+            }
+          } catch(e) {}
+          try {
+            const keys = ['token', 'key', 'secret', 'api', 'auth', 'pass', 'cred', 'jwt', 'bearer'];
+            Object.keys(window).forEach((k) => {
+              if (keys.some((w) => k.toLowerCase().includes(w))) {
+                const v = window[k];
+                if (typeof v === 'string' && v.length >= 8 && v.length <= 2000) {
+                  out.push({ text: k + '=' + v, source: 'window.' + k });
+                }
+              }
+            });
+          } catch(e) {}
+          return out;
+        })()`,
+      },
+    ]);
+    const findings = AveSecrets.scanSources(collected);
+    secretFindings.set(id, { url, findings, scannedAt: Date.now() });
+    if (current === t) render();
+  } catch {
+    secretFindings.set(id, { url, findings: [], scannedAt: Date.now() });
+  }
+}
+function getSecrets(t) {
+  if (!t) return { count: 0, critical: 0, high: 0, level: "green", items: [] };
+  const entry = secretFindings.get(t.documentId);
+  const items = entry?.findings || [];
+  const critical = items.filter((f) => f.severity === "critical").length;
+  const high = items.filter((f) => f.severity === "high").length;
+  return {
+    count: items.length,
+    critical,
+    high,
+    level: AveSecrets.severityLevel(items),
+    items: items.slice(0, 100),
+  };
+}
 function protection(t) {
   const wc = t.view.webContents;
   const check =
@@ -359,6 +428,7 @@ function render(focus = false) {
     panel,
     scope: workspace.status(),
     risk: protection(current),
+    secrets: getSecrets(current),
     settings,
     profile: profileFor(settings.profile),
     builtInCount,
@@ -611,13 +681,14 @@ function add() {
   wc.on("dom-ready", async () => {
     const id = t.documentId;
     if (!id) return;
-    const risk = await wc
-      .executeJavaScriptInIsolatedWorld(1001, [
+    const [risk, secretsReady] = await Promise.all([
+      wc.executeJavaScriptInIsolatedWorld(1001, [
         {
           code: "Array.prototype.some.call(document.forms,f=>new URL(f.getAttribute('action')||location.href,document.baseURI).protocol==='http:')",
         },
-      ])
-      .catch(() => null);
+      ]).catch(() => null),
+      scanTab(t),
+    ]);
     if (t.documentId === id && tabs.includes(t)) {
       t.formRisk = risk;
       if (current === t) render();
@@ -799,6 +870,7 @@ function run(action, value) {
     case "extensions":
     case "info":
     case "risk":
+    case "secrets":
     case "privacy":
       panel = action;
       layout();

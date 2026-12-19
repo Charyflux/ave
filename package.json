@@ -23,6 +23,7 @@
       "bridge.js",
       "ui.*",
       "safety.js",
+      "secrets.js",
       "workspace.*.js",
       "workspace.js",
       "workspace.html",
