@@ -27,6 +27,11 @@ const {
   origin,
 } = require("./policy");
 const path = require("node:path");
+const AUTO_SCAN_MIN_INTERVAL = 4000;
+const AUTO_SCAN_MUTATION_DELAY = 5000;
+const AUTO_SCAN_CVE_INTERVAL = 20000;
+const AUTO_OBSERVER_DELAY = 3000;
+const AUTO_CONSOLE_PREFIX = "[AveBrowser] signal:";
 const tor = process.argv.includes("--tor");
 if (tor) {
   app.commandLine.appendSwitch("disable-quic");
@@ -75,6 +80,56 @@ let phpCvesCache = { items: [], fetchedAt: 0 };
 const linkFindings = new Map();
 let blockedDomains = new Set();
 const vulnFindings = new Map();
+const scanCache = new Map();
+let scanQueue = new Map();
+let scanLoopRunning = false;
+let autoScanState = new Map();
+let documentSerial = 0;
+
+function queueScan(tab, reason = "manual") {
+  if (!tab || !tab.documentId) return;
+  const id = tab.documentId;
+  const entry = scanQueue.get(id) || { reasons: new Set(), lastQueued: 0 };
+  entry.reasons.add(reason);
+  entry.lastQueued = Date.now();
+  entry.tab = tab;
+  scanQueue.set(id, entry);
+  updateAutoState(id, { pendingReasons: [...entry.reasons].join(", "), status: scanLoopRunning ? "queued" : "idle" });
+  if (!scanLoopRunning) {
+    scanLoopRunning = true;
+    process.nextTick(runScanLoop);
+  }
+}
+
+function cancelAutoState(tab) {
+  if (!tab?.documentId) return;
+  scanCache.delete(`${tab.documentId}-links`);
+  scanCache.delete(`${tab.documentId}-vuln`);
+  scanCache.delete(`${tab.documentId}-cve`);
+  autoScanState.delete(tab.documentId);
+  scanQueue.delete(tab.documentId);
+}
+
+async function runScanLoop() {
+  while (scanQueue.size) {
+    const now = Date.now();
+    const next = [...scanQueue.entries()].sort((a, b) => a[1].lastQueued - b[1].lastQueued)[0];
+    if (!next) break;
+    const [id, info] = next;
+    scanQueue.delete(id);
+    const tab = info.tab;
+    if (!tab || tab.documentId !== id || tab.view.webContents.isDestroyed()) continue;
+    updateAutoState(id, { status: "scanning", reason: [...info.reasons].join(", ") });
+    const startedAt = Date.now();
+    await Promise.allSettled([scanLinksTab(tab), scanVulnTab(tab), scanCveTab(tab)]);
+    updateAutoState(id, { status: "idle", lastReason: [...info.reasons].join(", "), finishedAt: Date.now() });
+    const elapsed = Date.now() - startedAt;
+    if (elapsed < AUTO_SCAN_MIN_INTERVAL) {
+      await new Promise((r) => setTimeout(r, AUTO_SCAN_MIN_INTERVAL - elapsed));
+    }
+  }
+  scanLoopRunning = false;
+}
 function site(wc) {
   return wc && !wc.isDestroyed() ? origin(wc.getURL()) : "";
 }
@@ -82,6 +137,44 @@ let panel = false,
   busy = false,
   generation = 0,
   denied = 0;
+function injectAutoObserver(wc) {
+  if (wc.isDestroyed()) return Promise.resolve();
+  return wc.executeJavaScriptInIsolatedWorld(1006, [
+    {
+      code: `(function() {
+        if (window.__aveObserver) return;
+        let scriptCount = 0;
+        let lastScan = 0;
+        const obs = new MutationObserver((muts) => {
+          const now = Date.now();
+          if (now - lastScan < 5000) return;
+          let added = 0;
+          for (const m of muts) {
+            if (m.type === 'childList') {
+              added += m.addedNodes.length;
+              for (const n of m.addedNodes) {
+                if (n.nodeName === 'SCRIPT') scriptCount++;
+              }
+            }
+          }
+          if (added > 5 || scriptCount > 0) {
+            lastScan = now;
+            console.log('${AUTO_CONSOLE_PREFIX}mutation', added, scriptCount);
+          }
+        });
+        obs.observe(document.documentElement, { childList: true, subtree: true });
+        const wrapHistory = (fn) => function(...args) {
+          const ret = fn.apply(this, args);
+          console.log('${AUTO_CONSOLE_PREFIX}history', location.href);
+          return ret;
+        };
+        history.pushState = wrapHistory(history.pushState);
+        history.replaceState = wrapHistory(history.replaceState);
+        window.__aveObserver = obs;
+      })()`,
+    },
+  ]).catch(() => {});
+}
 function allowService(owner, destination) {
   const mode = profileFor(settings.profile).services;
   if (mode === "deny") {
@@ -346,10 +439,11 @@ const tabs = [],
   favorites = new Set(),
   recent = [];
 async function scanTab(t) {
+  if (settings.profile !== "standard") return;
   if (!t || !t.view || t.view.webContents.isDestroyed()) return;
   const wc = t.view.webContents;
   const url = wc.getURL();
-  if (!url || !url.startsWith("http")) return;
+    vulnFindings.set(t.documentId, { url, scanInfo: { skipped: true }, scannedAt: Date.now() });
   const id = t.documentId;
   if (!id) return;
   try {
@@ -391,10 +485,13 @@ async function scanTab(t) {
       },
     ]);
     const findings = AveSecrets.scanSources(collected);
-    secretFindings.set(id, { url, findings, scannedAt: Date.now() });
+    const result = { url, findings, scannedAt: Date.now() };
+    secretFindings.set(id, result);
+    updateAutoState(id, { secretsAt: Date.now(), secretsCount: findings.length });
     if (current === t) render();
   } catch {
     secretFindings.set(id, { url, findings: [], scannedAt: Date.now() });
+    updateAutoState(id, { secretsAt: Date.now(), secretsCount: 0 });
   }
 }
 function getSecrets(t) {
@@ -412,13 +509,27 @@ function getSecrets(t) {
   };
 }
 async function scanCveTab(t) {
-  if (settings.profile !== "standard") return;
   if (!t || !t.view || t.view.webContents.isDestroyed()) return;
+  if (settings.profile !== "standard" || !settings.notifyCves) {
+    scanCache.delete(`${t.documentId}-cve`);
+    return;
+  }
+  if (settings.profile !== "standard") {
+    scanCache.delete(`${t.documentId}-cve`);
+    return;
+  }
   const wc = t.view.webContents;
   const url = wc.getURL();
   if (!url || !url.startsWith("http")) return;
   const id = t.documentId;
   if (!id) return;
+  const cacheKey = `${id}-cve`;
+  const cached = scanCache.get(cacheKey);
+  if (cached && cached.url === url && Date.now() - cached.scannedAt < AUTO_SCAN_CVE_INTERVAL) {
+    cveFindings.set(id, cached.result);
+    updateAutoState(id, { cveAt: cached.scannedAt, cveCount: cached.result.cves?.length || 0, cveReason: "cache" });
+    return;
+  }
   try {
     // Coleta HTML, scripts inline e informacoes adicionais para analise profunda.
     const [{ text, scripts, generator, baseHref, metaTags }] = await wc.executeJavaScriptInIsolatedWorld(1003, [
@@ -462,7 +573,11 @@ async function scanCveTab(t) {
       Object.entries(httpHeaders).map(([k, v]) => k + ": " + v).join("\n"),
     ].join("\n");
     const result = await AveCves.scanPage(combinedText, httpHeaders, url);
-    cveFindings.set(id, { url, ...result, scannedAt: Date.now() });
+    const now = Date.now();
+    const stored = { url, ...result, scannedAt: now };
+    cveFindings.set(id, stored);
+    scanCache.set(cacheKey, { url, result: stored, scannedAt: now });
+    updateAutoState(id, { cveAt: now, cveCount: stored.cves?.length || 0, cveReason: "full" });
     if (result.cves && result.cves.length) cveNotify(url, result);
     if (current === t) render();
   } catch {
@@ -541,6 +656,13 @@ async function scanVulnTab(t) {
   }
   const id = t.documentId;
   if (!id) return;
+  const cacheKey = `${id}-vuln`;
+  const cached = scanCache.get(cacheKey);
+  if (cached && cached.url === url && Date.now() - cached.scannedAt < AUTO_SCAN_CVE_INTERVAL) {
+    vulnFindings.set(id, cached.result);
+    updateAutoState(id, { vulnAt: cached.scannedAt, vulnScore: cached.result.riskScore || 0, vulnReason: "cache" });
+    return;
+  }
   try {
     const [{ text, scripts, generator, metaTags }] = await wc.executeJavaScriptInIsolatedWorld(1005, [
       {
@@ -631,6 +753,9 @@ async function scanVulnTab(t) {
       scannedAt: Date.now(),
     };
     vulnFindings.set(id, result);
+    const now = Date.now();
+    scanCache.set(cacheKey, { url, result, scannedAt: now });
+    updateAutoState(id, { vulnAt: now, vulnScore: result.riskScore || 0, vulnReason: "full" });
     // Notifica se tem qualquer problema crítico/alto
     const hasCritical = secretsFound.some((s) => s.severity === "critical") ||
       eolFindings.some((e) => e.severity === "critical") ||
@@ -683,6 +808,19 @@ async function scanLinksTab(t) {
     linkFindings.set(t.documentId, { url, html: "", links: [], scannedAt: Date.now() });
     return;
   }
+  const id = t.documentId;
+  if (!id) return;
+  const cacheKey = `${id}-links`;
+  const cached = scanCache.get(cacheKey);
+  const htmlSnapshot = await wc.executeJavaScriptInIsolatedWorld(1007, [
+    { code: "document.documentElement.outerHTML.slice(0, 200000);" },
+  ]).catch(() => "");
+  const htmlHash = typeof htmlSnapshot === "string" ? htmlSnapshot.length : 0;
+  if (cached && cached.url === url && cached.hash === htmlHash && Date.now() - cached.scannedAt < AUTO_SCAN_MIN_INTERVAL) {
+    linkFindings.set(id, cached.result);
+    updateAutoState(id, { linksAt: cached.scannedAt, linksCount: cached.result.links?.length || 0, linksReason: "cache" });
+    return;
+  }
   try {
     // Coleta HTML completa incluindo iframe contents e shadow DOM quando possível.
     const [{ html, location, baseURI, iframes }] = await wc.executeJavaScriptInIsolatedWorld(1004, [
@@ -717,7 +855,11 @@ async function scanLinksTab(t) {
       },
     ]);
     const links = AveLinks.extractLinks({ html, location, baseURI });
-    linkFindings.set(t.documentId, { url, html, links, iframes: iframes || [], scannedAt: Date.now() });
+    const result = { url, html, links, iframes: iframes || [], scannedAt: Date.now() };
+    linkFindings.set(t.documentId, result);
+    const now = Date.now();
+    scanCache.set(cacheKey, { url, result, hash: htmlHash, scannedAt: now });
+    updateAutoState(id, { linksAt: now, linksCount: result.links.length, linksReason: "full" });
     if (current === t) render();
   } catch {
     linkFindings.set(t.documentId, { url, html: "", links: [], iframes: [], scannedAt: Date.now() });
@@ -786,9 +928,16 @@ function protection(t) {
       severe || t.formRisk === true ? "red" : flags.length ? "yellow" : "green",
   };
 }
+function updateAutoState(id, info) {
+  const prev = autoScanState.get(id) || {};
+  const next = { ...prev, ...info };
+  autoScanState.set(id, next);
+  if (current?.documentId === id) render();
+}
 function render(focus = false) {
   if (closing || !current) return;
   const h = current.view.webContents.navigationHistory;
+  const autoInfo = autoScanState.get(current.documentId) || {};
   win.webContents.send("state", {
     tabs: tabs.map((t) => ({ id: t.id, title: t.title })),
     id: current.id,
@@ -825,6 +974,7 @@ function render(focus = false) {
     saved: favorites.size,
     tor,
     focus,
+    autoStats: autoInfo,
   });
 }
 function layout() {
@@ -1047,7 +1197,14 @@ function add() {
   }
   wc.on("did-navigate", (_, url) => {
     t.formRisk = null;
-    t.documentId = Symbol();
+    const oldId = t.documentId;
+    t.documentId = ++documentSerial;
+    if (oldId) {
+      scanCache.delete(`${oldId}-links`);
+      scanCache.delete(`${oldId}-vuln`);
+      scanCache.delete(`${oldId}-cve`);
+      autoScanState.delete(oldId);
+    }
     update(url);
   });
   wc.on("did-start-loading", () => {
@@ -1055,11 +1212,12 @@ function add() {
   });
   wc.on("did-stop-loading", () => {
     if (current === t) render();
+    queueScan(t, "stop-loading");
   });
   wc.on("dom-ready", async () => {
     const id = t.documentId;
     if (!id) return;
-    const [risk, secretsReady] = await Promise.all([
+    const [risk] = await Promise.all([
       wc.executeJavaScriptInIsolatedWorld(1001, [
         {
           code: "Array.prototype.some.call(document.forms,f=>new URL(f.getAttribute('action')||location.href,document.baseURI).protocol==='http:')",
@@ -1067,58 +1225,29 @@ function add() {
       ]).catch(() => null),
       scanTab(t),
     ]);
-    void scanCveTab(t);
-    void scanVulnTab(t);
-    void scanLinksTab(t);
+    queueScan(t, "dom-ready");
     if (t.documentId === id && tabs.includes(t)) {
       t.formRisk = risk;
       if (current === t) render();
     }
-  });
-  // Re-scan apos carregamento completo (pega conteudo lazy-loaded, SPAs).
-  wc.on("did-finish-load", () => {
-    setTimeout(() => {
-      void scanCveTab(t);
-      void scanVulnTab(t);
-      void scanLinksTab(t);
-    }, 1500);
-  });
-  // MutationObserver: detecta mudancas significativas no DOM (SPAs, infinite scroll).
-  wc.on("dom-ready", () => {
-    setTimeout(() => {
-      if (wc.isDestroyed()) return;
-      wc.executeJavaScriptInIsolatedWorld(1006, [
-        {
-          code: `(function() {
-            if (window.__aveObserver) return;
-            let scriptCount = 0;
-            let lastScan = 0;
-            const obs = new MutationObserver((muts) => {
-              const now = Date.now();
-              if (now - lastScan < 5000) return; // throttle 5s
-              let added = 0;
-              for (const m of muts) {
-                if (m.type === 'childList') {
-                  added += m.addedNodes.length;
-                  for (const n of m.addedNodes) {
-                    if (n.nodeName === 'SCRIPT') scriptCount++;
-                  }
-                }
-              }
-              if (added > 5 || scriptCount > 0) {
-                lastScan = now;
-                console.log('[AveBrowser] DOM mutated:', added, 'nodes,', scriptCount, 'scripts since load');
-              }
-            });
-            obs.observe(document.documentElement, { childList: true, subtree: true });
-            window.__aveObserver = obs;
-          })()`,
-        },
-      ]).catch(() => {});
-    }, 3000);
+    await injectAutoObserver(wc);
   });
   wc.on("did-navigate-in-page", (_, url, main) => {
-    if (main) update(url);
+    if (!main) return;
+    update(url);
+    queueScan(t, "history");
+  });
+  wc.on("console-message", (event, level, message) => {
+    try {
+      if (!message.startsWith(AUTO_CONSOLE_PREFIX)) return;
+      const parts = message.replace(AUTO_CONSOLE_PREFIX, "").trim().split(/\s+/);
+      const type = parts.shift();
+      if (type === "mutation") {
+        queueScan(t, "mutation");
+      } else if (type === "history") {
+        queueScan(t, "history");
+      }
+    } catch {}
   });
   wc.on("page-title-updated", (_, title) => {
     t.title = title.slice(0, 70);

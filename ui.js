@@ -318,12 +318,49 @@ $("#loadExt").onclick = () => manageExt("load");
 $("#testForm").onsubmit = (e) => {
   e.preventDefault();
   manageExt("test", $("#testAddress").value.trim());
+function renderAutoStatus() {
+  const auto = window.__lastState?.autoStats;
+  if (!auto) return null;
+  const status = auto.status || "idle";
+  const reason = auto.lastReason || "";
+  const lastScan = auto.finishedAt ? new Date(auto.finishedAt).toLocaleTimeString("pt-BR") : "";
+  const secondsAgo = auto.finishedAt ? Math.round((Date.now() - auto.finishedAt) / 1000) : null;
+  const stats = [
+    auto.linksCount !== undefined && `Link ${auto.linksCount}`,
+    auto.cveCount !== undefined && `CVE ${auto.cveCount}`,
+    auto.vulnScore !== undefined && `Vuln ${auto.vulnScore}`,
+    auto.secretsCount !== undefined && `Secrets ${auto.secretsCount}`,
+  ].filter(Boolean).join(", ");
+  const color = {
+    scanning: "#f39c12",
+    queued: "#3498db",
+    idle: "#2ecc71",
+  }[status] || "#95a5a6";
+  const statusMap = {
+    scanning: "Varrendo",
+    queued: "Na fila",
+    idle: "Ocioso",
+  };
+  const box = document.createElement("div");
+  box.style.cssText = "background:#1c1530;padding:10px 12px;border-radius:8px;margin:12px 0;font-size:12px;line-height:1.4;border-left:3px solid " + color;
+  box.innerHTML = `
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span style="color:${color};font-weight:600">🤖 <strong>Auto‑Scan:</strong> ${statusMap[status] || status}</span>
+      <small style="color:#aaa5c0;margin-left:auto">${stats}</small>
+    </div>
+    ${lastScan ? `<div style="font-size:11px;color:#b1a2d9;margin-top:4px;">Último scan: ${lastScan} (há ${secondsAgo}s)</div>` : ""}
+    ${reason ? `<div style="font-size:11px;color:#aaa5c0;margin-top:2px;">Motivo: ${reason}</div>` : ""}
+  `;
+  return box;
+}
 };
 function renderSecrets(secrets) {
   const stats = $("#secStats");
   const rows = $("#secRows");
   stats.replaceChildren();
   rows.replaceChildren();
+  const autoBox = renderAutoStatus();
+  if (autoBox) stats.append(autoBox);
   if (!secrets.count) {
     rows.textContent = "Nenhum secret detectado nesta página.";
     return;
@@ -389,6 +426,10 @@ function renderCves(cves) {
 }
 function renderPageCves(cves, stats, techs, rows) {
   const colors = { critical: "#ff7675", high: "#fab1a0", medium: "#fdcb6e", low: "#74b9ff", unknown: "#b2bec3" };
+
+  // Status automático
+  const autoBox = renderAutoStatus();
+  if (autoBox) stats.append(autoBox);
 
   // Estatísticas no topo
   if (cves.count) {
@@ -470,6 +511,8 @@ function renderLinks(links) {
   groupsEl.replaceChildren();
   subsEl.replaceChildren();
   rowsEl.replaceChildren();
+  const autoBox = renderAutoStatus();
+  if (autoBox) stats.append(autoBox);
   const box = document.createElement("div");
   box.style.cssText = "display:flex;gap:14px;margin:10px 0;font-size:12px;flex-wrap:wrap";
   const st = links.stats || { all: 0, internal: 0, external: 0, subdomain: 0, assets: 0, forms: 0, redirects: 0, uniqueHosts: 0, uniqueSubdomains: 0 };
@@ -666,6 +709,8 @@ function escapeHtml(str) {
 }
 
 function renderVulnSummary(vuln, el) {
+  const autoBox = renderAutoStatus();
+  if (autoBox) el.append(autoBox);
   const counts = [
     { label: "Secrets expostos", value: vuln.secrets.length, severity: vuln.secrets.some((s) => s.severity === "critical") ? "critical" : vuln.secrets.length ? "high" : "info" },
     { label: "Versoes EOL/desatualizadas", value: vuln.eol.length, severity: vuln.eol.some((e) => e.severity === "critical") ? "critical" : vuln.eol.length ? "high" : "info" },
