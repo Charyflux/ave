@@ -3,7 +3,10 @@
   "version": "4.2.0",
   "main": "main.js",
   "description": "AveBrowser Lite com AveWorkspace e 12 ferramentas integradas",
-  "author": "Charyflux",
+  "author": {
+    "name": "Charyflux",
+    "email": "contact@avebrowser.app"
+  },
   "scripts": {
     "start": "electron .",
     "test": "node --test test.js phishing.test.js workspace.test.cjs extensions.test.cjs linkgrabber.test.cjs",
@@ -40,6 +43,13 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
+    },
+    "linux": {
+      "category": "Network",
+      "target": [
+        "AppImage",
+        "deb"
+      ]
     }
   },
   "repository": "https://github.com/Charyflux/ave.git"
