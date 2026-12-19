@@ -109,11 +109,18 @@ ave.listen((s) => {
       ? `CVE Scanner — ${s.cves.count} CVE(s) (${s.cves.critical} críticas, ${s.cves.high} altas)`
       : "CVE Scanner — nenhuma CVE conhecida detectada")
     : "CVE Scanner — disponível apenas no perfil Padrão";
+  const linkBtn = $("#linkBtn");
+  linkBtn.dataset.level = s.links.count > 0 ? "yellow" : "gray";
+  linkBtn.hidden = !s.links.all;
+  $("#linkCount").textContent = s.links.count || "";
+  linkBtn.title = s.links.all
+    ? `Link Grabber — ${s.links.count} link(s) extraído(s) de ${s.links.all} total`
+    : "Link Grabber — abra uma página para extrair links";
   const strict = s.settings.profile === "strict";
   $("#rep").disabled = !s.risk.host || strict;
   $("#rep").title = strict ? "Consulta desativada no perfil Restrito" : "";
   $("#rep").onclick = () => ave.send("reputation", s.risk.host);
-  for (const id of ["risk", "info", "extensions", "secrets", "cves"]) {
+  for (const id of ["risk", "info", "extensions", "secrets", "cves", "links"]) {
     const d = $("#" + id);
     if (s.panel === id && !d.open) {
       d.oncancel = panel.oncancel;
@@ -121,6 +128,7 @@ ave.listen((s) => {
       if (id === "extensions") manageExt("list");
       if (id === "secrets") renderSecrets(s.secrets);
       if (id === "cves") renderCves({ ...s.cves, recentCves: s.recentCves || [], phpCves: s.phpCves || [] });
+      if (id === "links") renderLinks(s.links);
       d.scrollTop = 0;
     }
     if (s.panel !== id && d.open) {
@@ -408,6 +416,99 @@ function renderCveFeed(feed, items, title) {
     row.innerHTML = `<div class="cveFeedHead"><span class="cveFeedId">${escapeHtml(c.id)}</span><span class="cveFeedBadge" data-severity="${escapeHtml(c.severity)}">${escapeHtml(c.severity)}</span><span class="cveFeedScore">CVSS ${c.score ? c.score.toFixed(1) : "?"}</span><span class="cveFeedDate">${escapeHtml(date)}</span></div><p class="cveFeedDesc">${escapeHtml((c.description || "").slice(0, 240))}</p><a class="cveFeedLink" href="${escapeHtml(c.url)}" target="_blank">Ver detalhes no NVD →</a>`;
     feed.append(row);
   }
+}
+function renderLinks(links) {
+  const stats = $("#linkStats");
+  const blocked = $("#linkBlocked");
+  const groupsEl = $("#linkGroups");
+  const rowsEl = $("#linkRows");
+  stats.replaceChildren();
+  blocked.replaceChildren();
+  groupsEl.replaceChildren();
+  rowsEl.replaceChildren();
+  const box = document.createElement("div");
+  box.style.cssText = "display:flex;gap:16px;margin:10px 0;font-size:13px";
+  box.innerHTML = `<div><strong style="color:#ffebc5">${links.count}</strong> link(s) visível(is)</div><div><strong style="color:#b1a2d9">${links.all}</strong> extraído(s) total</div><div><strong style="color:#ff7675">${links.blocked.length}</strong> domínio(s) bloqueado(s)</div>`;
+  stats.append(box);
+  if (links.blocked.length) {
+    const list = document.createElement("div");
+    list.className = "linkBlockedList";
+    for (const d of links.blocked) {
+      const chip = document.createElement("span");
+      chip.className = "linkBlockedChip";
+      chip.innerHTML = `<span>${escapeHtml(d)}</span><button aria-label="Desbloquear ${escapeHtml(d)}" data-host="${escapeHtml(d)}">✕</button>`;
+      chip.querySelector("button").onclick = () => ave.send("unblockDomain", d);
+      list.append(chip);
+    }
+    blocked.append(list);
+  }
+  $("#linkClearBtn").onclick = () => ave.send("clearBlocked");
+  $("#linkCopyBtn").onclick = () => ave.send("copyLinks");
+  $("#linkBlockBtn").onclick = () => {
+    const v = $("#linkBlockInput").value.trim();
+    if (v) ave.send("blockDomain", v);
+    $("#linkBlockInput").value = "";
+  };
+  $("#linkBlockInput").onkeydown = (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const v = e.target.value.trim();
+      if (v) ave.send("blockDomain", v);
+      e.target.value = "";
+    }
+  };
+  if (!links.all) {
+    const empty = document.createElement("div");
+    empty.className = "linkEmpty";
+    empty.textContent = "Abra uma página HTTP/HTTPS para extrair os links.";
+    rowsEl.append(empty);
+    return;
+  }
+  if (!links.count) {
+    const empty = document.createElement("div");
+    empty.className = "linkEmpty";
+    empty.textContent = "Todos os links foram filtrados pelos domínios bloqueados.";
+    rowsEl.append(empty);
+    return;
+  }
+  for (const g of links.groups) {
+    const group = document.createElement("div");
+    group.className = "linkGroup";
+    const head = document.createElement("div");
+    head.className = "linkGroupHead";
+    head.innerHTML = `<strong>${escapeHtml(g.host)}</strong><span>${g.count} link(s) · <button class="linkBlockBtn" data-host="${escapeHtml(g.host)}" style="background:transparent;border:0;color:#ff7675;font-size:11px;cursor:pointer">bloquear</button></span>`;
+    const items = document.createElement("div");
+    items.className = "linkGroupItems";
+    for (const link of g.items) {
+      const row = document.createElement("div");
+      row.className = "linkItem";
+      row.innerHTML = `<a href="${escapeHtml(link.url)}" target="_blank" rel="noopener">${escapeHtml(link.url)}</a>`;
+      items.append(row);
+    }
+    head.querySelector(".linkBlockBtn").onclick = (e) => {
+      e.stopPropagation();
+      ave.send("blockDomain", g.host);
+    };
+    group.append(head);
+    group.append(items);
+    groupsEl.append(group);
+  }
+  const flat = document.createElement("div");
+  flat.style.cssText = "margin-top:14px";
+  const allItems = document.createElement("div");
+  for (const link of links.items) {
+    const row = document.createElement("div");
+    row.className = "linkItem";
+    row.innerHTML = `<a href="${escapeHtml(link.url)}" target="_blank" rel="noopener">${escapeHtml(link.url)}</a><button class="linkBlockBtn" data-host="${escapeHtml((() => { try { return new URL(link.url).host; } catch { return ""; } })())}">bloquear host</button>`;
+    const btn = row.querySelector("button");
+    btn.onclick = () => {
+      const host = btn.getAttribute("data-host");
+      if (host) ave.send("blockDomain", host);
+    };
+    allItems.append(row);
+  }
+  flat.append(allItems);
+  rowsEl.append(flat);
 }
 function escapeHtml(str) {
   return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

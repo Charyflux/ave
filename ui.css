@@ -542,6 +542,22 @@ dialog .controls {
 #cveBtn[hidden] {
   display: none;
 }
+#linkBtn {
+  color: #aaa5c0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+#linkBtn[data-level="red"] {
+  color: #ff829d;
+}
+#linkBtn[data-level="yellow"] {
+  color: #ffd27c;
+}
+#linkBtn[hidden] {
+  display: none;
+}
 #cveToast {
   position: fixed;
   bottom: 24px;
@@ -737,6 +753,125 @@ dialog .controls {
   text-decoration: underline;
 }
 .cveFeedEmpty {
+  color: #b1a2d9;
+  font-size: 13px;
+  padding: 20px 0;
+  text-align: center;
+}
+#linkControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+  align-items: center;
+}
+#linkControls input {
+  flex: 1 1 200px;
+  background: #211c32;
+  color: #e8e0ff;
+  border: 1px solid #2a2240;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+#linkControls button {
+  background: #2c2440;
+  color: #ffebc5;
+  border: 0;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+}
+#linkControls button:hover {
+  background: #3a3156;
+}
+#linkControls button.primary {
+  background: #5b3aa0;
+  color: #ffebc5;
+}
+#linkControls button.primary:hover {
+  background: #7249c0;
+}
+.linkBlockedList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.linkBlockedChip {
+  background: #2c2440;
+  color: #aaa5c0;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #3a3156;
+}
+.linkBlockedChip button {
+  background: transparent;
+  border: 0;
+  color: #ff829d;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0;
+}
+.linkGroup {
+  margin: 10px 0;
+  font-size: 13px;
+}
+.linkGroupHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  background: #211c32;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+.linkGroupHead strong {
+  color: #ffebc5;
+  font-weight: 600;
+}
+.linkGroupHead span {
+  color: #b1a2d9;
+  font-size: 11px;
+}
+.linkGroupItems {
+  padding: 8px 0 4px;
+}
+.linkItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 12px;
+  border-bottom: 1px solid #2a2240;
+  word-break: break-all;
+}
+.linkItem:last-child {
+  border-bottom: 0;
+}
+.linkItem a {
+  color: #74b9ff;
+  text-decoration: none;
+}
+.linkItem a:hover {
+  text-decoration: underline;
+}
+.linkItem .linkBlockBtn {
+  background: transparent;
+  border: 0;
+  color: #ff7675;
+  font-size: 11px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.linkEmpty {
   color: #b1a2d9;
   font-size: 13px;
   padding: 20px 0;

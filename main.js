@@ -1,6 +1,7 @@
 const AveSafety = require("./safety.js");
 const AveSecrets = require("./secrets.js");
 const AveCves = require("./cves.js");
+const AveLinks = require("./linkgrabber.js");
 let workspace, extensions;
 let warningOpen = false;
 const {
@@ -70,6 +71,8 @@ const secretFindings = new Map();
 const cveFindings = new Map();
 let recentCvesCache = { items: [], fetchedAt: 0 };
 let phpCvesCache = { items: [], fetchedAt: 0 };
+const linkFindings = new Map();
+let blockedDomains = new Set();
 function site(wc) {
   return wc && !wc.isDestroyed() ? origin(wc.getURL()) : "";
 }
@@ -288,6 +291,7 @@ async function renew(automatic = false, nextProfile = settings.profile) {
     favorites.clear();
     secretFindings.clear();
     cveFindings.clear();
+    linkFindings.clear();
     count = 0;
     denied = 0;
     panel = false;
@@ -471,6 +475,64 @@ async function loadPhpCves() {
     return phpCvesCache.items;
   }
 }
+async function scanLinksTab(t) {
+  if (!t || !t.view || t.view.webContents.isDestroyed()) return;
+  const wc = t.view.webContents;
+  const url = wc.getURL();
+  if (!url || !url.startsWith("http")) {
+    linkFindings.set(t.documentId, { url, html: "", links: [], scannedAt: Date.now() });
+    return;
+  }
+  try {
+    const [{ html, location, baseURI }] = await wc.executeJavaScriptInIsolatedWorld(1004, [
+      {
+        code: `(function() {
+          return {
+            html: document.documentElement.outerHTML.slice(0, 800000),
+            location: location.href,
+            baseURI: document.baseURI
+          };
+        })()`,
+      },
+    ]);
+    const links = AveLinks.extractLinks({ html, location, baseURI });
+    linkFindings.set(t.documentId, { url, html, links, scannedAt: Date.now() });
+    if (current === t) render();
+  } catch {
+    linkFindings.set(t.documentId, { url, html: "", links: [], scannedAt: Date.now() });
+  }
+}
+function getLinks(t) {
+  if (!t) return { count: 0, all: 0, groups: [], items: [], blocked: [...blockedDomains] };
+  const entry = linkFindings.get(t.documentId);
+  const all = entry?.links || [];
+  const currentHost = (() => { try { return new URL(entry?.url || "").host; } catch { return ""; } })();
+  const filtered = AveLinks.filterLinks(all, [...blockedDomains], {
+    keepForms: false,
+    keepResources: false,
+    onlyExternal: false,
+    currentHost,
+  });
+  const groups = AveLinks.groupByHost(filtered);
+  return {
+    count: filtered.length,
+    all: all.length,
+    groups,
+    items: filtered.slice(0, 500),
+    blocked: [...blockedDomains],
+  };
+}
+function setBlockedDomain(domain, add) {
+  domain = String(domain || "").toLowerCase().trim();
+  if (!domain) return;
+  if (add) blockedDomains.add(domain);
+  else blockedDomains.delete(domain);
+  if (panel === "links") render();
+}
+function clearBlockedDomains() {
+  blockedDomains.clear();
+  if (panel === "links") render();
+}
 function protection(t) {
   const wc = t.view.webContents;
   const check =
@@ -518,6 +580,7 @@ function render(focus = false) {
     cves: getCves(current),
     recentCves: recentCvesCache.items,
     phpCves: phpCvesCache.items,
+    links: getLinks(current),
     settings,
     profile: profileFor(settings.profile),
     builtInCount,
@@ -779,6 +842,7 @@ function add() {
       scanTab(t),
     ]);
     void scanCveTab(t);
+    void scanLinksTab(t);
     if (t.documentId === id && tabs.includes(t)) {
       t.formRisk = risk;
       if (current === t) render();
@@ -851,6 +915,20 @@ function run(action, value) {
       }
       rules = parsed;
       render();
+      break;
+    }
+    case "blockDomain":
+      if (typeof value === "string") setBlockedDomain(value, true);
+      break;
+    case "unblockDomain":
+      if (typeof value === "string") setBlockedDomain(value, false);
+      break;
+    case "clearBlocked":
+      clearBlockedDomains();
+      break;
+    case "copyLinks": {
+      const links = getLinks(current);
+      clipboard.writeText(AveLinks.asText(links.items));
       break;
     }
     case "settings": {
@@ -961,6 +1039,7 @@ function run(action, value) {
     case "info":
     case "risk":
     case "secrets":
+    case "links":
     case "cves":
       panel = action;
       layout();
