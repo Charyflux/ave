@@ -125,11 +125,21 @@ ave.listen((s) => {
   linkBtn.title = s.links.all
     ? `Link Grabber — ${s.links.count} link(s) extraído(s) de ${s.links.all} total`
     : "Link Grabber — abra uma página para extrair links";
+  const vulnBtn = $("#vulnBtn");
+  vulnBtn.dataset.level = s.vuln.score > 30 ? "red" : s.vuln.score > 5 ? "yellow" : "green";
+  vulnBtn.hidden = false;
+  $("#vulnCount").textContent = s.vuln.score || "";
+  const vulnDot = $("#vulnDot");
+  vulnDot.hidden = !(s.vuln.score > 0);
+  vulnDot.dataset.level = vulnBtn.dataset.level === "green" ? "yellow" : vulnBtn.dataset.level;
+  vulnBtn.title = s.vuln.score
+    ? `Vuln Scanner — score de risco ${s.vuln.score} (${s.vuln.secrets.length} secrets, ${s.vuln.eol.length} EOL, ${s.vuln.headerIssues.length} headers)`
+    : "Vuln Scanner — análise defensiva profunda";
   const strict = s.settings.profile === "strict";
   $("#rep").disabled = !s.risk.host || strict;
   $("#rep").title = strict ? "Consulta desativada no perfil Restrito" : "";
   $("#rep").onclick = () => ave.send("reputation", s.risk.host);
-  for (const id of ["risk", "info", "extensions", "secrets", "cves", "links"]) {
+  for (const id of ["risk", "info", "extensions", "secrets", "cves", "links", "vuln"]) {
     const d = $("#" + id);
     if (s.panel === id && !d.open) {
       d.oncancel = panel.oncancel;
@@ -138,6 +148,7 @@ ave.listen((s) => {
       if (id === "secrets") renderSecrets(s.secrets);
       if (id === "cves") renderCves({ ...s.cves, recentCves: s.recentCves || [], phpCves: s.phpCves || [] });
       if (id === "links") renderLinks(s.links);
+      if (id === "vuln") renderVuln(s.vuln);
       d.scrollTop = 0;
     }
     if (s.panel !== id && d.open) {
@@ -540,10 +551,147 @@ function renderLinks(links) {
   flat.append(allItems);
   rowsEl.append(flat);
 }
+let vulnActiveTab = "summary";
+function renderVuln(vuln) {
+  const score = vuln.score || 0;
+  const level = score > 30 ? "red" : score > 5 ? "yellow" : "green";
+  const verdict = score > 50 ? "🚨 CRÍTICO" : score > 30 ? "⚠️ ALTO RISCO" : score > 5 ? "Atenção" : "✅ Baixo risco";
+  const scoreEl = $("#vulnScore");
+  scoreEl.dataset.level = level;
+  const scoreColor = level === "red" ? "#ff4757" : level === "yellow" ? "#ffd27c" : "#2ecc71";
+  scoreEl.innerHTML = `<div class="vulnScoreNumber" style="color:${scoreColor}">${score}</div><div><div id="vulnScoreLabel">Risk Score</div><div id="vulnScoreVerdict">${verdict}</div></div>`;
+  for (const tab of document.querySelectorAll("[data-vtab]")) {
+    tab.classList.toggle("active", tab.dataset.vtab === vulnActiveTab);
+    tab.onclick = () => {
+      vulnActiveTab = tab.dataset.vtab;
+      const s = JSON.parse(JSON.stringify(window.__lastState || {}));
+      renderVuln(s.vuln || vuln);
+    };
+  }
+  const summary = $("#vulnSummary");
+  const secretsEl = $("#vulnSecrets");
+  const eolEl = $("#vulnEol");
+  const headersEl = $("#vulnHeaders");
+  const exposedEl = $("#vulnExposed");
+  const queryEl = $("#vulnQuery");
+  summary.replaceChildren(); secretsEl.replaceChildren(); eolEl.replaceChildren();
+  headersEl.replaceChildren(); exposedEl.replaceChildren(); queryEl.replaceChildren();
+  summary.hidden = vulnActiveTab !== "summary";
+  secretsEl.hidden = vulnActiveTab !== "secrets";
+  eolEl.hidden = vulnActiveTab !== "eol";
+  headersEl.hidden = vulnActiveTab !== "headers";
+  exposedEl.hidden = vulnActiveTab !== "exposed";
+  queryEl.hidden = vulnActiveTab !== "query";
+  if (vulnActiveTab === "summary") return renderVulnSummary(vuln, summary);
+  if (vulnActiveTab === "secrets") return renderVulnSecrets(vuln, secretsEl);
+  if (vulnActiveTab === "eol") return renderVulnEol(vuln, eolEl);
+  if (vulnActiveTab === "headers") return renderVulnHeaders(vuln, headersEl);
+  if (vulnActiveTab === "exposed") return renderVulnExposed(vuln, exposedEl);
+  if (vulnActiveTab === "query") return renderVulnQuery(vuln, queryEl);
+}
 function escapeHtml(str) {
   return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+function renderVulnSummary(vuln, el) {
+  const counts = [
+    { label: "Secrets expostos", value: vuln.secrets.length, severity: vuln.secrets.some((s) => s.severity === "critical") ? "critical" : vuln.secrets.length ? "high" : "info" },
+    { label: "Versoes EOL/desatualizadas", value: vuln.eol.length, severity: vuln.eol.some((e) => e.severity === "critical") ? "critical" : vuln.eol.length ? "high" : "info" },
+    { label: "Headers de seguranca ausentes/fracos", value: vuln.headerIssues.filter((h) => !h.present || (h.problems && h.problems.length)).length, severity: "medium" },
+    { label: "CVEs especificos desta pagina", value: vuln.cves.length, severity: vuln.cves.some((c) => c.severity === "critical") ? "critical" : vuln.cves.length ? "high" : "info" },
+    { label: "Indicadores de exposicao", value: vuln.exposed.length, severity: "low" },
+    { label: "Parametros de query suspeitos", value: vuln.query.length, severity: vuln.query.some((q) => q.severity === "high") ? "high" : "info" },
+  ];
+  if (counts.every((c) => c.value === 0)) {
+    const empty = document.createElement("div");
+    empty.className = "vulnEmpty";
+    empty.innerHTML = "✅ Nenhum problema detectado nesta pagina.<br><small>Tecnologias analisadas estao atualizadas, sem secrets/headers fracos.</small>";
+    el.append(empty);
+    return;
+  }
+  for (const c of counts) {
+    if (c.value === 0) continue;
+    const row = document.createElement("div");
+    row.className = "vulnRow";
+    row.dataset.severity = c.severity;
+    row.innerHTML = `<div class="vulnRowHead"><strong>${escapeHtml(c.label)}</strong><span class="vulnRowBadge" data-severity="${c.severity}">${c.severity}</span></div><p class="vulnRowDesc"><strong style="color:#ffebc5">${c.value}</strong> ocorrencia(s)</p>`;
+    el.append(row);
+  }
+}
+function renderVulnSecrets(vuln, el) {
+  if (!vuln.secrets.length) {
+    el.innerHTML = '<div class="vulnEmpty">✅ Nenhum segredo/credencial detectado nesta pagina.</div>';
+    return;
+  }
+  for (const s of vuln.secrets) {
+    const row = document.createElement("div");
+    row.className = "vulnRow";
+    row.dataset.severity = s.severity;
+    const samples = s.samples.map((sa) => `<span class="vulnRowCode">${escapeHtml(sa.redacted)}</span>`).join(" ");
+    row.innerHTML = `<div class="vulnRowHead"><strong>${escapeHtml(s.pattern)}</strong><span class="vulnRowBadge" data-severity="${s.severity}">${s.severity}</span><span style="color:#636e72;font-size:11px;margin-left:auto">${s.count}x</span></div><p class="vulnRowDesc">Categoria: ${escapeHtml(s.category)} - ${samples}</p>`;
+    el.append(row);
+  }
+}
+function renderVulnEol(vuln, el) {
+  if (!vuln.eol.length) {
+    el.innerHTML = '<div class="vulnEmpty">✅ Nenhuma versao desatualizada/EOL detectada.</div>';
+    return;
+  }
+  for (const e of vuln.eol) {
+    const row = document.createElement("div");
+    row.className = "vulnRow";
+    row.dataset.severity = e.severity;
+    row.innerHTML = `<div class="vulnRowHead"><strong>${escapeHtml(e.technology)} v${escapeHtml(e.currentVersion)}</strong><span class="vulnRowBadge" data-severity="${e.severity}">${e.severity}</span></div><p class="vulnRowDesc">${escapeHtml(e.message)}<br><small style="color:#b1a2d9">Recomendado: v${escapeHtml(e.recommendedVersion || "?")}</small></p>`;
+    el.append(row);
+  }
+}
+function renderVulnHeaders(vuln, el) {
+  const real = vuln.headerIssues.filter((h) => !h.present || (h.problems && h.problems.length));
+  if (!real.length) {
+    el.innerHTML = '<div class="vulnEmpty">✅ Headers de seguranca verificados estao OK.</div>';
+    return;
+  }
+  for (const h of real) {
+    const row = document.createElement("div");
+    row.className = "vulnRow";
+    row.dataset.severity = h.severity;
+    const desc = h.present ? (h.problems || []).join("; ") : h.note;
+    row.innerHTML = `<div class="vulnRowHead"><strong>${escapeHtml(h.header)}</strong><span class="vulnRowBadge" data-severity="${h.severity}">${h.severity}</span></div><p class="vulnRowDesc">${escapeHtml(desc || "")}</p>`;
+    el.append(row);
+  }
+}
+function renderVulnExposed(vuln, el) {
+  if (!vuln.exposed.length) {
+    el.innerHTML = '<div class="vulnEmpty">Nenhum indicador de exposicao detectado.</div>';
+    return;
+  }
+  for (const ex of vuln.exposed) {
+    const row = document.createElement("div");
+    row.className = "vulnRow";
+    row.dataset.severity = ex.severity;
+    const samples = (ex.samples || []).map((sa) => escapeHtml((sa.sample || "").slice(0, 120))).join(" | ");
+    row.innerHTML = `<div class="vulnRowHead"><strong>${escapeHtml(ex.pattern)}</strong><span class="vulnRowBadge" data-severity="${ex.severity}">${ex.severity}</span><span style="color:#636e72;font-size:11px;margin-left:auto">${ex.count}x</span></div><p class="vulnRowDesc">${samples || "Indicador detectado"}</p>`;
+    el.append(row);
+  }
+}
+function renderVulnQuery(vuln, el) {
+  if (!vuln.query.length) {
+    el.innerHTML = '<div class="vulnEmpty">✅ URL sem parametros de query usados como vetor.</div>';
+    return;
+  }
+  const group = document.createElement("div");
+  group.style.cssText = "background:#211c32;padding:10px 12px;border-radius:10px;margin-bottom:8px;font-size:12px";
+  const lastUrl = (window.__lastState && window.__lastState.url) || "";
+  group.innerHTML = `<strong style="color:#ffebc5">URL:</strong> <code style="background:#1c1530;padding:2px 6px;border-radius:4px;color:#74b9ff;word-break:break-all">${escapeHtml(lastUrl)}</code>`;
+  el.append(group);
+  for (const q of vuln.query) {
+    const row = document.createElement("div");
+    row.className = "vulnRow";
+    row.dataset.severity = q.severity;
+    row.innerHTML = `<div class="vulnRowHead"><strong>${escapeHtml(q.param)}</strong><span class="vulnRowBadge" data-severity="${q.severity}">${q.category}</span></div><p class="vulnRowDesc">Parametro historicamente usado como vetor de ${escapeHtml(q.category.toUpperCase())}.</p>`;
+    el.append(row);
+  }
+}
 let cveToastTimer = null;
 function showCveToast(payload) {
   const toast = $("#cveToast");
@@ -583,9 +731,53 @@ function showCveToast(payload) {
   if (cveToastTimer) clearTimeout(cveToastTimer);
   cveToastTimer = setTimeout(() => (toast.hidden = true), 12000);
 }
+function showVulnToast(payload) {
+  const toast = $("#cveToast");
+  if (!toast) return;
+  toast.dataset.level = "red";
+  const parts = [];
+  if (payload.secrets?.length) parts.push(`${payload.secrets.length} secret(s)`);
+  if (payload.eol?.length) parts.push(`${payload.eol.length} EOL`);
+  if (payload.cves?.length) parts.push(`${payload.cves.length} CVE`);
+  $("#cveToastTitle").textContent = `🔬 Alerta de segurança em ${payload.host}`;
+  const body = $("#cveToastBody");
+  body.replaceChildren();
+  for (const s of payload.secrets || []) {
+    const row = document.createElement("div");
+    row.className = "cveToastItem";
+    row.dataset.severity = s.severity;
+    row.innerHTML = `<span><strong class="cveToastId">${escapeHtml(s.pattern)}</strong></span><span style="font-size:10px;color:#ff7675">${escapeHtml(s.severity)}</span>`;
+    body.append(row);
+  }
+  for (const e of payload.eol || []) {
+    const row = document.createElement("div");
+    row.className = "cveToastItem";
+    row.dataset.severity = e.severity;
+    row.innerHTML = `<span><strong class="cveToastId">${escapeHtml(e.technology)} v${escapeHtml(e.currentVersion)}</strong></span><span style="font-size:10px;color:#fab1a0">EOL</span>`;
+    body.append(row);
+  }
+  for (const c of payload.cves || []) {
+    const row = document.createElement("div");
+    row.className = "cveToastItem";
+    row.dataset.severity = c.severity;
+    row.innerHTML = `<span><strong class="cveToastId">${escapeHtml(c.id)}</strong></span><span style="font-size:10px;color:#ff7675">${escapeHtml(c.severity)}</span>`;
+    body.append(row);
+  }
+  $("#cveToastMeta").textContent = parts.join(" · ") || "Problemas detectados";
+  toast.hidden = false;
+  $("#cveToastOpen").onclick = () => {
+    document.querySelector("#vulnBtn")?.click();
+    toast.hidden = true;
+  };
+  if (cveToastTimer) clearTimeout(cveToastTimer);
+  cveToastTimer = setTimeout(() => (toast.hidden = true), 15000);
+}
 function initCveToast() {
   const close = $("#cveToastClose");
   if (close) close.onclick = () => ($("#cveToast").hidden = true);
-  if (typeof ave !== "undefined" && ave.onCveAlert) ave.onCveAlert(showCveToast);
+  if (typeof ave !== "undefined") {
+    if (ave.onCveAlert) ave.onCveAlert(showCveToast);
+    if (ave.onVulnAlert) ave.onVulnAlert(showVulnToast);
+  }
 }
 initCveToast();

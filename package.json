@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "electron .",
-    "test": "node --test test.js phishing.test.js workspace.test.cjs extensions.test.cjs linkgrabber.test.cjs",
+    "test": "node --test test.js phishing.test.js workspace.test.cjs extensions.test.cjs linkgrabber.test.cjs vulnscan.test.cjs",
     "build:win": "electron-builder --win nsis --x64 --publish never",
     "build:linux": "electron-builder --linux AppImage deb --x64 --publish never",
     "build:mac": "electron-builder --mac dmg --x64 --publish never",
@@ -30,6 +30,7 @@
       "safety.js",
       "secrets.js",
       "cves.js",
+      "vulnscan.js",
       "linkgrabber.js",
       "workspace.*.js",
       "workspace.js",

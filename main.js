@@ -2,6 +2,7 @@ const AveSafety = require("./safety.js");
 const AveSecrets = require("./secrets.js");
 const AveCves = require("./cves.js");
 const AveLinks = require("./linkgrabber.js");
+const AveVuln = require("./vulnscan.js");
 let workspace, extensions;
 let warningOpen = false;
 const {
@@ -37,7 +38,7 @@ if (tor) {
 const ask = new Set(),
   report = new Map();
 let rules = [];
-const settings = { profile: "standard", minutes: 0, history: true, clean: true, notifyCves: true };
+const settings = { profile: "standard", minutes: 0, history: true, clean: true, notifyCves: true, notifyVuln: true };
 let latched = false,
   warningSeconds = 0,
   idleError = false;
@@ -73,6 +74,7 @@ let recentCvesCache = { items: [], fetchedAt: 0 };
 let phpCvesCache = { items: [], fetchedAt: 0 };
 const linkFindings = new Map();
 let blockedDomains = new Set();
+const vulnFindings = new Map();
 function site(wc) {
   return wc && !wc.isDestroyed() ? origin(wc.getURL()) : "";
 }
@@ -306,6 +308,7 @@ async function renew(automatic = false, nextProfile = settings.profile) {
     secretFindings.clear();
     cveFindings.clear();
     linkFindings.clear();
+    vulnFindings.clear();
     count = 0;
     denied = 0;
     panel = false;
@@ -528,6 +531,137 @@ async function loadPhpCves() {
     return phpCvesCache.items;
   }
 }
+async function scanVulnTab(t) {
+  if (!t || !t.view || t.view.webContents.isDestroyed()) return;
+  const wc = t.view.webContents;
+  const url = wc.getURL();
+  if (!url || !url.startsWith("http")) {
+    vulnFindings.set(t.documentId, { url, scanInfo: { skipped: true }, scannedAt: Date.now() });
+    return;
+  }
+  const id = t.documentId;
+  if (!id) return;
+  try {
+    const [{ text, scripts, generator, metaTags }] = await wc.executeJavaScriptInIsolatedWorld(1005, [
+      {
+        code: `(function() {
+          const html = document.documentElement.outerHTML || '';
+          const scripts = [];
+          try {
+            document.querySelectorAll('script:not([src])').forEach((s) => {
+              if (s.textContent) scripts.push(s.textContent);
+            });
+          } catch {}
+          const meta = {};
+          try {
+            document.querySelectorAll('meta').forEach((m) => {
+              const n = m.getAttribute('name'); const c = m.getAttribute('content');
+              if (n && c) meta[n] = c;
+            });
+          } catch {}
+          return {
+            text: html.slice(0, 800000),
+            scripts: scripts.join('\\n').slice(0, 200000),
+            generator: (document.querySelector('meta[name="generator"]') || {}).content || '',
+            metaTags: JSON.stringify(meta),
+          };
+        })()`,
+      },
+    ]);
+    const httpHeaders = t.responseHeaders || {};
+    const combinedText = [
+      text || "",
+      scripts || "",
+      generator ? '<meta name="generator" content="' + generator + '">' : "",
+      metaTags || "",
+      Object.entries(httpHeaders).map(([k, v]) => k + ": " + v).join("\n"),
+    ].join("\n");
+    // 1. Detectar CVEs
+    const cveResult = settings.profile === "standard"
+      ? await AveCves.scanPage(combinedText, httpHeaders)
+      : { technologies: [], cves: [], grouped: [], scanInfo: { skipped: "profile" } };
+    // 2. Verificar EOL
+    const eolFindings = [];
+    for (const tech of cveResult.technologies || []) {
+      const eol = AveVuln.isEOL(tech.vendor, tech.version);
+      if (eol) {
+        eolFindings.push({ technology: tech.name, ...eol });
+      }
+    }
+    // 3. Detectar secrets no HTML + scripts
+    const secretsFound = AveVuln.scanSecretsInText(combinedText);
+    // 4. Analisar headers de segurança HTTP
+    const headerIssues = AveVuln.analyzeSecurityHeaders(httpHeaders);
+    // 5. Detectar indicadores expostos no HTML
+    const exposedIndicators = AveVuln.detectExposedIndicators(combinedText);
+    // 6. Analisar query string da URL atual
+    const queryFindings = AveVuln.analyzeQueryString(url);
+    // 7. Score consolidado
+    const riskScore = AveVuln.calcRiskScore([
+      ...secretsFound,
+      ...eolFindings.map((e) => ({ severity: e.severity, count: 1 })),
+      ...headerIssues,
+      ...exposedIndicators,
+      ...queryFindings,
+    ]);
+    const result = {
+      url,
+      technologies: cveResult.technologies || [],
+      cves: cveResult.cves || [],
+      grouped: cveResult.grouped || [],
+      eolFindings,
+      secrets: secretsFound,
+      headerIssues,
+      exposedIndicators,
+      queryFindings,
+      riskScore,
+      scannedAt: Date.now(),
+    };
+    vulnFindings.set(id, result);
+    // Notifica se tem qualquer problema crítico/alto
+    const hasCritical = secretsFound.some((s) => s.severity === "critical") ||
+      eolFindings.some((e) => e.severity === "critical") ||
+      cveResult.cves?.some((c) => c.severity === "critical");
+    if (hasCritical && settings.notifyCves) {
+      vulnNotify(url, result);
+    }
+    if (current === t) render();
+  } catch {
+    vulnFindings.set(id, { url, technologies: [], cves: [], grouped: [], eolFindings: [], secrets: [], headerIssues: [], exposedIndicators: [], queryFindings: [], riskScore: 0, scannedAt: Date.now() });
+  }
+}
+function vulnNotify(url, result) {
+  if (!settings.notifyVuln) return;
+  let host = url;
+  try { host = new URL(url).host; } catch {}
+  const summary = {
+    secrets: result.secrets?.filter((s) => s.severity === "critical" || s.severity === "high") || [],
+    eol: result.eolFindings?.filter((e) => e.severity === "critical" || e.severity === "high") || [],
+    cves: result.cves?.filter((c) => c.severity === "critical") || [],
+  };
+  const total = summary.secrets.length + summary.eol.length + summary.cves.length;
+  if (!total) return;
+  win.webContents.send("vuln-alert", {
+    url, host, total,
+    secrets: summary.secrets.slice(0, 3),
+    eol: summary.eol.slice(0, 3),
+    cves: summary.cves.slice(0, 3),
+  });
+}
+function getVuln(t) {
+  if (!t) return { score: 0, secrets: [], eol: [], headerIssues: [], exposed: [], query: [], cves: [], technologies: [] };
+  const e = vulnFindings.get(t.documentId) || {};
+  return {
+    score: e.riskScore || 0,
+    secrets: e.secrets || [],
+    eol: e.eolFindings || [],
+    headerIssues: e.headerIssues || [],
+    exposed: e.exposedIndicators || [],
+    query: e.queryFindings || [],
+    cves: e.cves || [],
+    technologies: e.technologies || [],
+  };
+}
 async function scanLinksTab(t) {
   if (!t || !t.view || t.view.webContents.isDestroyed()) return;
   const wc = t.view.webContents;
@@ -634,6 +768,7 @@ function render(focus = false) {
     recentCves: recentCvesCache.items,
     phpCves: phpCvesCache.items,
     links: getLinks(current),
+    vuln: getVuln(current),
     settings,
     profile: profileFor(settings.profile),
     builtInCount,
@@ -895,6 +1030,7 @@ function add() {
       scanTab(t),
     ]);
     void scanCveTab(t);
+    void scanVulnTab(t);
     void scanLinksTab(t);
     if (t.documentId === id && tabs.includes(t)) {
       t.formRisk = risk;
@@ -1094,6 +1230,7 @@ function run(action, value) {
     case "secrets":
     case "links":
     case "cves":
+    case "vuln":
       panel = action;
       layout();
       win.webContents.focus();

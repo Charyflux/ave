@@ -52,6 +52,10 @@
         🔗 <span id="linkCount"></span>
         <span id="linkDot" class="extDot" hidden></span>
       </button>
+      <button type="button" id="vulnBtn" data-a="vuln" aria-haspopup="dialog" title="Vuln Scanner — análise defensiva profunda (CVEs, secrets, EOL, headers)">
+        🔬 <span id="vulnCount"></span>
+        <span id="vulnDot" class="extDot" hidden></span>
+      </button>
       <input
         aria-label="Endereço"
         autocomplete="off"
@@ -347,6 +351,35 @@
     <div id="cveFeed" hidden></div>
     <p class="notice" style="margin-top:12px">
       Dados fornecidos pelo NIST NVD. Sempre confirme na fonte oficial antes de reportar.
+    </p>
+  </dialog>
+  <dialog id="vuln" aria-labelledby="vulnTitle">
+    <button class="done" data-a="dismiss">Fechar</button>
+    <h2 id="vulnTitle">🔬 Vuln Scanner</h2>
+    <p class="notice">
+      <strong>Análise defensiva em profundidade.</strong>
+      Cada página é analisada por: <em>CVEs conhecidos</em>, <em>versões desatualizadas/EOL</em>,
+      <em>credenciais expostas</em>, <em>headers de segurança HTTP</em>,
+      <em>indicadores de exposição</em> e <em>parâmetros de query suspeitos</em>.
+    </p>
+    <div id="vulnScore"></div>
+    <div class="cveTabs">
+      <button class="cveTab active" data-vtab="summary">Resumo</button>
+      <button class="cveTab" data-vtab="secrets">Secrets</button>
+      <button class="cveTab" data-vtab="eol">EOL</button>
+      <button class="cveTab" data-vtab="headers">Headers HTTP</button>
+      <button class="cveTab" data-vtab="exposed">Exposição</button>
+      <button class="cveTab" data-vtab="query">Query</button>
+    </div>
+    <div id="vulnSummary"></div>
+    <div id="vulnSecrets" hidden></div>
+    <div id="vulnEol" hidden></div>
+    <div id="vulnHeaders" hidden></div>
+    <div id="vulnExposed" hidden></div>
+    <div id="vulnQuery" hidden></div>
+    <p class="notice" style="margin-top:12px">
+      Análise 100% local. CVEs são consultados no NVD apenas para validação
+      de versões (no perfil Padrão). Demais verificações rodam no navegador.
     </p>
   </dialog>
   <dialog id="extensions" aria-labelledby="extTitle">

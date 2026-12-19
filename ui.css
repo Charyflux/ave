@@ -558,6 +558,22 @@ dialog .controls {
 #linkBtn[hidden] {
   display: none;
 }
+#vulnBtn {
+  color: #aaa5c0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+#vulnBtn[data-level="red"] {
+  color: #ff4757;
+}
+#vulnBtn[data-level="yellow"] {
+  color: #ffd27c;
+}
+#vulnBtn[hidden] {
+  display: none;
+}
 .extDot {
   display: inline-block;
   width: 8px;
@@ -900,6 +916,99 @@ dialog .controls {
   flex-shrink: 0;
 }
 .linkEmpty {
+  color: #b1a2d9;
+  font-size: 13px;
+  padding: 20px 0;
+  text-align: center;
+}
+#vulnScore {
+  background: linear-gradient(135deg, #1c1530, #2c2440);
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin: 14px 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border: 1px solid #2a2240;
+}
+#vulnScore .vulnScoreNumber {
+  font-size: 36px;
+  font-weight: 800;
+  font-family: "Menlo", "Consolas", monospace;
+  line-height: 1;
+}
+#vulnScore[data-level="red"] {
+  border-color: #ff4757;
+  box-shadow: 0 0 0 1px #ff4757;
+}
+#vulnScore[data-level="yellow"] {
+  border-color: #ffd27c;
+}
+#vulnScore[data-level="green"] {
+  border-color: #2ecc71;
+}
+#vulnScoreLabel {
+  font-size: 11px;
+  color: #aaa5c0;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+#vulnScoreVerdict {
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffebc5;
+}
+.vulnRow {
+  background: #211c32;
+  padding: 10px 12px;
+  border-radius: 10px;
+  margin: 6px 0;
+  border-left: 3px solid #5b3aa0;
+  font-size: 12px;
+}
+.vulnRow[data-severity="critical"] { border-left-color: #ff4757; }
+.vulnRow[data-severity="high"] { border-left-color: #fab1a0; }
+.vulnRow[data-severity="medium"] { border-left-color: #fdcb6e; }
+.vulnRow[data-severity="low"] { border-left-color: #74b9ff; }
+.vulnRowHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.vulnRowHead strong {
+  color: #ffebc5;
+  font-size: 13px;
+}
+.vulnRowBadge {
+  font-size: 9px;
+  text-transform: uppercase;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 5px;
+  color: #ff4757;
+  border: 1px solid #ff4757;
+}
+.vulnRowBadge[data-severity="high"] { color: #fab1a0; border-color: #fab1a0; }
+.vulnRowBadge[data-severity="medium"] { color: #fdcb6e; border-color: #fdcb6e; }
+.vulnRowBadge[data-severity="low"] { color: #74b9ff; border-color: #74b9ff; }
+.vulnRowDesc {
+  color: #b1a2d9;
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 0;
+}
+.vulnRowCode {
+  font-family: "Menlo", "Consolas", monospace;
+  font-size: 11px;
+  color: #ff829d;
+  background: #1c1530;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+.vulnEmpty {
   color: #b1a2d9;
   font-size: 13px;
   padding: 20px 0;
