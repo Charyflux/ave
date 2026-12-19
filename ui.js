@@ -73,6 +73,7 @@ panel.addEventListener("close", () => {
   delete permission.dataset.origin;
 });
 ave.listen((s) => {
+  window.__lastState = s;
   const badge = $("#desk");
   badge.dataset.level = s.scope.level;
   badge.textContent = "◈ " + s.scope.label;
@@ -119,7 +120,7 @@ ave.listen((s) => {
       d.showModal();
       if (id === "extensions") manageExt("list");
       if (id === "secrets") renderSecrets(s.secrets);
-      if (id === "cves") renderCves(s.cves);
+      if (id === "cves") renderCves({ ...s.cves, recentCves: s.recentCves || [], phpCves: s.phpCves || [] });
       d.scrollTop = 0;
     }
     if (s.panel !== id && d.open) {
@@ -316,13 +317,49 @@ function renderSecrets(secrets) {
     rows.append(row);
   }
 }
+let cveActiveTab = "page";
 function renderCves(cves) {
   const stats = $("#cveStats");
   const techs = $("#cveTechs");
   const rows = $("#cveRows");
+  const feed = $("#cveFeed");
   stats.replaceChildren();
   techs.replaceChildren();
   rows.replaceChildren();
+  feed.replaceChildren();
+  for (const tab of document.querySelectorAll(".cveTab")) {
+    tab.classList.toggle("active", tab.dataset.tab === cveActiveTab);
+    tab.onclick = () => {
+      cveActiveTab = tab.dataset.tab;
+      const s = JSON.parse(JSON.stringify(window.__lastState || {}));
+      renderCves({
+        ...s.cves,
+        recentCves: s.recentCves || [],
+        phpCves: s.phpCves || [],
+      });
+    };
+  }
+  if (cveActiveTab === "page") {
+    feed.hidden = true;
+    stats.hidden = false;
+    techs.hidden = false;
+    rows.hidden = false;
+    renderPageCves(cves, stats, techs, rows);
+  } else if (cveActiveTab === "php") {
+    stats.hidden = true;
+    techs.hidden = true;
+    rows.hidden = true;
+    feed.hidden = false;
+    renderCveFeed(feed, cves.phpCves || [], "CVEs críticas recentes relacionadas ao PHP");
+  } else if (cveActiveTab === "recent") {
+    stats.hidden = true;
+    techs.hidden = true;
+    rows.hidden = true;
+    feed.hidden = false;
+    renderCveFeed(feed, cves.recentCves || [], "Últimas CVEs críticas publicadas no NVD (30 dias)");
+  }
+}
+function renderPageCves(cves, stats, techs, rows) {
   if (!cves.count) {
     rows.textContent = "Nenhuma CVE conhecida detectada para as tecnologias desta página.";
     return;
@@ -349,6 +386,27 @@ function renderCves(cves) {
       group.append(row);
     }
     rows.append(group);
+  }
+}
+function renderCveFeed(feed, items, title) {
+  const h = document.createElement("div");
+  h.style.cssText = "font-size:12px;color:#b1a2d9;margin:8px 0";
+  h.textContent = title;
+  feed.append(h);
+  if (!items || !items.length) {
+    const empty = document.createElement("div");
+    empty.className = "cveFeedEmpty";
+    empty.textContent = "Carregando feed do NVD ou nenhuma CVE crítica recente encontrada.";
+    feed.append(empty);
+    return;
+  }
+  for (const c of items) {
+    const row = document.createElement("div");
+    row.className = "cveFeedItem";
+    row.dataset.severity = c.severity;
+    const date = c.published ? new Date(c.published).toLocaleDateString("pt-BR") : "";
+    row.innerHTML = `<div class="cveFeedHead"><span class="cveFeedId">${escapeHtml(c.id)}</span><span class="cveFeedBadge" data-severity="${escapeHtml(c.severity)}">${escapeHtml(c.severity)}</span><span class="cveFeedScore">CVSS ${c.score ? c.score.toFixed(1) : "?"}</span><span class="cveFeedDate">${escapeHtml(date)}</span></div><p class="cveFeedDesc">${escapeHtml((c.description || "").slice(0, 240))}</p><a class="cveFeedLink" href="${escapeHtml(c.url)}" target="_blank">Ver detalhes no NVD →</a>`;
+    feed.append(row);
   }
 }
 function escapeHtml(str) {

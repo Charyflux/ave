@@ -311,9 +311,15 @@
       A verificação consulta a API pública do NVD com base nas tecnologias/versões identificadas na página.
       Só funciona no perfil Padrão e pode gerar falsos positivos.
     </p>
+    <div class="cveTabs">
+      <button class="cveTab active" data-tab="page">Nesta página</button>
+      <button class="cveTab" data-tab="php">PHP</button>
+      <button class="cveTab" data-tab="recent">Últimas CVEs</button>
+    </div>
     <div id="cveStats"></div>
     <div id="cveTechs"></div>
     <div id="cveRows"></div>
+    <div id="cveFeed" hidden></div>
     <p class="notice" style="margin-top:12px">
       Dados fornecidos pelo NIST NVD. Sempre confirme na fonte oficial antes de reportar.
     </p>

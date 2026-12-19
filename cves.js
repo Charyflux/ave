@@ -15,6 +15,7 @@ const TECH_PATTERNS = [
   { name: "WordPress", match: /wp-content\/[^"]*ver=([\d.]+)|"generator"[^>]*WordPress\s*([\d.]+)/i, vendor: "wordpress" },
   { name: "Drupal", match: /Drupal\s*([\d.]+)|drupal[/-]([\d.]+)/i, vendor: "drupal" },
   { name: "PHP", match: /X-Powered-By[^>]*PHP\/([\d.]+)|php\/([\d.]+)/i, vendor: "php" },
+  { name: "PHP (versão no cookie PHPSESSID)", match: /Set-Cookie[^;]*PHPSESSID[^;]*;\s*Path=/i, vendor: "php" },
   { name: "Apache", match: /Server[^>]*Apache\/([\d.]+)|apache\/([\d.]+)/i, vendor: "apache" },
   { name: "nginx", match: /Server[^>]*nginx\/([\d.]+)|nginx\/([\d.]+)/i, vendor: "nginx" },
   { name: "IIS", match: /Server[^>]*IIS\/([\d.]+)|IIS\/([\d.]+)/i, vendor: "iis" },
@@ -137,4 +138,50 @@ function severityLevel(cves) {
   return "green";
 }
 
-module.exports = { scanPage, summarize, severityLevel, detectTechnologies, _clearCache: () => cache.clear() };
+// Ultimas CVEs publicadas no NVD (independente do site atual).
+// Util para manter o usuario informado sobre ameacas recentes.
+async function getRecentCves({ days = 30, limit = 20 } = {}) {
+  const cacheKey = "recent@" + days + "d@" + limit;
+  const hit = cache.get(cacheKey);
+  if (hit && Date.now() - hit.t < CACHE_TTL) return hit.cves;
+  try {
+    const now = new Date();
+    const pubStart = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+    const fmt = (d) => d.toISOString().replace(/\.\d+Z$/, ".000Z");
+    const path =
+      `/rest/json/cves/2.0?lastModStartDate=${encodeURIComponent(fmt(pubStart))}` +
+      `&lastModEndDate=${encodeURIComponent(fmt(now))}` +
+      `&resultsPerPage=${limit}&cvssV3Severity=CRITICAL`;
+    const data = await nvdFetch(path);
+    const items = (data.vulnerabilities || []).map((v) => normalizeCve(v.cve)).filter(Boolean);
+    cache.set(cacheKey, { t: Date.now(), cves: items });
+    return items;
+  } catch {
+    return [];
+  }
+}
+
+// CVEs especificas de PHP. Retorna as CVEs mais recentes conhecidas para PHP.
+async function getPhpCves({ limit = 20 } = {}) {
+  return getLatestByVendor("php", limit);
+}
+
+// CVEs mais recentes para um vendor qualquer.
+async function getLatestByVendor(vendor, limit = 20) {
+  const cacheKey = "latest@" + vendor + "@" + limit;
+  const hit = cache.get(cacheKey);
+  if (hit && Date.now() - hit.t < CACHE_TTL) return hit.cves;
+  try {
+    const path =
+      `/rest/json/cves/2.0?keywordSearch=${encodeURIComponent(vendor)}` +
+      `&resultsPerPage=${limit}&cvssV3Severity=CRITICAL`;
+    const data = await nvdFetch(path);
+    const items = (data.vulnerabilities || []).map((v) => normalizeCve(v.cve)).filter(Boolean);
+    cache.set(cacheKey, { t: Date.now(), cves: items });
+    return items;
+  } catch {
+    return [];
+  }
+}
+
+module.exports = { scanPage, summarize, severityLevel, detectTechnologies, getRecentCves, getPhpCves, getLatestByVendor, _clearCache: () => cache.clear() };

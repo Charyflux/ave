@@ -68,6 +68,8 @@ let filtered = 0,
   cleaned = 0;
 const secretFindings = new Map();
 const cveFindings = new Map();
+let recentCvesCache = { items: [], fetchedAt: 0 };
+let phpCvesCache = { items: [], fetchedAt: 0 };
 function site(wc) {
   return wc && !wc.isDestroyed() ? origin(wc.getURL()) : "";
 }
@@ -445,6 +447,30 @@ function getCves(t) {
     grouped: grouped.slice(0, 50),
   };
 }
+async function loadRecentCves() {
+  const now = Date.now();
+  if (now - recentCvesCache.fetchedAt < 1000 * 60 * 60) return recentCvesCache.items;
+  try {
+    const items = await AveCves.getRecentCves({ days: 30, limit: 20 });
+    recentCvesCache = { items, fetchedAt: now };
+    if (panel === "cves" && current) render();
+    return items;
+  } catch {
+    return recentCvesCache.items;
+  }
+}
+async function loadPhpCves() {
+  const now = Date.now();
+  if (now - phpCvesCache.fetchedAt < 1000 * 60 * 60) return phpCvesCache.items;
+  try {
+    const items = await AveCves.getPhpCves({ limit: 20 });
+    phpCvesCache = { items, fetchedAt: now };
+    if (panel === "cves" && current) render();
+    return items;
+  } catch {
+    return phpCvesCache.items;
+  }
+}
 function protection(t) {
   const wc = t.view.webContents;
   const check =
@@ -490,6 +516,8 @@ function render(focus = false) {
     risk: protection(current),
     secrets: getSecrets(current),
     cves: getCves(current),
+    recentCves: recentCvesCache.items,
+    phpCves: phpCvesCache.items,
     settings,
     profile: profileFor(settings.profile),
     builtInCount,
@@ -934,6 +962,13 @@ function run(action, value) {
     case "risk":
     case "secrets":
     case "cves":
+      panel = action;
+      layout();
+      win.webContents.focus();
+      render();
+      void loadRecentCves();
+      void loadPhpCves();
+      break;
     case "privacy":
       panel = action;
       layout();

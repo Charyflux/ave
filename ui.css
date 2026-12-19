@@ -640,6 +640,108 @@ dialog .controls {
 #cveToastOpen:hover {
   background: #3a3156;
 }
+.cveTabs {
+  display: flex;
+  gap: 6px;
+  margin: 14px 0 8px;
+  border-bottom: 1px solid #2a2240;
+  padding-bottom: 8px;
+}
+.cveTab {
+  background: transparent;
+  border: 0;
+  color: #aaa5c0;
+  padding: 6px 12px;
+  font-size: 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.cveTab:hover {
+  background: #2a2240;
+}
+.cveTab.active {
+  background: #2c2440;
+  color: #ffebc5;
+  font-weight: 600;
+}
+.cveFeedItem {
+  background: #211c32;
+  padding: 12px;
+  border-radius: 10px;
+  margin: 8px 0;
+  border-left: 3px solid #ff7675;
+}
+.cveFeedItem[data-severity="high"] {
+  border-left-color: #fab1a0;
+}
+.cveFeedItem[data-severity="medium"] {
+  border-left-color: #fdcb6e;
+}
+.cveFeedItem[data-severity="low"] {
+  border-left-color: #74b9ff;
+}
+.cveFeedHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.cveFeedId {
+  font-weight: 700;
+  font-size: 13px;
+  color: #ffebc5;
+}
+.cveFeedBadge {
+  font-size: 10px;
+  text-transform: uppercase;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 6px;
+  color: #ff7675;
+  border: 1px solid #ff7675;
+}
+.cveFeedBadge[data-severity="high"] {
+  color: #fab1a0;
+  border-color: #fab1a0;
+}
+.cveFeedBadge[data-severity="medium"] {
+  color: #fdcb6e;
+  border-color: #fdcb6e;
+}
+.cveFeedBadge[data-severity="low"] {
+  color: #74b9ff;
+  border-color: #74b9ff;
+}
+.cveFeedScore {
+  font-size: 11px;
+  color: #b1a2d9;
+}
+.cveFeedDate {
+  font-size: 11px;
+  color: #636e72;
+  margin-left: auto;
+}
+.cveFeedDesc {
+  font-size: 12px;
+  color: #b1a2d9;
+  margin: 6px 0 4px;
+  line-height: 1.4;
+}
+.cveFeedLink {
+  font-size: 11px;
+  color: #74b9ff;
+  text-decoration: none;
+}
+.cveFeedLink:hover {
+  text-decoration: underline;
+}
+.cveFeedEmpty {
+  color: #b1a2d9;
+  font-size: 13px;
+  padding: 20px 0;
+  text-align: center;
+}
 .done {
   float: right;
 }
