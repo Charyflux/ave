@@ -461,7 +461,7 @@ async function scanCveTab(t) {
       // Serializa headers em formato similar ao HTTP para deteccao
       Object.entries(httpHeaders).map(([k, v]) => k + ": " + v).join("\n"),
     ].join("\n");
-    const result = await AveCves.scanPage(combinedText, httpHeaders);
+    const result = await AveCves.scanPage(combinedText, httpHeaders, url);
     cveFindings.set(id, { url, ...result, scannedAt: Date.now() });
     if (result.cves && result.cves.length) cveNotify(url, result);
     if (current === t) render();
@@ -568,7 +568,20 @@ async function scanVulnTab(t) {
         })()`,
       },
     ]);
-    const httpHeaders = t.responseHeaders || {};
+    // Combina headers do webRequest com os da session atual (caso webRequest nao tenha disparado).
+    let httpHeaders = { ...(t.responseHeaders || {}) };
+    // Fallback: tenta via session se webRequest nao capturou.
+    if (Object.keys(httpHeaders).length < 3) {
+      try {
+        const ses = wc.session;
+        if (ses) {
+          // Usa o cookies API da session para inferir headers basicos.
+          const cookies = await ses.cookies.get({ url });
+          const cookieHeader = cookies.map((c) => c.name + "=" + c.value).join("; ");
+          if (cookieHeader) httpHeaders["Cookie"] = cookieHeader;
+        }
+      } catch {}
+    }
     const combinedText = [
       text || "",
       scripts || "",
@@ -578,7 +591,7 @@ async function scanVulnTab(t) {
     ].join("\n");
     // 1. Detectar CVEs
     const cveResult = settings.profile === "standard"
-      ? await AveCves.scanPage(combinedText, httpHeaders)
+      ? await AveCves.scanPage(combinedText, httpHeaders, url)
       : { technologies: [], cves: [], grouped: [], scanInfo: { skipped: "profile" } };
     // 2. Verificar EOL
     const eolFindings = [];
@@ -1036,6 +1049,48 @@ function add() {
       t.formRisk = risk;
       if (current === t) render();
     }
+  });
+  // Re-scan apos carregamento completo (pega conteudo lazy-loaded, SPAs).
+  wc.on("did-finish-load", () => {
+    setTimeout(() => {
+      void scanCveTab(t);
+      void scanVulnTab(t);
+      void scanLinksTab(t);
+    }, 1500);
+  });
+  // MutationObserver: detecta mudancas significativas no DOM (SPAs, infinite scroll).
+  wc.on("dom-ready", () => {
+    setTimeout(() => {
+      if (wc.isDestroyed()) return;
+      wc.executeJavaScriptInIsolatedWorld(1006, [
+        {
+          code: `(function() {
+            if (window.__aveObserver) return;
+            let scriptCount = 0;
+            let lastScan = 0;
+            const obs = new MutationObserver((muts) => {
+              const now = Date.now();
+              if (now - lastScan < 5000) return; // throttle 5s
+              let added = 0;
+              for (const m of muts) {
+                if (m.type === 'childList') {
+                  added += m.addedNodes.length;
+                  for (const n of m.addedNodes) {
+                    if (n.nodeName === 'SCRIPT') scriptCount++;
+                  }
+                }
+              }
+              if (added > 5 || scriptCount > 0) {
+                lastScan = now;
+                console.log('[AveBrowser] DOM mutated:', added, 'nodes,', scriptCount, 'scripts since load');
+              }
+            });
+            obs.observe(document.documentElement, { childList: true, subtree: true });
+            window.__aveObserver = obs;
+          })()`,
+        },
+      ]).catch(() => {});
+    }, 3000);
   });
   wc.on("did-navigate-in-page", (_, url, main) => {
     if (main) update(url);

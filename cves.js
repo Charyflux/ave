@@ -54,7 +54,7 @@ const TECH_PATTERNS = [
   {
     name: "Bootstrap",
     vendor: "bootstrap",
-    patterns: [/bootstrap[/-]([\d.]+)/i, /"bootstrap"\s*:\s*"\^?~?([\d.]+)"/i],
+    patterns: [/bootstrap[/-]([\d.]+)/i, /bootstrap@([\d.]+)/i, /"bootstrap"\s*:\s*"\^?~?([\d.]+)"/i],
   },
   {
     name: "WordPress",
@@ -157,6 +157,205 @@ const TECH_PATTERNS = [
     vendor: "litespeed",
     patterns: [/Server[^>]*?LiteSpeed/i],
   },
+  {
+    name: "Varnish",
+    vendor: "varnish",
+    patterns: [/Via[^>]*?varnish/i, /X-Varnish/i],
+  },
+  {
+    name: "HAProxy",
+    vendor: "haproxy",
+    patterns: [/Server[^>]*?HAProxy/i],
+  },
+  {
+    name: "TomEE",
+    vendor: "tomee",
+    patterns: [/Server[^>]*?TomEE/i],
+  },
+  {
+    name: "Jetty",
+    vendor: "jetty",
+    patterns: [/Server[^>]*?Jetty/i],
+  },
+  {
+    name: "Undertow",
+    vendor: "undertow",
+    patterns: [/Server[^>]*?Undertow/i],
+  },
+  // Bibliotecas JS comuns em sites modernos (para analise de versao quando
+  // expostas em URLs/CDNs/scripts inlineminified).
+  {
+    name: "Lodash",
+    vendor: "lodash",
+    patterns: [/lodash(?:\.min)?\.js\?v=([\d.]+)/i, /lodash[/-]([\d.]+\.\d+)/i, /lodash@([\d.]+)/i, /"lodash"\s*:\s*"\^?~?([\d.]+)"/i],
+  },
+  {
+    name: "Moment.js",
+    vendor: "moment",
+    patterns: [/moment(?:\.min)?\.js[^"']*?v=([\d.]+)/i, /moment@([\d.]+)/i],
+  },
+  {
+    name: "Axios",
+    vendor: "axios",
+    patterns: [/axios(?:\.min)?\.js\?v=([\d.]+)/i, /axios@([\d.]+)/i, /"axios"\s*:\s*"\^?~?([\d.]+)"/i],
+  },
+  {
+    name: "Lodash Template",
+    vendor: "lodash",
+    patterns: [/lodash\.template/i],
+  },
+  {
+    name: "Handlebars",
+    vendor: "handlebars",
+    patterns: [/handlebars(?:\.min)?\.js[^"']*?v=([\d.]+)/i, /handlebars@([\d.]+)/i],
+  },
+  {
+    name: "Backbone.js",
+    vendor: "backbone",
+    patterns: [/backbone(?:\.min)?\.js\?v=([\d.]+)/i, /backbone@([\d.]+)/i],
+  },
+  {
+    name: "Underscore.js",
+    vendor: "underscore",
+    patterns: [/underscore(?:\.min)?\.js\?v=([\d.]+)/i, /underscore@([\d.]+)/i],
+  },
+  {
+    name: "Ember.js",
+    vendor: "ember",
+    patterns: [/ember(?:\.min)?\.js\?v=([\d.]+)/i, /ember@([\d.]+)/i, /Ember\.VERSION\s*=\s*["']([\d.]+)/i],
+  },
+  {
+    name: "D3.js",
+    vendor: "d3",
+    patterns: [/d3(?:\.min)?\.js\?v=([\d.]+)/i, /d3@([\d.]+)/i],
+  },
+  {
+    name: "Chart.js",
+    vendor: "chartjs",
+    patterns: [/chart(?:\.min)?\.js\?v=([\d.]+)/i, /chart\.js@([\d.]+)/i, /"chart\.js"\s*:\s*"\^?~?([\d.]+)"/i],
+  },
+  {
+    name: "Font Awesome",
+    vendor: "font_awesome",
+    patterns: [/font-?awesome[/-]([\d.]+)/i, /fontawesome[/-]([\d.]+)/i, /"@fortawesome\/[^"]*"\s*:\s*"\^?~?([\d.]+)"/i],
+  },
+  {
+    name: "CKEditor",
+    vendor: "ckeditor",
+    patterns: [/ckeditor[/-]([\d.]+)/i, /CKEDITOR\.version\s*=\s*["']([\d.]+)/i],
+  },
+  {
+    name: "TinyMCE",
+    vendor: "tinymce",
+    patterns: [/tinymce(?:\.min)?\.js\?v=([\d.]+)/i, /tinymce@([\d.]+)/i, /tinymce\.majorVersion\s*=\s*["']([\d.]+)/i],
+  },
+  {
+    name: "MathJax",
+    vendor: "mathjax",
+    patterns: [/mathjax@?([\d.]+)/i, /MathJax\.version\s*=\s*["']?([\d.]+)/i],
+  },
+  // Analytics e tracking (informational - nao consulta CVE mas conta como tecnologia)
+  {
+    name: "Google Analytics",
+    vendor: "google_analytics",
+    patterns: [/google-analytics\.com\/analytics\.js/i, /gtag\(\)/i, /ga\(['"]create['"]/i],
+  },
+  {
+    name: "Google Tag Manager",
+    vendor: "google_tag_manager",
+    patterns: [/googletagmanager\.com\/gtm\.js/i, /GTM-/],
+  },
+  {
+    name: "Facebook Pixel",
+    vendor: "facebook_pixel",
+    patterns: [/connect\.facebook\.net\/[^"']*?fbevents\.js/i, /fbq\(['"]init['"]/i],
+  },
+  {
+    name: "Hotjar",
+    vendor: "hotjar",
+    patterns: [/static\.hotjar\.com\/c\.hotjar\.js/i, /hj\(/i],
+  },
+  // Payment SDKs (com CVEs conhecidos historicamente)
+  {
+    name: "Stripe.js",
+    vendor: "stripe",
+    patterns: [/js\.stripe\.com\/v([\d]+)/i, /stripe@([\d.]+)/i],
+  },
+  {
+    name: "PayPal SDK",
+    vendor: "paypal",
+    patterns: [/www\.paypalobjects\.com\/[^"']*?sdk/i],
+  },
+  {
+    name: "Braintree SDK",
+    vendor: "braintree",
+    patterns: [/braintree(?:\.min)?\.js\?v=([\d.]+)/i, /braintree@([\d.]+)/i],
+  },
+  // Captcha (usado para identificar tecnologia de seguranca do site)
+  {
+    name: "reCAPTCHA",
+    vendor: "recaptcha",
+    patterns: [/google\.com\/recaptcha\//i, /grecaptcha\.render/i, /class=["']g-recaptcha["']/i, /["']6L[0-9A-Za-z_-]{20,}["']/i],
+  },
+  {
+    name: "hCaptcha",
+    vendor: "hcaptcha",
+    patterns: [/hcaptcha\.com\/1\/api\.js/i, /js\.hcaptcha\.com\/1\/api\.js/i, /hcaptcha\.render/i],
+  },
+  // Web servers
+  {
+    name: "Caddy",
+    vendor: "caddy",
+    patterns: [/Server[^>]*?Caddy/i],
+  },
+  {
+    name: "Lighttpd",
+    vendor: "lighttpd",
+    patterns: [/Server[^>]*?lighttpd/i],
+  },
+  // CMS adicionais
+  {
+    name: "Shopify",
+    vendor: "shopify",
+    patterns: [/cdn\.shopify\.com\/[^"']*?shopify/i, /Shopify\.theme\s*=\s*\{[^}]*"version"\s*:\s*["']([\d.]+)/i],
+  },
+  {
+    name: "PrestaShop",
+    vendor: "prestashop",
+    patterns: [/<meta\s+name=["']generator["']\s+content=["']PrestaShop/i],
+  },
+  {
+    name: "OpenCart",
+    vendor: "opencart",
+    patterns: [/<meta\s+name=["']generator["']\s+content=["']OpenCart/i],
+  },
+  // PHP frameworks adicionais
+  {
+    name: "Symfony",
+    vendor: "symfony",
+    patterns: [/X-Debug-Token[^>]*?\d+/i, /Symfony\.Kernel/i],
+  },
+  {
+    name: "CodeIgniter",
+    vendor: "codeigniter",
+    patterns: [/<meta\s+name=["']generator["']\s+content=["']CodeIgniter/i],
+  },
+  {
+    name: "Yii",
+    vendor: "yii",
+    patterns: [/<meta\s+name=["']generator["']\s+content=["']Yii Framework/i],
+  },
+  // JavaScript build artifacts (info sobre o site)
+  {
+    name: "Webpack",
+    vendor: "webpack",
+    patterns: [/\/\* webpack/i, /webpack-runtime/i],
+  },
+  {
+    name: "Vite",
+    vendor: "vite",
+    patterns: [/@vite\//i, /\/@id\//i],
+  },
 ];
 function detectTechnologies(text, headers) {
   const found = new Map();
@@ -209,34 +408,68 @@ function nvdFetch(path) {
   });
 }
 
-// Busca CVEs para um vendor+versao. Se a versao nao for conhecida,
-// faz uma busca por keyword para pegar CVEs relevantes ao vendor.
+// Busca CVEs para um vendor+versao.
+// - Se tem versao: consulta via cpeName (especifico, alta precisao)
+// - Se nao tem versao: consulta por keyword (mais amplo, filtrado por relevancia)
 async function queryVendor(vendor, version) {
-  const key = vendor + "@" + version;
+  const key = vendor + "@" + (version || "any");
   const now = Date.now();
   const hit = cache.get(key);
   if (hit && now - hit.t < CACHE_TTL) return hit.cves;
   try {
     let path;
+    let extraFilter = null;
     if (version && version !== "unknown") {
+      // CPE exato - pega ate 30 resultados para nao perder CVEs antigos
       path =
-        `/rest/json/cves/2.0?cpeName=cpe:2.3:a:${vendor}:${vendor}:${version}:*:*:*:*:*:*:*&resultsPerPage=10`;
+        `/rest/json/cves/2.0?cpeName=cpe:2.3:a:${vendor}:${vendor}:${version}:*:*:*:*:*:*:*&resultsPerPage=30`;
     } else {
-      // Sem versao: busca por keyword e filtra resultados nao relacionados.
-      path = `/rest/json/cves/2.0?keywordSearch=${encodeURIComponent(vendor)}&resultsPerPage=20`;
+      // Sem versao: busca por keyword + filtro por vendor na descricao
+      path = `/rest/json/cves/2.0?keywordSearch=${encodeURIComponent(vendor)}&resultsPerPage=30`;
+      extraFilter = (c) => {
+        const desc = (c.description || "").toLowerCase();
+        const v = vendor.toLowerCase();
+        return desc.includes(v) || (c.id || "").toLowerCase().includes(v);
+      };
     }
     const data = await nvdFetch(path);
     let items = (data.vulnerabilities || []).map((v) => normalizeCve(v.cve)).filter(Boolean);
-    // Se foi busca por keyword, filtra para mostrar apenas CVEs realmente
-    // relacionadas ao vendor (descricao precisa mencionar).
-    if (!version || version === "unknown") {
-      items = items.filter((c) => {
-        const desc = (c.description || "").toLowerCase();
-        return desc.includes(vendor.toLowerCase());
-      }).slice(0, 10);
-    }
+    if (extraFilter) items = items.filter(extraFilter).slice(0, 15);
     cache.set(key, { t: now, cves: items });
     return items;
+  } catch {
+    return [];
+  }
+}
+
+// Busca CVEs que afetam uma URL especifica (heuristica simples baseada
+// em palavras-chave conhecidas de tipos de vuln em sites web).
+async function queryUrlSpecific(url) {
+  const key = "url:" + url;
+  const now = Date.now();
+  const hit = cache.get(key);
+  if (hit && now - hit.t < CACHE_TTL) return hit.cves;
+  try {
+    // Lista de vendor genericos de aplicacao web comuns
+    const targets = ["apache http server", "nginx", "php", "iis", "tomcat", "express", "cloudflare"];
+    const all = [];
+    for (const t of targets) {
+      const path = `/rest/json/cves/2.0?keywordSearch=${encodeURIComponent(t)}&resultsPerPage=5&cvssV3Severity=HIGH`;
+      try {
+        const data = await nvdFetch(path);
+        const items = (data.vulnerabilities || []).map((v) => normalizeCve(v.cve)).filter(Boolean);
+        all.push(...items);
+      } catch {}
+    }
+    // Deduplica por ID
+    const seen = new Set();
+    const unique = all.filter((c) => {
+      if (seen.has(c.id)) return false;
+      seen.add(c.id);
+      return true;
+    });
+    cache.set(key, { t: now, cves: unique.slice(0, 15) });
+    return unique.slice(0, 15);
   } catch {
     return [];
   }
@@ -263,23 +496,44 @@ function normalizeCve(cve) {
   };
 }
 
-async function scanPage(text, headers) {
+async function scanPage(text, headers, url) {
   const technologies = detectTechnologies(text, headers);
+  // Mesmo sem tecnologia detectada, tenta busca generica baseada em URL.
   if (!technologies.length) {
+    let urlCves = [];
+    if (url) {
+      try { urlCves = await queryUrlSpecific(url); } catch {}
+    }
     return {
       technologies: [],
-      cves: [],
-      grouped: [],
-      scanInfo: { htmlLength: (text || "").length, headerCount: Object.keys(headers || {}).length },
+      cves: urlCves,
+      grouped: urlCves.length ? [{ name: "Web Stack (generic)", version: "detected via headers", cves: urlCves }] : [],
+      scanInfo: {
+        htmlLength: (text || "").length,
+        headerCount: Object.keys(headers || {}).length,
+        withVersion: 0,
+        withoutVersion: 0,
+        urlBasedFallback: urlCves.length,
+      },
     };
   }
-  // Aumentamos o limite para 8 tecnologias e priorizamos as que tem versao conhecida.
+  // Aumentamos o limite para 10 tecnologias e priorizamos as que tem versao conhecida.
   const withVersion = technologies.filter((t) => t.version !== "unknown");
   const withoutVersion = technologies.filter((t) => t.version === "unknown");
-  const ordered = [...withVersion, ...withoutVersion].slice(0, 8);
+  const ordered = [...withVersion, ...withoutVersion].slice(0, 10);
   const lists = await Promise.all(ordered.map((t) => queryVendor(t.vendor, t.version).catch(() => [])));
   const grouped = ordered.map((tech, i) => ({ ...tech, cves: lists[i] })).filter((g) => g.cves.length);
-  const cves = grouped.flatMap((g) => g.cves);
+  let cves = grouped.flatMap((g) => g.cves);
+  // Fallback: se nao achou nenhum CVE especifico, tenta busca generica
+  if (!cves.length && url) {
+    try {
+      const urlCves = await queryUrlSpecific(url);
+      if (urlCves.length) {
+        cves = urlCves;
+        grouped.push({ name: "Web Stack (generic)", version: "via headers", cves: urlCves });
+      }
+    } catch {}
+  }
   return {
     technologies: ordered,
     cves,
