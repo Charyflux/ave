@@ -354,3 +354,36 @@ function renderCves(cves) {
 function escapeHtml(str) {
   return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
+
+let cveToastTimer = null;
+function showCveToast(payload) {
+  const toast = $("#cveToast");
+  if (!toast) return;
+  const level = payload.critical ? "red" : "yellow";
+  toast.dataset.level = level;
+  $("#cveToastTitle").textContent = `🛡️ ${payload.count} CVE(s) em ${payload.host}`;
+  const body = $("#cveToastBody");
+  body.replaceChildren();
+  for (const c of payload.top || []) {
+    const row = document.createElement("div");
+    row.className = "cveToastItem";
+    row.dataset.severity = c.severity;
+    row.innerHTML = `<span><strong class="cveToastId">${escapeHtml(c.id)}</strong> <span class="cveToastTech">CVSS ${c.score ? c.score.toFixed(1) : "?"}</span></span><span style="font-size:10px;color:#b1a2d9">${escapeHtml(c.severity)}</span>`;
+    body.append(row);
+  }
+  const techText = (payload.technologies || []).map((t) => `${t.name} ${t.version}`).join(" · ");
+  $("#cveToastMeta").textContent = techText || (payload.critical ? "Contém CVEs críticas" : "Contém CVEs de severidade alta");
+  toast.hidden = false;
+  $("#cveToastOpen").onclick = () => {
+    document.querySelector("#cveBtn")?.click();
+    toast.hidden = true;
+  };
+  if (cveToastTimer) clearTimeout(cveToastTimer);
+  cveToastTimer = setTimeout(() => (toast.hidden = true), 12000);
+}
+function initCveToast() {
+  const close = $("#cveToastClose");
+  if (close) close.onclick = () => ($("#cveToast").hidden = true);
+  if (typeof ave !== "undefined" && ave.onCveAlert) ave.onCveAlert(showCveToast);
+}
+initCveToast();

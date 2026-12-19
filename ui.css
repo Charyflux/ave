@@ -526,6 +526,120 @@ dialog .controls {
 #secretBtn[hidden] {
   display: none;
 }
+#cveBtn {
+  color: #aaa5c0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+#cveBtn[data-level="red"] {
+  color: #ff829d;
+}
+#cveBtn[data-level="yellow"] {
+  color: #ffd27c;
+}
+#cveBtn[hidden] {
+  display: none;
+}
+#cveToast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 320px;
+  max-width: calc(100vw - 48px);
+  background: #1c1530;
+  color: #e8e0ff;
+  border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px #ff829d55;
+  padding: 14px 16px;
+  z-index: 9999;
+  font-size: 13px;
+  animation: cveSlideIn 0.28s ease-out;
+}
+#cveToast[data-level="yellow"] {
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px #ffd27c66;
+}
+@keyframes cveSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.cveToastHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.cveToastHeader strong {
+  color: #ff829d;
+  font-size: 14px;
+}
+#cveToast[data-level="yellow"] .cveToastHeader strong {
+  color: #ffd27c;
+}
+#cveToastClose {
+  background: transparent;
+  border: 0;
+  color: #aaa5c0;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 0 4px;
+}
+#cveToastBody {
+  font-size: 12px;
+  line-height: 1.5;
+  margin-bottom: 10px;
+  max-height: 140px;
+  overflow-y: auto;
+}
+#cveToastBody .cveToastItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid #2a2240;
+}
+#cveToastBody .cveToastItem:last-child {
+  border-bottom: 0;
+}
+#cveToastBody .cveToastId {
+  font-weight: 700;
+  color: #ff829d;
+}
+#cveToastBody .cveToastItem[data-severity="medium"] .cveToastId {
+  color: #ffd27c;
+}
+#cveToastBody .cveToastTech {
+  font-size: 11px;
+  color: #b1a2d9;
+}
+.cveToastFooter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #b1a2d9;
+}
+#cveToastOpen {
+  background: #2c2440;
+  color: #ffebc5;
+  border: 0;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+}
+#cveToastOpen:hover {
+  background: #3a3156;
+}
 .done {
   float: right;
 }

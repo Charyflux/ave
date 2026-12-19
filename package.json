@@ -24,6 +24,7 @@
       "ui.*",
       "safety.js",
       "secrets.js",
+      "cves.js",
       "workspace.*.js",
       "workspace.js",
       "workspace.html",

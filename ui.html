@@ -43,6 +43,9 @@
       <button type="button" id="secretBtn" data-a="secrets" aria-haspopup="dialog" title="SecretLens — secrets detectados na página">
         🔑 <span id="secretCount"></span>
       </button>
+      <button type="button" id="cveBtn" data-a="cves" aria-haspopup="dialog" title="CVE Scanner — vulnerabilidades conhecidas detectadas">
+        🛡️ <span id="cveCount"></span>
+      </button>
       <input
         aria-label="Endereço"
         autocomplete="off"
@@ -287,6 +290,32 @@
     <div id="secRows"></div>
     <p class="notice" style="margin-top:12px">
       Esta verificação ocorre no navegador e não envia dados para servidores externos.
+    </p>
+  </dialog>
+  <div id="cveToast" hidden role="alert" aria-live="polite">
+    <div class="cveToastHeader">
+      <strong id="cveToastTitle">🛡️ CVEs detectadas</strong>
+      <button id="cveToastClose" aria-label="Fechar notificação">✕</button>
+    </div>
+    <div id="cveToastBody"></div>
+    <div class="cveToastFooter">
+      <span id="cveToastMeta"></span>
+      <button id="cveToastOpen" class="primary">Ver detalhes</button>
+    </div>
+  </div>
+  <dialog id="cves" aria-labelledby="cveTitle">
+    <button class="done" data-a="dismiss">Fechar</button>
+    <h2 id="cveTitle">🛡️ CVE Scanner</h2>
+    <p class="notice">
+      <strong>Vulnerabilidades conhecidas detectadas via NVD (National Vulnerability Database).</strong>
+      A verificação consulta a API pública do NVD com base nas tecnologias/versões identificadas na página.
+      Só funciona no perfil Padrão e pode gerar falsos positivos.
+    </p>
+    <div id="cveStats"></div>
+    <div id="cveTechs"></div>
+    <div id="cveRows"></div>
+    <p class="notice" style="margin-top:12px">
+      Dados fornecidos pelo NIST NVD. Sempre confirme na fonte oficial antes de reportar.
     </p>
   </dialog>
   <dialog id="extensions" aria-labelledby="extTitle">

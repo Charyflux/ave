@@ -1,5 +1,6 @@
 const AveSafety = require("./safety.js");
 const AveSecrets = require("./secrets.js");
+const AveCves = require("./cves.js");
 let workspace, extensions;
 let warningOpen = false;
 const {
@@ -35,7 +36,7 @@ if (tor) {
 const ask = new Set(),
   report = new Map();
 let rules = [];
-const settings = { profile: "standard", minutes: 0, history: true, clean: true };
+const settings = { profile: "standard", minutes: 0, history: true, clean: true, notifyCves: true };
 let latched = false,
   warningSeconds = 0,
   idleError = false;
@@ -66,6 +67,7 @@ function tick() {
 let filtered = 0,
   cleaned = 0;
 const secretFindings = new Map();
+const cveFindings = new Map();
 function site(wc) {
   return wc && !wc.isDestroyed() ? origin(wc.getURL()) : "";
 }
@@ -283,6 +285,7 @@ async function renew(automatic = false, nextProfile = settings.profile) {
     recent.length = 0;
     favorites.clear();
     secretFindings.clear();
+    cveFindings.clear();
     count = 0;
     denied = 0;
     panel = false;
@@ -385,6 +388,63 @@ function getSecrets(t) {
     items: items.slice(0, 100),
   };
 }
+async function scanCveTab(t) {
+  if (settings.profile !== "standard") return;
+  if (!t || !t.view || t.view.webContents.isDestroyed()) return;
+  const wc = t.view.webContents;
+  const url = wc.getURL();
+  if (!url || !url.startsWith("http")) return;
+  const id = t.documentId;
+  if (!id) return;
+  try {
+    const [{ text, headers }] = await wc.executeJavaScriptInIsolatedWorld(1003, [
+      {
+        code: `(function() {
+          return {
+            text: (document.documentElement.innerHTML || '').slice(0, 500000),
+            headers: {}
+          };
+        })()`,
+      },
+    ]);
+    const result = await AveCves.scanPage(text, headers);
+    cveFindings.set(id, { url, ...result, scannedAt: Date.now() });
+    if (result.cves && result.cves.length) cveNotify(url, result);
+    if (current === t) render();
+  } catch {
+    cveFindings.set(id, { url, technologies: [], cves: [], grouped: [], scannedAt: Date.now() });
+  }
+}
+function cveNotify(url, result) {
+  if (!settings.notifyCves) return;
+  if (!result.cves || !result.cves.length) return;
+  const summary = AveCves.summarize(result.grouped);
+  let host = url;
+  try { host = new URL(url).host; } catch {}
+  win.webContents.send("cve-alert", {
+    url,
+    host,
+    count: summary.count,
+    critical: summary.critical,
+    high: summary.high,
+    technologies: (result.technologies || []).slice(0, 6),
+    top: result.cves.slice(0, 3),
+  });
+}
+function getCves(t) {
+  if (!t) return { count: 0, critical: 0, high: 0, level: "green", technologies: [], grouped: [] };
+  const entry = cveFindings.get(t.documentId);
+  const grouped = entry?.grouped || [];
+  const summary = AveCves.summarize(grouped);
+  return {
+    count: summary.count,
+    critical: summary.critical,
+    high: summary.high,
+    level: AveCves.severityLevel(entry?.cves || []),
+    technologies: entry?.technologies || [],
+    grouped: grouped.slice(0, 50),
+  };
+}
 function protection(t) {
   const wc = t.view.webContents;
   const check =
@@ -429,6 +489,7 @@ function render(focus = false) {
     scope: workspace.status(),
     risk: protection(current),
     secrets: getSecrets(current),
+    cves: getCves(current),
     settings,
     profile: profileFor(settings.profile),
     builtInCount,
@@ -689,6 +750,7 @@ function add() {
       ]).catch(() => null),
       scanTab(t),
     ]);
+    void scanCveTab(t);
     if (t.documentId === id && tabs.includes(t)) {
       t.formRisk = risk;
       if (current === t) render();
@@ -871,6 +933,7 @@ function run(action, value) {
     case "info":
     case "risk":
     case "secrets":
+    case "cves":
     case "privacy":
       panel = action;
       layout();
