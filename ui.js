@@ -98,17 +98,28 @@ ave.listen((s) => {
   secretBtn.title = s.secrets.count
     ? `SecretLens — ${s.secrets.count} secret(s) detectados (${s.secrets.critical} críticos, ${s.secrets.high} altos)`
     : "SecretLens — nenhum secret detectado";
+  const cveBtn = $("#cveBtn");
+  const standardProfile = s.settings.profile === "standard";
+  cveBtn.dataset.level = s.cves.level;
+  cveBtn.hidden = !standardProfile || (s.cves.count === 0 && s.cves.level === "green");
+  $("#cveCount").textContent = s.cves.count || "";
+  cveBtn.title = standardProfile
+    ? (s.cves.count
+      ? `CVE Scanner — ${s.cves.count} CVE(s) (${s.cves.critical} críticas, ${s.cves.high} altas)`
+      : "CVE Scanner — nenhuma CVE conhecida detectada")
+    : "CVE Scanner — disponível apenas no perfil Padrão";
   const strict = s.settings.profile === "strict";
   $("#rep").disabled = !s.risk.host || strict;
   $("#rep").title = strict ? "Consulta desativada no perfil Restrito" : "";
   $("#rep").onclick = () => ave.send("reputation", s.risk.host);
-  for (const id of ["risk", "info", "extensions", "secrets"]) {
+  for (const id of ["risk", "info", "extensions", "secrets", "cves"]) {
     const d = $("#" + id);
     if (s.panel === id && !d.open) {
       d.oncancel = panel.oncancel;
       d.showModal();
       if (id === "extensions") manageExt("list");
       if (id === "secrets") renderSecrets(s.secrets);
+      if (id === "cves") renderCves(s.cves);
       d.scrollTop = 0;
     }
     if (s.panel !== id && d.open) {
@@ -303,6 +314,41 @@ function renderSecrets(secrets) {
     row.style.cssText = "background:#211c32;padding:12px;border-radius:12px;margin:8px 0;border-left:4px solid " + f.color;
     row.innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:10px;text-transform:uppercase;font-weight:700;color:${f.color};border:1px solid ${f.color};padding:2px 6px;border-radius:6px">${f.severity}</span><strong>${escapeHtml(f.name)}</strong><small style="color:#b1a2d9">${escapeHtml(f.category)}</small></div><code style="display:block;margin:8px 0;font-size:12px;word-break:break-all;color:#dfe6e9">${escapeHtml(f.redacted)}</code><p style="font-size:12px;color:#b1a2d9;margin:0">${escapeHtml(f.tip)}</p><p style="font-size:11px;color:#636e72;margin:6px 0 0">origem: ${escapeHtml(f.source)}</p>`;
     rows.append(row);
+  }
+}
+function renderCves(cves) {
+  const stats = $("#cveStats");
+  const techs = $("#cveTechs");
+  const rows = $("#cveRows");
+  stats.replaceChildren();
+  techs.replaceChildren();
+  rows.replaceChildren();
+  if (!cves.count) {
+    rows.textContent = "Nenhuma CVE conhecida detectada para as tecnologias desta página.";
+    return;
+  }
+  const colors = { critical: "#ff7675", high: "#fab1a0", medium: "#fdcb6e", low: "#74b9ff", unknown: "#b2bec3" };
+  const box = document.createElement("div");
+  box.style.cssText = "display:flex;gap:16px;margin:12px 0;font-size:13px";
+  box.innerHTML = `<div><strong style="color:${colors[cves.level] || '#dfe6e9'}">${cves.count}</strong> CVE(s)</div><div><strong style="color:#ff7675">${cves.critical}</strong> crítica(s)</div><div><strong style="color:#fab1a0">${cves.high}</strong> alta(s)</div>`;
+  stats.append(box);
+  if (cves.technologies?.length) {
+    const tdiv = document.createElement("div");
+    tdiv.style.cssText = "font-size:12px;color:#b1a2d9;margin-bottom:12px";
+    tdiv.textContent = "Tecnologias detectadas: " + cves.technologies.map((t) => `${t.name} ${t.version}`).join(", ");
+    techs.append(tdiv);
+  }
+  for (const g of cves.grouped || []) {
+    const group = document.createElement("div");
+    group.style.cssText = "margin:12px 0";
+    group.innerHTML = `<div style="font-weight:700;font-size:13px;color:#eaeaea;margin-bottom:6px">${escapeHtml(g.name)} ${escapeHtml(g.version || "")} <span style="color:#b1a2d9;font-weight:400">(${g.cves.length} CVEs)</span></div>`;
+    for (const c of g.cves) {
+      const row = document.createElement("div");
+      row.style.cssText = "background:#211c32;padding:10px 12px;border-radius:10px;margin:6px 0;border-left:3px solid " + (colors[c.severity] || "#dfe6e9");
+      row.innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:10px;text-transform:uppercase;font-weight:700;color:${colors[c.severity] || '#dfe6e9'};border:1px solid ${colors[c.severity] || '#dfe6e9'};padding:2px 6px;border-radius:6px">${escapeHtml(c.severity)} ${c.score ? c.score.toFixed(1) : ""}</span><strong>${escapeHtml(c.id)}</strong></div><p style="font-size:12px;color:#b1a2d9;margin:8px 0 0;line-height:1.4">${escapeHtml(c.description)}</p><a href="${escapeHtml(c.url)}" target="_blank" style="font-size:11px;color:#74b9ff">Ver detalhes no NVD →</a>`;
+      group.append(row);
+    }
+    rows.append(group);
   }
 }
 function escapeHtml(str) {
