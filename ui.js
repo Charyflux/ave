@@ -367,39 +367,60 @@ function renderCves(cves) {
     techs.hidden = true;
     rows.hidden = true;
     feed.hidden = false;
-    renderCveFeed(feed, cves.phpCves || [], "CVEs críticas recentes relacionadas ao PHP");
+    renderCveFeed(feed, cves.phpCves || [], "Feed PHP — CVEs críticas recentes publicadas no NVD");
   } else if (cveActiveTab === "recent") {
     stats.hidden = true;
     techs.hidden = true;
     rows.hidden = true;
     feed.hidden = false;
-    renderCveFeed(feed, cves.recentCves || [], "Últimas CVEs críticas publicadas no NVD (30 dias)");
+    renderCveFeed(feed, cves.recentCves || [], "Feed global — Últimas CVEs críticas publicadas no NVD (30 dias)");
   }
 }
 function renderPageCves(cves, stats, techs, rows) {
-  if (!cves.count) {
-    rows.textContent = "Nenhuma CVE conhecida detectada para as tecnologias desta página.";
-    return;
-  }
   const colors = { critical: "#ff7675", high: "#fab1a0", medium: "#fdcb6e", low: "#74b9ff", unknown: "#b2bec3" };
-  const box = document.createElement("div");
-  box.style.cssText = "display:flex;gap:16px;margin:12px 0;font-size:13px";
-  box.innerHTML = `<div><strong style="color:${colors[cves.level] || '#dfe6e9'}">${cves.count}</strong> CVE(s)</div><div><strong style="color:#ff7675">${cves.critical}</strong> crítica(s)</div><div><strong style="color:#fab1a0">${cves.high}</strong> alta(s)</div>`;
-  stats.append(box);
+
+  // Estatísticas no topo
+  if (cves.count) {
+    const box = document.createElement("div");
+    box.style.cssText = "display:flex;gap:16px;margin:12px 0;font-size:13px;flex-wrap:wrap";
+    box.innerHTML = `<div><strong style="color:${colors[cves.level] || '#dfe6e9'}">${cves.count}</strong> CVE(s) encontrada(s)</div><div><strong style="color:#ff7675">${cves.critical}</strong> crítica(s)</div><div><strong style="color:#fab1a0">${cves.high}</strong> alta(s)</div>`;
+    stats.append(box);
+  }
+
+  // Tecnologias detectadas (sempre mostra mesmo se count = 0)
   if (cves.technologies?.length) {
     const tdiv = document.createElement("div");
-    tdiv.style.cssText = "font-size:12px;color:#b1a2d9;margin-bottom:12px";
-    tdiv.textContent = "Tecnologias detectadas: " + cves.technologies.map((t) => `${t.name} ${t.version}`).join(", ");
+    tdiv.style.cssText = "background:#211c32;padding:10px 12px;border-radius:10px;margin:10px 0;font-size:12px;line-height:1.6";
+    const techList = cves.technologies.map((t) => {
+      const ver = t.version === "unknown" ? "<em style=\"color:#b1a2d9\">(versão desconhecida)</em>" : `<code style=\"background:#1c1530;padding:1px 6px;border-radius:4px\">${escapeHtml(t.version)}</code>`;
+      return `<span style="display:inline-block;margin:2px 6px 2px 0"><strong style="color:#ffebc5">${escapeHtml(t.name)}</strong> ${ver}</span>`;
+    }).join("");
+    tdiv.innerHTML = `<strong style="color:#aaa5c0;display:block;margin-bottom:6px">🔍 Tecnologias analisadas (${cves.technologies.length}):</strong>${techList}`;
     techs.append(tdiv);
   }
+
+  if (!cves.count) {
+    const empty = document.createElement("div");
+    empty.style.cssText = "color:#b1a2d9;font-size:13px;padding:20px 0;text-align:center;line-height:1.6";
+    if (!cves.technologies?.length) {
+      empty.innerHTML = "ⓘ Nenhuma tecnologia detectada nesta página.<br><small>Abra um site que use frameworks como jQuery, WordPress, React, PHP, etc. para detecção.</small>";
+    } else {
+      empty.innerHTML = `✅ Nenhuma CVE crítica conhecida para as ${cves.technologies.length} tecnologia(s) detectada(s) nesta página.<br><small>As versões instaladas estão atualizadas ou não há exploits públicos.</small>`;
+    }
+    rows.append(empty);
+    return;
+  }
+
   for (const g of cves.grouped || []) {
     const group = document.createElement("div");
-    group.style.cssText = "margin:12px 0";
-    group.innerHTML = `<div style="font-weight:700;font-size:13px;color:#eaeaea;margin-bottom:6px">${escapeHtml(g.name)} ${escapeHtml(g.version || "")} <span style="color:#b1a2d9;font-weight:400">(${g.cves.length} CVEs)</span></div>`;
+    group.style.cssText = "margin:14px 0;padding:12px;background:#1c1530;border-radius:10px;border-left:3px solid #5b3aa0";
+    const verLabel = g.version === "unknown" ? "<em style=\"color:#b1a2d9\">versão desconhecida</em>" : `v${escapeHtml(g.version)}`;
+    group.innerHTML = `<div style="font-weight:700;font-size:14px;color:#ffebc5;margin-bottom:8px">📦 ${escapeHtml(g.name)} ${verLabel} <span style="color:#b1a2d9;font-weight:400;font-size:12px">· ${g.cves.length} CVE(s) afetam esta versão</span></div>`;
     for (const c of g.cves) {
       const row = document.createElement("div");
-      row.style.cssText = "background:#211c32;padding:10px 12px;border-radius:10px;margin:6px 0;border-left:3px solid " + (colors[c.severity] || "#dfe6e9");
-      row.innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:10px;text-transform:uppercase;font-weight:700;color:${colors[c.severity] || '#dfe6e9'};border:1px solid ${colors[c.severity] || '#dfe6e9'};padding:2px 6px;border-radius:6px">${escapeHtml(c.severity)} ${c.score ? c.score.toFixed(1) : ""}</span><strong>${escapeHtml(c.id)}</strong></div><p style="font-size:12px;color:#b1a2d9;margin:8px 0 0;line-height:1.4">${escapeHtml(c.description)}</p><a href="${escapeHtml(c.url)}" target="_blank" style="font-size:11px;color:#74b9ff">Ver detalhes no NVD →</a>`;
+      row.style.cssText = "background:#211c32;padding:10px 12px;border-radius:8px;margin:6px 0;border-left:3px solid " + (colors[c.severity] || "#dfe6e9");
+      const dateStr = c.published ? new Date(c.published).toLocaleDateString("pt-BR") : "";
+      row.innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:10px;text-transform:uppercase;font-weight:700;color:${colors[c.severity] || '#dfe6e9'};border:1px solid ${colors[c.severity] || '#dfe6e9'};padding:2px 6px;border-radius:6px">${escapeHtml(c.severity)} ${c.score ? c.score.toFixed(1) : ""}</span><strong style="color:#ffebc5">${escapeHtml(c.id)}</strong><span style="color:#636e72;font-size:11px;margin-left:auto">${escapeHtml(dateStr)}</span></div><p style="font-size:12px;color:#b1a2d9;margin:8px 0 0;line-height:1.4">${escapeHtml(c.description)}</p><a href="${escapeHtml(c.url)}" target="_blank" style="font-size:11px;color:#74b9ff">Ver detalhes no NVD →</a>`;
       group.append(row);
     }
     rows.append(group);
@@ -529,9 +550,15 @@ function showCveToast(payload) {
   if (!toast) return;
   const level = payload.critical ? "red" : "yellow";
   toast.dataset.level = level;
-  $("#cveToastTitle").textContent = `🛡️ ${payload.count} CVE(s) em ${payload.host}`;
+  // Titulo mais informativo: mostra quantas CVEs e quais tecnologias estao em risco.
+  const techsAtRisk = payload.techsAtRisk || [];
+  const techNames = techsAtRisk.map((t) => t.name).slice(0, 2).join(", ");
+  $("#cveToastTitle").textContent = payload.critical
+    ? `🛡️ ${payload.count} CVE(s) crítica(s) em ${payload.host}`
+    : `🛡️ ${payload.count} CVE(s) em ${payload.host}`;
   const body = $("#cveToastBody");
   body.replaceChildren();
+  // Lista CVEs top
   for (const c of payload.top || []) {
     const row = document.createElement("div");
     row.className = "cveToastItem";
@@ -539,8 +566,15 @@ function showCveToast(payload) {
     row.innerHTML = `<span><strong class="cveToastId">${escapeHtml(c.id)}</strong> <span class="cveToastTech">CVSS ${c.score ? c.score.toFixed(1) : "?"}</span></span><span style="font-size:10px;color:#b1a2d9">${escapeHtml(c.severity)}</span>`;
     body.append(row);
   }
-  const techText = (payload.technologies || []).map((t) => `${t.name} ${t.version}`).join(" · ");
-  $("#cveToastMeta").textContent = techText || (payload.critical ? "Contém CVEs críticas" : "Contém CVEs de severidade alta");
+  // Meta: quais tecnologias estao em risco (mais util do que listar todas)
+  let metaText = "";
+  if (techsAtRisk.length) {
+    metaText = "Afeta: " + techsAtRisk.map((t) => `${t.name}${t.version !== "unknown" ? " " + t.version : ""}`).join(", ");
+  } else {
+    const techText = (payload.technologies || []).map((t) => `${t.name} ${t.version}`).join(" · ");
+    metaText = techText || (payload.critical ? "Contém CVEs críticas" : "Contém CVEs de severidade alta");
+  }
+  $("#cveToastMeta").textContent = metaText;
   toast.hidden = false;
   $("#cveToastOpen").onclick = () => {
     document.querySelector("#cveBtn")?.click();

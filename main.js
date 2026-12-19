@@ -255,9 +255,23 @@ async function createSession() {
   fresh.webRequest.onBeforeSendHeaders((d, cb) =>
     protect(d, cb, "requestHeaders", "cookie"),
   );
-  fresh.webRequest.onHeadersReceived((d, cb) =>
-    protect(d, cb, "responseHeaders", "set-cookie"),
-  );
+  fresh.webRequest.onHeadersReceived((d, cb) => {
+    // Guarda os headers HTTP para deteccao de tecnologia (PHP, Apache, nginx, etc.)
+    if (d.webContents && !d.webContents.isDestroyed() && d.resourceType === "mainFrame") {
+      try {
+        const url = d.webContents.getURL();
+        const t = tabs.find((tb) => tb.view && tb.view.webContents === d.webContents);
+        if (t) {
+          const hdrs = {};
+          for (const line of Object.keys(d.responseHeaders || {})) {
+            hdrs[line] = d.responseHeaders[line].value || d.responseHeaders[line];
+          }
+          t.responseHeaders = hdrs;
+        }
+      } catch {}
+    }
+    protect(d, cb, "responseHeaders", "set-cookie");
+  });
   return fresh;
 }
 async function renew(automatic = false, nextProfile = settings.profile) {
@@ -403,17 +417,48 @@ async function scanCveTab(t) {
   const id = t.documentId;
   if (!id) return;
   try {
-    const [{ text, headers }] = await wc.executeJavaScriptInIsolatedWorld(1003, [
+    // Coleta HTML, scripts inline e informacoes adicionais para analise profunda.
+    const [{ text, scripts, generator, baseHref, metaTags }] = await wc.executeJavaScriptInIsolatedWorld(1003, [
       {
         code: `(function() {
+          const html = document.documentElement.outerHTML || '';
+          const scripts = [];
+          try {
+            document.querySelectorAll('script:not([src])').forEach((s) => {
+              if (s.textContent) scripts.push(s.textContent);
+            });
+          } catch {}
+          const gen = (document.querySelector('meta[name="generator"]') || {}).content || '';
+          const meta = {};
+          try {
+            document.querySelectorAll('meta').forEach((m) => {
+              const n = m.getAttribute('name');
+              const c = m.getAttribute('content');
+              if (n && c) meta[n] = c;
+            });
+          } catch {}
           return {
-            text: (document.documentElement.innerHTML || '').slice(0, 500000),
-            headers: {}
+            text: html.slice(0, 800000),
+            scripts: scripts.join('\\n').slice(0, 200000),
+            generator: gen,
+            baseHref: document.baseURI,
+            metaTags: JSON.stringify(meta),
           };
         })()`,
       },
     ]);
-    const result = await AveCves.scanPage(text, headers);
+    // Headers HTTP capturados pelo onHeadersReceived (X-Powered-By, Server, etc.)
+    const httpHeaders = t.responseHeaders || {};
+    // Combinamos tudo: HTML + scripts inline + generator meta + meta tags + headers
+    const combinedText = [
+      text || "",
+      scripts || "",
+      generator ? '<meta name="generator" content="' + generator + '">' : "",
+      metaTags || "",
+      // Serializa headers em formato similar ao HTTP para deteccao
+      Object.entries(httpHeaders).map(([k, v]) => k + ": " + v).join("\n"),
+    ].join("\n");
+    const result = await AveCves.scanPage(combinedText, httpHeaders);
     cveFindings.set(id, { url, ...result, scannedAt: Date.now() });
     if (result.cves && result.cves.length) cveNotify(url, result);
     if (current === t) render();
@@ -427,6 +472,13 @@ function cveNotify(url, result) {
   const summary = AveCves.summarize(result.grouped);
   let host = url;
   try { host = new URL(url).host; } catch {}
+  // Top CVEs agrupados por tecnologia (pega a mais grave de cada uma)
+  const byTech = {};
+  for (const g of result.grouped || []) {
+    if (!g.cves.length) continue;
+    byTech[g.name] = byTech[g.name] || { name: g.name, version: g.version, count: g.cves.length, top: g.cves[0] };
+  }
+  const techsAtRisk = Object.values(byTech);
   win.webContents.send("cve-alert", {
     url,
     host,
@@ -434,6 +486,7 @@ function cveNotify(url, result) {
     critical: summary.critical,
     high: summary.high,
     technologies: (result.technologies || []).slice(0, 6),
+    techsAtRisk: techsAtRisk.slice(0, 4),
     top: result.cves.slice(0, 3),
   });
 }
@@ -789,7 +842,7 @@ function add() {
       disableDialogs: true,
     },
   });
-  const t = { id: ++serial, view, url: "", title: "Nova aba", error: "" };
+  const t = { id: ++serial, view, url: "", title: "Nova aba", error: "", responseHeaders: {} };
   tabs.push(t);
   win.contentView.addChildView(view);
   const wc = view.webContents;
