@@ -25,6 +25,7 @@ app.whenReady().then(async()=>{
   try {
     const win=await until(()=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith("ui.html")),"UI");
     ui=win.webContents;
+    ui.on("console-message", (_event,details)=>{if(details?.level==="error")console.error("Renderer:",details.message);});
     const run=code=>ui.executeJavaScript(code);
     const state=()=>run("window.__lastState");
     const result=()=>run("window.__scraperState");
@@ -63,7 +64,7 @@ app.whenReady().then(async()=>{
     await until(async()=>{const r=await result();return r&&!r.busy&&r.lastAdded===0;},"deduplicação");
     console.log("Scraper: paginação, três linhas únicas em duas páginas OK");
     await until(()=>run('!document.querySelector("#scraperJson").disabled'),"exportação");
-    await run('document.querySelector("#scraperColumns input[data-column=\"1\"]").click()');
+    await run('document.querySelectorAll("#scraperColumns input")[1].click()');
     assert.equal(await run('document.querySelectorAll("#scraperTable th").length'),1);
     for(const [id,ext] of [["scraperCsv","csv"],["scraperXlsx","xlsx"],["scraperJson","json"]]){
       await until(()=>run('!document.querySelector("#'+id+'").disabled'),"botão "+ext);
