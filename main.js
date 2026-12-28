@@ -27,6 +27,8 @@ const {
   origin,
 } = require("./policy");
 const path = require("node:path");
+const APP_ICON = path.join(__dirname, "assets", process.platform === "win32" ? "avebrowser.ico" : "avebrowser.png");
+if (process.platform === "win32") app.setAppUserModelId("com.charyflux.avelite");
 const AUTO_SCAN_MIN_INTERVAL = 4000;
 const AUTO_SCAN_MUTATION_DELAY = 5000;
 const AUTO_SCAN_CVE_INTERVAL = 20000;
@@ -1004,6 +1006,7 @@ function closeSources() {
 function source(url) {
   if (!web(url)) return;
   const child = new BrowserWindow({
+    icon: APP_ICON,
     parent: win,
     width: 960,
     height: 700,
@@ -1472,6 +1475,7 @@ app
     Menu.setApplicationMenu(null);
     privateSession = await createSession();
     win = new BrowserWindow({
+      icon: APP_ICON,
       width: 1220,
       height: 810,
       minWidth: 890,

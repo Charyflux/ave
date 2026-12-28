@@ -36,21 +36,27 @@
       "workspace.js",
       "workspace.html",
       "workspace.css",
-      "extensions.js"
+      "extensions.js",
+      "assets/avebrowser.ico",
+      "assets/avebrowser.png"
     ],
     "win": {
-      "signAndEditExecutable": false
+      "signAndEditExecutable": true,
+      "icon": "assets/avebrowser.ico"
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "assets/avebrowser.ico",
+      "uninstallerIcon": "assets/avebrowser.ico"
     },
     "linux": {
       "category": "Network",
       "target": [
         "AppImage",
         "deb"
-      ]
+      ],
+      "icon": "assets/avebrowser.png"
     }
   },
   "repository": "https://github.com/Charyflux/ave.git"
