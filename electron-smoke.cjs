@@ -26,14 +26,19 @@ app.whenReady().then(async () => {
   try {
     const win = await until(() => BrowserWindow.getAllWindows().find(w => w.webContents.getURL().endsWith("ui.html")));
     const ui = win.webContents;
+    ui.on("console-message", (event, level, message) => console.log("UI:", typeof message === "string" ? message : event?.message));
     const state = () => ui.executeJavaScript("window.__lastState");
-    const initial = await until(async () => { const s = await state(); return s?.privacy?.ready && s; });
+    let initial;
+    try { initial = await until(async () => { const s = await state(); return s?.privacy?.ready && s; }); }
+    catch (error) { console.error("Initial UI diagnostic:", await ui.executeJavaScript("({ bridge: typeof window.ave, state: window.__lastState?.privacy, body: document.body?.innerText.slice(0,500) })")); throw error; }
+    console.log("Initial Electron state ready");
     assert.equal(initial.settings.profile, "amnesic");
     assert.equal(initial.privacy.isolated, true);
     assert.equal(initial.privacy.onlineCves, false);
     await ui.executeJavaScript('ave.send("privacy")');
     await until(() => ui.executeJavaScript('document.querySelector("dialog").open'));
     assert.equal(await ui.executeJavaScript('document.querySelector("#privacyIsolation").textContent'), "Por aba");
+    console.log("Privacy Center opened");
     await ui.executeJavaScript('ave.send("dismiss")');
     await until(async () => !(await state()).panel);
     server = http.createServer((req, res) => {
@@ -49,6 +54,7 @@ app.whenReady().then(async () => {
     const page = await until(() => win.contentView.children.find(v => v.webContents && v.webContents !== ui && v.webContents.getURL() === url));
     await until(() => !page.webContents.isLoading());
     assert.equal(page.webContents.getTitle(), "Teste local");
+    console.log("Local navigation with page JavaScript disabled");
     assert.equal(page.webContents.getWebRTCIPHandlingPolicy(), "disable_non_proxied_udp");
     const old = page.webContents.session;
     assert.equal(old.isPersistent(), false);

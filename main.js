@@ -72,7 +72,7 @@ async function cleanSession(ses) {
 const ask = new Set(),
   report = new Map();
 let rules = [];
-const settings = { profile: process.argv.includes("--amnesic") ? "amnesic" : "standard", minutes: process.argv.includes("--amnesic") ? 15 : 0, history: !process.argv.includes("--amnesic"), clean: true, notifyCves: true, notifyVuln: true };
+const settings = { profile: process.argv.includes("--amnesic") ? "amnesic" : "standard", minutes: process.argv.includes("--amnesic") ? 15 : 0, history: !tor && !process.argv.includes("--amnesic"), clean: true, notifyCves: true, notifyVuln: true };
 let latched = false,
   warningSeconds = 0,
   idleError = false;
@@ -230,8 +230,12 @@ function createSession(profile = settings.profile, required = tor) {
   activeSessions.add(fresh);
   meta.readyPromise = fresh.setProxy(Privacy.proxyConfig(required)).then(() => {
     meta.ready = true;
+    if (!closing && current && !current.view.webContents.isDestroyed() && current.view.webContents.session === fresh) render();
     return true;
-  }, () => false);
+  }, () => {
+    if (!closing && current && !current.view.webContents.isDestroyed() && current.view.webContents.session === fresh) render();
+    return false;
+  });
   fresh.setSpellCheckerEnabled(false);
 
   fresh.setPermissionRequestHandler(async (wc, p, cb, d) => {
@@ -1290,6 +1294,7 @@ function add() {
     queueScan(t, "history");
   });
   wc.on("console-message", (event, level, message) => {
+    message = typeof message === "string" ? message : event?.message;
     try {
       if (Privacy.hardened(settings.profile)) return;
       if (!message.startsWith(AUTO_CONSOLE_PREFIX)) return;
