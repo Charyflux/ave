@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AveHunter — Dashboard</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div id="app">
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <span>🔍</span>
+        <span>AveHunter</span>
+      </div>
+      <nav>
+        <button class="nav-item active" data-page="dashboard">Dashboard</button>
+        <button class="nav-item" data-page="history">History</button>
+        <button class="nav-item secret" data-page="recon">Recon</button>
+        <button class="nav-item secret" data-page="scope">Scope</button>
+        <button class="nav-item secret" data-page="settings">Settings</button>
+        <button class="nav-item secret" data-page="about">About</button>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <!-- Dashboard -->
+      <div id="page-dashboard" class="page active">
+        <h1>All Findings</h1>
+        <div class="dashboard-stats" id="dash-stats"></div>
+        <div class="findings-table-wrap">
+          <table id="findings-table">
+            <thead>
+              <tr>
+                <th>Severity</th><th>Library</th><th>Version</th>
+                <th>CVE</th><th>CVSS</th><th>Description</th><th>Page</th>
+              </tr>
+            </thead>
+            <tbody id="findings-tbody"></tbody>
+          </table>
+          <div id="no-findings" class="no-findings hidden">
+            No findings from currently open tabs yet — this view only shows tabs already scanned
+            in this browser session. Browse a site in another tab, then come back here.
+            Past HIGH/CRITICAL findings survive in the <strong>History</strong> tab even after tabs close.
+          </div>
+        </div>
+      </div>
+
+      <!-- History -->
+      <div id="page-history" class="page hidden">
+        <h1>History <span style="font-weight:400;font-size:13px;color:#888">— HIGH/CRITICAL findings, persisted across restarts</span></h1>
+        <div style="margin:10px 0 16px">
+          <button id="btn-clear-history" class="btn-secondary">Clear history</button>
+        </div>
+        <div class="findings-table-wrap">
+          <table id="history-table">
+            <thead>
+              <tr>
+                <th>Severity</th><th>Library</th><th>Version</th>
+                <th>CVE</th><th>Description</th><th>Page</th><th>When</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+          <div id="no-history" class="no-findings hidden">No HIGH/CRITICAL findings recorded yet.</div>
+        </div>
+      </div>
+
+      <!-- Recon -->
+      <div id="page-recon" class="page hidden">
+        <h1>Recon</h1>
+        <p class="page-desc">Run passive reconnaissance against the current tab using external APIs.</p>
+
+        <div class="recon-actions">
+          <button id="btn-run-recon" class="btn-primary">Run Full Recon</button>
+          <span id="recon-loading" class="hidden" style="color:#a0a0b0;margin-left:12px">Running…</span>
+        </div>
+
+        <!-- Subdomains -->
+        <div class="recon-section" id="recon-subdomains">
+          <h2>Subdomains <span class="recon-source">crt.sh — Certificate Transparency</span></h2>
+          <div id="subdomain-list" class="recon-empty">Click "Run Full Recon" to enumerate subdomains.</div>
+        </div>
+
+        <!-- URLScan -->
+        <div class="recon-section" id="recon-urlscan">
+          <h2>Recent Scans <span class="recon-source">URLScan.io</span></h2>
+          <div id="urlscan-list" class="recon-empty">No scan data yet.</div>
+        </div>
+
+        <!-- VirusTotal -->
+        <div class="recon-section" id="recon-vt">
+          <h2>Reputation <span class="recon-source">VirusTotal</span></h2>
+          <div id="vt-result" class="recon-empty">Requires VirusTotal API key in Settings.</div>
+        </div>
+
+        <!-- Security Headers -->
+        <div class="recon-section" id="recon-headers">
+          <h2>Security Headers <span class="recon-source">Live analysis</span></h2>
+          <div id="headers-list" class="recon-empty">Load a page to see header analysis.</div>
+        </div>
+      </div>
+
+      <!-- Scope -->
+      <div id="page-scope" class="page hidden">
+        <h1>Bug Bounty Scope</h1>
+        <p class="page-desc">Add in-scope domains. AveHunter will warn when scanning out-of-scope targets.</p>
+        <div class="form-group">
+          <label><input type="checkbox" id="scope-enabled"> Enable scope filtering</label>
+        </div>
+        <div class="form-group">
+          <label>Platform</label>
+          <select id="scope-platform">
+            <option value="manual">Manual</option>
+            <option value="hackerone">HackerOne</option>
+            <option value="bugcrowd">Bugcrowd</option>
+            <option value="intigriti">Intigriti</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>In-scope domains (one per line)</label>
+          <textarea id="scope-domains" rows="8" placeholder="example.com&#10;*.example.com&#10;api.target.com"></textarea>
+        </div>
+        <button id="btn-save-scope" class="btn-primary">Save Scope</button>
+        <span id="scope-saved" class="save-indicator hidden">✓ Saved</span>
+      </div>
+
+      <!-- Settings -->
+      <div id="page-settings" class="page hidden">
+        <h1>Settings</h1>
+
+        <div class="settings-group">
+          <h2>Detection</h2>
+          <label class="toggle-row">
+            <span>Deep scan (fetch script contents)</span>
+            <input type="checkbox" id="set-deep-scan" class="toggle">
+          </label>
+          <label class="toggle-row">
+            <span>Enrich findings via OSV.dev (free)</span>
+            <input type="checkbox" id="set-osv-enrich" class="toggle">
+          </label>
+          <label class="toggle-row">
+            <span>Show unknown versions</span>
+            <input type="checkbox" id="set-show-unknown" class="toggle">
+          </label>
+        </div>
+
+        <div class="settings-group">
+          <h2>Notifications</h2>
+          <label class="toggle-row">
+            <span>Desktop notifications for high/critical findings</span>
+            <input type="checkbox" id="set-notifications" class="toggle">
+          </label>
+        </div>
+
+        <div class="settings-group">
+          <h2>Discord Alerts</h2>
+          <div class="form-group">
+            <label>Discord Webhook URL <a href="https://support.discord.com/hc/en-us/articles/228383668" target="_blank" class="api-link">How to create →</a></label>
+            <input type="text" id="set-discord-webhook" placeholder="https://discord.com/api/webhooks/..." class="api-input">
+          </div>
+          <label class="toggle-row">
+            <span>Alert on INFO findings (library detected)</span>
+            <input type="checkbox" id="set-discord-info" class="toggle">
+          </label>
+        </div>
+
+        <div class="settings-group">
+          <h2>API Keys <span style="font-size:11px;color:#636e72;font-weight:normal">(stored locally, never sent to our servers)</span></h2>
+
+          <div class="form-group">
+            <label>NVD API Key <a href="https://nvd.nist.gov/developers/request-an-api-key" target="_blank" class="api-link">Get free key →</a></label>
+            <input type="password" id="set-nvd-key" placeholder="Increases rate limit for CVE lookups" class="api-input">
+          </div>
+
+          <div class="form-group">
+            <label>URLScan.io API Key <a href="https://urlscan.io/user/signup" target="_blank" class="api-link">Get free key →</a></label>
+            <input type="password" id="set-urlscan-key" placeholder="Required for private scans" class="api-input">
+          </div>
+
+          <div class="form-group">
+            <label>VirusTotal API Key <a href="https://www.virustotal.com/gui/join-us" target="_blank" class="api-link">Get free key →</a></label>
+            <input type="password" id="set-vt-key" placeholder="Required for domain reputation lookup" class="api-input">
+          </div>
+        </div>
+
+        <button id="btn-save-settings" class="btn-primary">Save Settings</button>
+        <span id="settings-saved" class="save-indicator hidden">✓ Saved</span>
+      </div>
+
+      <!-- About -->
+      <div id="page-about" class="page hidden">
+        <h1>About AveHunter</h1>
+        <div class="about-content">
+          <p>AveHunter is an advanced JavaScript vulnerability scanner and recon tool built for bug bounty hunters.</p>
+          <h2>Advantages over Retire.js</h2>
+          <ul>
+            <li>✅ Multi-method detection: globals, URL patterns, AST content scanning</li>
+            <li>✅ Vulnerable function exposure analysis</li>
+            <li>✅ Real CVSS scores via NVD API</li>
+            <li>✅ Security header analysis (CSP, HSTS, X-Frame-Options...)</li>
+            <li>✅ Subdomain enumeration via crt.sh</li>
+            <li>✅ Domain reputation via VirusTotal</li>
+            <li>✅ Recent scan history via URLScan.io</li>
+            <li>✅ Bug bounty scope management</li>
+            <li>✅ One-click HackerOne report template</li>
+            <li>✅ Real-time badge with severity color coding</li>
+            <li>✅ Dynamic script detection via MutationObserver</li>
+          </ul>
+          <h2>Free APIs used</h2>
+          <ul>
+            <li><strong>OSV.dev</strong> — real-time vulnerability database (no key needed)</li>
+            <li><strong>NVD</strong> — CVE details &amp; CVSS scores (free key recommended)</li>
+            <li><strong>crt.sh</strong> — certificate transparency subdomains (no key)</li>
+            <li><strong>URLScan.io</strong> — URL scan history (free key for private)</li>
+            <li><strong>VirusTotal</strong> — domain reputation (free key required)</li>
+          </ul>
+          <h2>Version</h2>
+          <p id="about-version">AveHunter — Built for bug bounty hunters</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="options.js" type="module"></script>
+</body>
+</html>

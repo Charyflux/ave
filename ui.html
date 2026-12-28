@@ -290,9 +290,10 @@
     <details>
       <summary>Extensões locais</summary>
       <p>
-        Abra o menu ⋮ → Extensões, ative o modo desenvolvedor e selecione a pasta com
-        manifest.json. Use a janela DEV para testar. O perfil é separado e pode
-        gravar dados em disco.
+        Abra o menu ⋮ → Extensões e ative o modo desenvolvedor. As extensões que
+        acompanham o AveBrowser (recon e bug bounty) carregam automaticamente.
+        Para testar código próprio, selecione a pasta com manifest.json. Use a
+        janela DEV para testar. O perfil é separado e pode gravar dados em disco.
       </p>
     </details>
     <details>
@@ -438,6 +439,11 @@
       Web Store não são suportados.
     </p>
     <div id="devPanel" hidden>
+      <p class="notice">
+        As extensões que acompanham o AveBrowser carregam automaticamente ao
+        ativar o modo desenvolvedor. Carregue uma pasta abaixo para testar código
+        próprio.
+      </p>
       <button id="loadExt">＋ Carregar sem compactação</button>
       <div id="extRows"></div>
       <label for="testAddress">Página de teste</label>

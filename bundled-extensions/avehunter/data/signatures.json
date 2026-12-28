@@ -1,0 +1,1374 @@
+{
+  "version": "1.1.0",
+  "updated": "2026-05-13",
+  "libraries": [
+    {
+      "name": "next.js",
+      "aliases": [
+        "next",
+        "nextjs"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "next.version"
+        },
+        {
+          "type": "global",
+          "identifier": "__NEXT_VERSION"
+        },
+        {
+          "type": "meta",
+          "name": "generator",
+          "pattern": "Next\\.js\\s*([0-9]+\\.[0-9]+\\.[0-9]+)?"
+        },
+        {
+          "type": "content",
+          "pattern": "next@([0-9]+\\.[0-9]+\\.[0-9]+)"
+        },
+        {
+          "type": "content",
+          "pattern": "\"version\":\"([0-9]+\\.[0-9]+\\.[0-9]+)\""
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "13.5.0",
+          "severity": "high",
+          "cve": [
+            "CVE-2023-46298"
+          ],
+          "info": "DoS via crafted URL in Next.js development server",
+          "functions": [],
+          "ghsa": "GHSA-4zgv-wx45-7cgp"
+        },
+        {
+          "below": "14.2.25",
+          "atOrAbove": "14.0.0",
+          "severity": "critical",
+          "cve": [
+            "CVE-2025-29927"
+          ],
+          "info": "Middleware auth bypass via x-middleware-subrequest header — unauthorized access to protected routes",
+          "functions": [
+            "middleware"
+          ],
+          "ghsa": "GHSA-f82v-jwr5-mffw"
+        },
+        {
+          "below": "14.2.25",
+          "atOrAbove": "14.0.0",
+          "severity": "high",
+          "cve": [
+            "CVE-2026-44575"
+          ],
+          "info": "Pages Router i18n — middleware auth bypass via locale-less /_next/data/ routes",
+          "functions": [
+            "middleware",
+            "i18n"
+          ],
+          "ghsa": "GHSA-267c-6grr-h53f"
+        },
+        {
+          "below": "15.2.3",
+          "atOrAbove": "15.0.0",
+          "severity": "critical",
+          "cve": [
+            "CVE-2025-29927"
+          ],
+          "info": "Middleware auth bypass via x-middleware-subrequest header — unauthorized access to protected routes",
+          "functions": [
+            "middleware"
+          ],
+          "ghsa": "GHSA-f82v-jwr5-mffw"
+        },
+        {
+          "below": "15.2.3",
+          "atOrAbove": "15.0.0",
+          "severity": "high",
+          "cve": [
+            "CVE-2026-44575"
+          ],
+          "info": "Pages Router i18n — middleware auth bypass via locale-less /_next/data/ routes",
+          "functions": [
+            "middleware",
+            "i18n"
+          ],
+          "ghsa": "GHSA-267c-6grr-h53f"
+        },
+        {
+          "below": "16.0.2",
+          "atOrAbove": "16.0.0",
+          "severity": "critical",
+          "cve": [
+            "CVE-2025-29927"
+          ],
+          "info": "Middleware auth bypass via x-middleware-subrequest header — unauthorized access to protected routes",
+          "functions": [
+            "middleware"
+          ],
+          "ghsa": "GHSA-f82v-jwr5-mffw"
+        },
+        {
+          "below": "16.0.2",
+          "atOrAbove": "16.0.0",
+          "severity": "high",
+          "cve": [
+            "CVE-2026-44575"
+          ],
+          "info": "Pages Router i18n — middleware auth bypass via locale-less /_next/data/ routes",
+          "functions": [
+            "middleware",
+            "i18n"
+          ],
+          "ghsa": "GHSA-267c-6grr-h53f"
+        }
+      ]
+    },
+    {
+      "name": "jquery",
+      "aliases": [
+        "jQuery"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "jQuery.fn.jquery"
+        },
+        {
+          "type": "global",
+          "identifier": "$.fn.jquery"
+        },
+        {
+          "type": "regex",
+          "pattern": "jquery[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "jQuery v([0-9]+\\.[0-9]+\\.[0-9]+)"
+        },
+        {
+          "type": "content",
+          "pattern": "jquery:\"([0-9]+\\.[0-9]+\\.[0-9]+)\""
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "1.9.0",
+          "severity": "high",
+          "cve": [
+            "CVE-2012-6708"
+          ],
+          "info": "XSS via location.hash",
+          "functions": [
+            "html",
+            "load"
+          ],
+          "ghsa": "GHSA-jpcq-cgw6-v4j6"
+        },
+        {
+          "below": "3.5.0",
+          "atOrAbove": "1.0.0",
+          "severity": "medium",
+          "cve": [
+            "CVE-2019-11358"
+          ],
+          "info": "Prototype pollution via $.extend",
+          "functions": [
+            "extend"
+          ],
+          "ghsa": "GHSA-6c3j-c64m-qhgq"
+        },
+        {
+          "below": "3.5.0",
+          "atOrAbove": "1.0.0",
+          "severity": "high",
+          "cve": [
+            "CVE-2020-11022",
+            "CVE-2020-11023"
+          ],
+          "info": "XSS via HTML parsing in .html(), .append(), .prepend()",
+          "functions": [
+            "html",
+            "append",
+            "prepend",
+            "after",
+            "before"
+          ],
+          "ghsa": "GHSA-gxr4-xjj5-5px2"
+        },
+        {
+          "below": "3.0.0",
+          "severity": "medium",
+          "cve": [
+            "CVE-2015-9251"
+          ],
+          "info": "XSS via cross-domain Ajax request with JSONP",
+          "functions": [
+            "ajax"
+          ],
+          "ghsa": "GHSA-rmxg-73gg-4p98"
+        }
+      ]
+    },
+    {
+      "name": "lodash",
+      "aliases": [
+        "_"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "_.VERSION"
+        },
+        {
+          "type": "global",
+          "identifier": "_.version"
+        },
+        {
+          "type": "regex",
+          "pattern": "lodash[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "lodash ([0-9]+\\.[0-9]+\\.[0-9]+)"
+        },
+        {
+          "type": "content",
+          "pattern": "lodash/([0-9]+\\.[0-9]+\\.[0-9]+)"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "4.17.21",
+          "severity": "critical",
+          "cve": [
+            "CVE-2021-23337"
+          ],
+          "info": "Command injection via _.template()",
+          "functions": [
+            "template"
+          ],
+          "ghsa": "GHSA-35jh-r3h4-6jhm"
+        },
+        {
+          "below": "4.17.21",
+          "severity": "high",
+          "cve": [
+            "CVE-2020-28500"
+          ],
+          "info": "ReDoS via toNumber, trim, trimStart",
+          "functions": [
+            "toNumber",
+            "trim",
+            "trimStart"
+          ],
+          "ghsa": "GHSA-29mw-wpgm-hmr9"
+        },
+        {
+          "below": "4.17.20",
+          "severity": "high",
+          "cve": [
+            "CVE-2019-10744"
+          ],
+          "info": "Prototype pollution via _.defaultsDeep()",
+          "functions": [
+            "defaultsDeep",
+            "merge",
+            "mergeWith",
+            "set",
+            "setWith"
+          ],
+          "ghsa": "GHSA-jf85-cpcp-j695"
+        },
+        {
+          "below": "4.17.11",
+          "severity": "high",
+          "cve": [
+            "CVE-2018-16487"
+          ],
+          "info": "Prototype pollution via _.merge()",
+          "functions": [
+            "merge",
+            "mergeWith"
+          ],
+          "ghsa": "GHSA-4xc9-xhrj-v574"
+        }
+      ]
+    },
+    {
+      "name": "moment",
+      "aliases": [
+        "moment"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "moment.version"
+        },
+        {
+          "type": "regex",
+          "pattern": "moment[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "moment\\.version\\s*=\\s*\"([0-9]+\\.[0-9]+\\.[0-9]+)\""
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "2.29.4",
+          "severity": "high",
+          "cve": [
+            "CVE-2022-24785"
+          ],
+          "info": "Path traversal vulnerability in locale loading",
+          "functions": [
+            "locale"
+          ],
+          "ghsa": "GHSA-8hfj-j24r-96c4"
+        },
+        {
+          "below": "2.29.4",
+          "severity": "high",
+          "cve": [
+            "CVE-2022-31129"
+          ],
+          "info": "ReDoS in ISO 8601 date parsing",
+          "functions": [
+            "moment",
+            "utc",
+            "parseZone"
+          ],
+          "ghsa": "GHSA-wc69-rhjr-hc9g"
+        }
+      ]
+    },
+    {
+      "name": "angular",
+      "aliases": [
+        "angular"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "angular.version.full"
+        },
+        {
+          "type": "regex",
+          "pattern": "angular[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "AngularJS v([0-9]+\\.[0-9]+\\.[0-9]+)"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "1.6.0",
+          "severity": "high",
+          "cve": [
+            "CVE-2016-4855"
+          ],
+          "info": "XSS via $sanitize bypass",
+          "functions": [
+            "$sanitize"
+          ],
+          "ghsa": "GHSA-g8x2-3q43-8x6j"
+        },
+        {
+          "below": "1.8.0",
+          "severity": "high",
+          "cve": [
+            "CVE-2019-14863"
+          ],
+          "info": "Prototype pollution via merge",
+          "functions": [
+            "merge"
+          ],
+          "ghsa": "GHSA-m2h2-264f-f486"
+        }
+      ]
+    },
+    {
+      "name": "bootstrap",
+      "aliases": [
+        "Bootstrap"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "$.fn.tooltip.Constructor.VERSION"
+        },
+        {
+          "type": "global",
+          "identifier": "bootstrap.Tooltip.VERSION"
+        },
+        {
+          "type": "regex",
+          "pattern": "bootstrap[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "Bootstrap v([0-9]+\\.[0-9]+\\.[0-9]+)"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "3.4.0",
+          "severity": "medium",
+          "cve": [
+            "CVE-2018-14040",
+            "CVE-2018-14041",
+            "CVE-2018-14042"
+          ],
+          "info": "XSS via data-* attributes in tooltip/popover",
+          "functions": [
+            "tooltip",
+            "popover"
+          ],
+          "ghsa": "GHSA-9p3h-4p39-9j46"
+        },
+        {
+          "below": "4.3.1",
+          "atOrAbove": "4.0.0",
+          "severity": "medium",
+          "cve": [
+            "CVE-2019-8331"
+          ],
+          "info": "XSS via data-template in tooltip/popover",
+          "functions": [
+            "tooltip",
+            "popover"
+          ],
+          "ghsa": "GHSA-g654-3mhh-qvj2"
+        }
+      ]
+    },
+    {
+      "name": "fancybox",
+      "aliases": [
+        "fancyBox",
+        "fancybox"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "$.fn.fancybox"
+        },
+        {
+          "type": "regex",
+          "pattern": "fancybox[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "fancyBox[\\s\\S]{0,300}?[Vv]ersion[\\s:]+([0-9]+\\.[0-9]+\\.[0-9]+)"
+        },
+        {
+          "type": "content",
+          "pattern": "\\*\\s+Version:\\s*([0-9]+\\.[0-9]+\\.[0-9]+)"
+        },
+        {
+          "type": "content",
+          "pattern": "fancyBox v([0-9]+\\.[0-9]+\\.[0-9]+)"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "3.5.7",
+          "severity": "medium",
+          "cve": [
+            "CVE-2018-15167"
+          ],
+          "info": "XSS via malformed URL in open/load",
+          "functions": [
+            "open",
+            "load"
+          ],
+          "ghsa": "GHSA-3rx6-4g7q-4h56"
+        }
+      ]
+    },
+    {
+      "name": "axios",
+      "aliases": [
+        "axios"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "axios.VERSION"
+        },
+        {
+          "type": "global",
+          "identifier": "axios.version"
+        },
+        {
+          "type": "regex",
+          "pattern": "axios[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "axios/([0-9]+\\.[0-9]+\\.[0-9]+)"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "1.6.0",
+          "severity": "medium",
+          "cve": [
+            "CVE-2023-45857"
+          ],
+          "info": "CSRF via forged cross-site request",
+          "functions": [
+            "get",
+            "post",
+            "put",
+            "delete",
+            "request"
+          ],
+          "ghsa": "GHSA-wf5p-g6vw-rhxx"
+        },
+        {
+          "below": "0.21.2",
+          "severity": "high",
+          "cve": [
+            "CVE-2021-3749"
+          ],
+          "info": "ReDoS via trim utility",
+          "functions": [
+            "get",
+            "post"
+          ],
+          "ghsa": "GHSA-cph5-m8f7-6c5x"
+        }
+      ]
+    },
+    {
+      "name": "handlebars",
+      "aliases": [
+        "Handlebars"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "Handlebars.VERSION"
+        },
+        {
+          "type": "regex",
+          "pattern": "handlebars[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "Handlebars\\.VERSION\\s*=\\s*\"([0-9]+\\.[0-9]+\\.[0-9]+)\""
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "4.7.7",
+          "severity": "critical",
+          "cve": [
+            "CVE-2021-23369",
+            "CVE-2021-23383"
+          ],
+          "info": "Remote code execution via prototype pollution in compile/precompile",
+          "functions": [
+            "compile",
+            "precompile"
+          ],
+          "ghsa": "GHSA-765h-qjxv-5f44"
+        }
+      ]
+    },
+    {
+      "name": "highlight.js",
+      "aliases": [
+        "hljs"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "hljs.versionString"
+        },
+        {
+          "type": "regex",
+          "pattern": "highlight[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "highlight\\.js v([0-9]+\\.[0-9]+\\.[0-9]+)"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "10.4.1",
+          "severity": "high",
+          "cve": [
+            "CVE-2021-23346"
+          ],
+          "info": "ReDoS vulnerability in highlight/highlightAuto",
+          "functions": [
+            "highlight",
+            "highlightAuto"
+          ],
+          "ghsa": "GHSA-7wwv-vh3v-89cq"
+        }
+      ]
+    },
+    {
+      "name": "react",
+      "aliases": [
+        "React"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "React.version"
+        },
+        {
+          "type": "regex",
+          "pattern": "react[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "react\\.version\\s*=\\s*\"([0-9]+\\.[0-9]+\\.[0-9]+)\""
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "16.0.0",
+          "severity": "medium",
+          "cve": [
+            "CVE-2018-6341"
+          ],
+          "info": "XSS via SVG attributes in server-side rendering",
+          "functions": [
+            "renderToString",
+            "renderToStaticMarkup"
+          ],
+          "ghsa": "GHSA-mvjj-gqq2-p4hw"
+        }
+      ]
+    },
+    {
+      "name": "vue",
+      "aliases": [
+        "Vue"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "Vue.version"
+        },
+        {
+          "type": "regex",
+          "pattern": "vue[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "Vue\\.version\\s*=\\s*\"([0-9]+\\.[0-9]+\\.[0-9]+)\""
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "2.6.0",
+          "severity": "medium",
+          "cve": [
+            "CVE-2018-11235"
+          ],
+          "info": "XSS via v-html directive with untrusted content",
+          "functions": [
+            "v-html"
+          ],
+          "ghsa": "GHSA-cj52-83mh-r7q4"
+        }
+      ]
+    },
+    {
+      "name": "underscore",
+      "aliases": [
+        "underscore.js"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "_.VERSION"
+        },
+        {
+          "type": "regex",
+          "pattern": "underscore[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "Underscore\\.js ([0-9]+\\.[0-9]+\\.[0-9]+)"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "1.12.1",
+          "severity": "high",
+          "cve": [
+            "CVE-2021-23358"
+          ],
+          "info": "Template injection leading to arbitrary code execution via _.template()",
+          "functions": [
+            "template"
+          ],
+          "ghsa": "GHSA-cf4h-3jhx-xvhq"
+        }
+      ]
+    },
+    {
+      "name": "select2",
+      "aliases": [
+        "Select2"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "$.fn.select2.defaults"
+        },
+        {
+          "type": "regex",
+          "pattern": "select2[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "Select2 ([0-9]+\\.[0-9]+\\.[0-9]+)"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "4.0.13",
+          "severity": "medium",
+          "cve": [
+            "CVE-2016-10744"
+          ],
+          "info": "XSS via HTML entities in option text not properly escaped",
+          "functions": [
+            "append",
+            "data"
+          ],
+          "ghsa": null
+        }
+      ]
+    },
+    {
+      "name": "tinymce",
+      "aliases": [
+        "TinyMCE"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "tinymce.majorVersion"
+        },
+        {
+          "type": "regex",
+          "pattern": "tinymce[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "tinymce['\" ]+version['\" :]+([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "5.9.2",
+          "severity": "high",
+          "cve": [
+            "CVE-2021-44701"
+          ],
+          "info": "XSS via specially crafted URL in the media embed plugin",
+          "functions": [
+            "MediaEmbed"
+          ],
+          "ghsa": "GHSA-w7jx-j77m-wp65"
+        },
+        {
+          "below": "6.3.1",
+          "atOrAbove": "6.0.0",
+          "severity": "high",
+          "cve": [
+            "CVE-2022-23494"
+          ],
+          "info": "XSS via DOM clobbering in the document.domain property",
+          "functions": [
+            "init"
+          ],
+          "ghsa": "GHSA-v253-comparator-xvhq"
+        }
+      ]
+    },
+    {
+      "name": "ckeditor4",
+      "aliases": [
+        "CKEditor"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "CKEDITOR.version"
+        },
+        {
+          "type": "regex",
+          "pattern": "ckeditor[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "CKEditor ([0-9]+\\.[0-9]+\\.[0-9]+)"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "4.18.0",
+          "severity": "high",
+          "cve": [
+            "CVE-2022-24728"
+          ],
+          "info": "XSS via HTML processing in the dialog plugin",
+          "functions": [
+            "dialog"
+          ],
+          "ghsa": "GHSA-4fc4-4p5g-6w89"
+        },
+        {
+          "below": "4.18.0",
+          "severity": "medium",
+          "cve": [
+            "CVE-2022-24729"
+          ],
+          "info": "ReDoS via crafted HTML comment in content",
+          "functions": [
+            "setData"
+          ],
+          "ghsa": null
+        }
+      ]
+    },
+    {
+      "name": "marked",
+      "aliases": [
+        "marked.js"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "marked.version"
+        },
+        {
+          "type": "regex",
+          "pattern": "marked[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "\"name\":\"marked\",\"version\":\"([0-9]+\\.[0-9]+\\.[0-9]+)\""
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "4.0.10",
+          "severity": "high",
+          "cve": [
+            "CVE-2022-21681",
+            "CVE-2022-21680"
+          ],
+          "info": "ReDoS and XSS via specially crafted Markdown input",
+          "functions": [
+            "parse"
+          ],
+          "ghsa": "GHSA-5v2h-r2cx-5xgj"
+        }
+      ]
+    },
+    {
+      "name": "dompurify",
+      "aliases": [
+        "DOMPurify"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "DOMPurify.version"
+        },
+        {
+          "type": "regex",
+          "pattern": "dompurify[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "DOMPurify ([0-9]+\\.[0-9]+\\.[0-9]+)"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "3.1.3",
+          "severity": "high",
+          "cve": [
+            "CVE-2024-45801"
+          ],
+          "info": "Prototype pollution via HTML parsing bypass",
+          "functions": [
+            "sanitize"
+          ],
+          "ghsa": "GHSA-mmhx-hmjr-r674"
+        }
+      ]
+    },
+    {
+      "name": "summernote",
+      "aliases": [
+        "Summernote"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "$.fn.summernote.version"
+        },
+        {
+          "type": "regex",
+          "pattern": "summernote[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "summernote v([0-9]+\\.[0-9]+\\.[0-9]+)"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "0.8.12",
+          "severity": "medium",
+          "cve": [
+            "CVE-2019-10642"
+          ],
+          "info": "Stored XSS via pasting malicious content into editor",
+          "functions": [
+            "insertNode"
+          ],
+          "ghsa": null
+        }
+      ]
+    },
+    {
+      "name": "datatables",
+      "aliases": [
+        "DataTables"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "$.fn.dataTable.version"
+        },
+        {
+          "type": "regex",
+          "pattern": "datatables[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "DataTables ([0-9]+\\.[0-9]+\\.[0-9]+)"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "1.10.25",
+          "severity": "medium",
+          "cve": [
+            "CVE-2022-23245"
+          ],
+          "info": "XSS via column title rendering when using server-side data",
+          "functions": [
+            "fnServerData"
+          ],
+          "ghsa": null
+        }
+      ]
+    },
+    {
+      "name": "ember",
+      "aliases": [
+        "Ember.js",
+        "EmberJS"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "Ember.VERSION"
+        },
+        {
+          "type": "regex",
+          "pattern": "ember[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "Ember ([0-9]+\\.[0-9]+\\.[0-9]+)"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "1.5.0",
+          "severity": "high",
+          "cve": [
+            "CVE-2014-0013",
+            "CVE-2014-0014"
+          ],
+          "info": "XSS via bound attributes and action handlers in Handlebars templates",
+          "functions": [
+            "Handlebars.compile"
+          ],
+          "ghsa": null
+        },
+        {
+          "below": "2.6.0",
+          "severity": "medium",
+          "cve": [
+            "CVE-2015-7565"
+          ],
+          "info": "XSS via URL injection in link-to helper",
+          "functions": [
+            "link-to"
+          ],
+          "ghsa": null
+        }
+      ]
+    },
+    {
+      "name": "knockout",
+      "aliases": [
+        "Knockout.js",
+        "KnockoutJS"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "ko.version"
+        },
+        {
+          "type": "regex",
+          "pattern": "knockout[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "Knockout JavaScript library v([0-9]+\\.[0-9]+\\.[0-9]+)"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "3.5.0",
+          "severity": "medium",
+          "cve": [],
+          "info": "Potential XSS via template binding when using user-controlled data in data-bind attributes",
+          "functions": [
+            "applyBindings"
+          ],
+          "ghsa": null
+        }
+      ]
+    },
+    {
+      "name": "alpine",
+      "aliases": [
+        "Alpine.js"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "Alpine.version"
+        },
+        {
+          "type": "regex",
+          "pattern": "alpinejs[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "Alpine v([0-9]+\\.[0-9]+\\.[0-9]+)"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "3.13.3",
+          "severity": "medium",
+          "cve": [],
+          "info": "Potential prototype pollution via x-data directive with user-controlled input",
+          "functions": [
+            "x-data"
+          ],
+          "ghsa": null
+        }
+      ]
+    },
+    {
+      "name": "prototype",
+      "aliases": [
+        "Prototype.js"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "Prototype.Version"
+        },
+        {
+          "type": "regex",
+          "pattern": "prototype[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "Prototype JavaScript framework, version ([0-9]+\\.[0-9]+\\.[0-9]+)"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "1.7.3",
+          "severity": "high",
+          "cve": [
+            "CVE-2008-7220"
+          ],
+          "info": "XSS via HTML injection in Element.update() and String.interpret()",
+          "functions": [
+            "update",
+            "interpret"
+          ],
+          "ghsa": null
+        }
+      ]
+    },
+    {
+      "name": "swiper",
+      "aliases": [
+        "Swiper"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "Swiper.version"
+        },
+        {
+          "type": "regex",
+          "pattern": "swiper[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "Swiper ([0-9]+\\.[0-9]+\\.[0-9]+)"
+        }
+      ],
+      "vulnerabilities": []
+    },
+    {
+      "name": "video.js",
+      "aliases": [
+        "VideoJS"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "videojs.VERSION"
+        },
+        {
+          "type": "regex",
+          "pattern": "video[.-]js[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "video\\.js v([0-9]+\\.[0-9]+\\.[0-9]+)"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "7.21.3",
+          "severity": "medium",
+          "cve": [
+            "CVE-2022-38143"
+          ],
+          "info": "ReDoS vulnerability in VTT subtitle parser",
+          "functions": [
+            "parseWebVTT"
+          ],
+          "ghsa": null
+        }
+      ]
+    },
+    {
+      "name": "chart.js",
+      "aliases": [
+        "ChartJS"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "Chart.version"
+        },
+        {
+          "type": "regex",
+          "pattern": "chart[.-]js[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "Chart\\.js ([0-9]+\\.[0-9]+\\.[0-9]+)"
+        }
+      ],
+      "vulnerabilities": []
+    },
+    {
+      "name": "backbone",
+      "aliases": [
+        "Backbone.js"
+      ],
+      "detectors": [
+        {
+          "type": "global",
+          "identifier": "Backbone.VERSION"
+        },
+        {
+          "type": "regex",
+          "pattern": "backbone[.-]([0-9]+\\.[0-9]+\\.[0-9]+)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "Backbone\\.js ([0-9]+\\.[0-9]+\\.[0-9]+)"
+        }
+      ],
+      "vulnerabilities": []
+    },
+    {
+      "name": "wordpress",
+      "aliases": [
+        "WordPress"
+      ],
+      "detectors": [
+        {
+          "type": "dom",
+          "selector": "meta[name=\"generator\"][content*=\"WordPress\"]",
+          "versionAttr": "content",
+          "pattern": "WordPress ([0-9]+\\.[0-9]+\\.?[0-9]*)"
+        },
+        {
+          "type": "regex",
+          "pattern": "wp-content/themes/[^/]+/style.css\\?ver=([0-9]+\\.[0-9]+\\.?[0-9]*)",
+          "flags": "i"
+        },
+        {
+          "type": "content",
+          "pattern": "\"wp\":\"([0-9]+\\.[0-9]+\\.?[0-9]*)\""
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "6.4.3",
+          "severity": "high",
+          "cve": [
+            "CVE-2024-6387"
+          ],
+          "info": "Multiple XSS, CSRF and privilege escalation vulnerabilities. Update immediately.",
+          "functions": [],
+          "ghsa": null
+        },
+        {
+          "below": "6.0.0",
+          "severity": "critical",
+          "cve": [
+            "CVE-2022-21663",
+            "CVE-2022-21664"
+          ],
+          "info": "SQL injection and Object injection via WP_Query",
+          "functions": [
+            "WP_Query"
+          ],
+          "ghsa": null
+        }
+      ]
+    },
+    {
+      "name": "drupal",
+      "aliases": [
+        "Drupal"
+      ],
+      "detectors": [
+        {
+          "type": "dom",
+          "selector": "meta[name=\"generator\"][content*=\"Drupal\"]",
+          "versionAttr": "content",
+          "pattern": "Drupal ([0-9]+)"
+        },
+        {
+          "type": "content",
+          "pattern": "\"Drupal\\.settings\""
+        },
+        {
+          "type": "regex",
+          "pattern": "/sites/default/files/",
+          "flags": "i"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "10.2.0",
+          "severity": "critical",
+          "cve": [
+            "CVE-2023-29197"
+          ],
+          "info": "Drupalgeddon-style RCE via form API — update immediately",
+          "functions": [],
+          "ghsa": null
+        }
+      ]
+    },
+    {
+      "name": "joomla",
+      "aliases": [
+        "Joomla!"
+      ],
+      "detectors": [
+        {
+          "type": "dom",
+          "selector": "meta[name=\"generator\"][content*=\"Joomla\"]",
+          "versionAttr": "content",
+          "pattern": "Joomla! ([0-9]+\\.[0-9]+)"
+        },
+        {
+          "type": "regex",
+          "pattern": "/media/jui/js/",
+          "flags": "i"
+        }
+      ],
+      "vulnerabilities": [
+        {
+          "below": "5.1.0",
+          "severity": "high",
+          "cve": [
+            "CVE-2024-21726"
+          ],
+          "info": "XSS in core components — upgrade to 5.1+",
+          "functions": [],
+          "ghsa": null
+        }
+      ]
+    }
+  ]
+}

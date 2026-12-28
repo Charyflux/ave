@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "IDOR Hunter",
+  "short_name": "IDOR Hunter",
+  "version": "1.0.0",
+  "description": "Dual-session IDOR/BOLA detection · Auto-diff · Evidence export · OWASP A01",
+  "devtools_page": "devtools/devtools.html",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16":  "assets/icon16.png",
+      "32":  "assets/icon32.png",
+      "48":  "assets/icon48.png",
+      "128": "assets/icon128.png"
+    },
+    "default_title": "IDOR Hunter — OWASP A01 Detector"
+  },
+  "permissions": ["storage", "clipboardWrite", "clipboardRead", "tabs"],
+  "icons": {
+    "16":  "assets/icon16.png",
+    "32":  "assets/icon32.png",
+    "48":  "assets/icon48.png",
+    "128": "assets/icon128.png"
+  }
+}

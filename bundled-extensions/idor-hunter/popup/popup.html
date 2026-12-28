@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>IDOR Hunter</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1117;--bg1:#161b22;--bg2:#1c2128;--bg3:#21262d;
+  --border:#30363d;--text:#e6edf3;--text2:#8b949e;--text3:#484f58;
+  --acc:#1f6feb;--acc2:#58a6ff;
+  --green:#3fb950;--red:#f85149;--orange:#e3b341;--purple:#bc8cff;
+  --crit:#ff4444;--high:#ff8800;--medium:#ffcc00;--low:#00ccff;
+  --mono:'Cascadia Code','Fira Code',Consolas,monospace;
+}
+html,body{width:340px;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;font-size:12px}
+
+.header{background:var(--bg1);border-bottom:1px solid var(--border);padding:12px 14px;display:flex;align-items:center;gap:10px}
+.header-icon{font-size:22px}
+.header-title{font-size:14px;font-weight:700;line-height:1}
+.header-sub{font-size:10px;color:var(--text3);margin-top:2px;letter-spacing:.3px}
+.header-badge{margin-left:auto;font-size:10px;padding:2px 8px;border-radius:10px;font-weight:700;background:var(--bg3);color:var(--text3);border:1px solid var(--border)}
+.header-badge.crit{background:rgba(255,68,68,.15);color:var(--crit);border-color:rgba(255,68,68,.35)}
+.header-badge.high{background:rgba(255,136,0,.15);color:var(--high);border-color:rgba(255,136,0,.3)}
+.header-badge.clean{background:rgba(63,185,80,.1);color:var(--green);border-color:rgba(63,185,80,.25)}
+
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border-bottom:1px solid var(--border)}
+.stat-cell{background:var(--bg1);padding:10px 6px;text-align:center}
+.stat-n{font-size:20px;font-weight:700;font-family:var(--mono);line-height:1}
+.stat-l{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-top:3px}
+.c-crit{color:var(--crit)}.c-high{color:var(--high)}.c-medium{color:var(--medium)}.c-low{color:var(--low)}.c-ok{color:var(--green)}
+
+.section{padding:10px 12px;border-bottom:1px solid var(--border)}
+.section-head{font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:7px}
+
+.sess-row{display:flex;align-items:center;gap:7px;padding:5px 0}
+.sess-dot{width:7px;height:7px;border-radius:50%;background:var(--text3);flex-shrink:0}
+.sess-dot.on{background:var(--green);box-shadow:0 0 5px var(--green)}
+.sess-dot.cfg{background:var(--acc2);box-shadow:0 0 5px var(--acc2)}
+.sess-name{font-size:11px;font-weight:600}
+.sess-val{font-size:10px;color:var(--text3);font-family:var(--mono);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sess-auto{font-size:9px;color:var(--green);background:rgba(63,185,80,.1);border:1px solid rgba(63,185,80,.2);padding:1px 6px;border-radius:8px}
+
+.finding-list{max-height:160px;overflow-y:auto}
+.finding-list::-webkit-scrollbar{width:3px}
+.finding-list::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:3px}
+.finding-item{padding:7px 0;border-bottom:1px solid rgba(255,255,255,.04);display:flex;flex-direction:column;gap:2px}
+.finding-item:last-child{border-bottom:none}
+.fi-top{display:flex;align-items:center;gap:5px}
+.fi-badge{font-size:9px;padding:1px 6px;border-radius:8px;font-weight:700;flex-shrink:0}
+.fi-url{font-size:10px;font-family:var(--mono);color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.fi-method{font-size:9px;font-weight:700;color:var(--text3)}
+.fi-score{font-size:9px;color:var(--text3);margin-left:auto}
+
+.footer{padding:10px 12px;display:flex;gap:6px}
+.btn{flex:1;padding:6px 10px;border-radius:5px;border:1px solid var(--border);background:var(--bg2);color:var(--text2);cursor:pointer;font-size:11px;font-weight:600;transition:all .1s;text-align:center}
+.btn:hover{background:var(--bg3);color:var(--text)}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.primary:hover{background:#1a5bbb}
+.btn.danger{border-color:rgba(248,81,73,.4);color:var(--red)}
+
+.auto-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:10px;font-size:9px;font-weight:700;background:rgba(31,111,235,.1);border:1px solid rgba(31,111,235,.25);color:var(--acc2)}
+.auto-pill.off{background:var(--bg3);border-color:var(--border);color:var(--text3)}
+
+.no-data{padding:16px;text-align:center;color:var(--text3);font-size:11px;line-height:1.6}
+
+/* How-to overlay */
+.howto-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:100;
+  display:flex;flex-direction:column;
+  animation:fadeIn .15s ease;
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.howto-overlay.hidden{display:none}
+.howto-close{
+  align-self:flex-end;margin:8px 10px 0;
+  background:none;border:none;color:var(--text3);font-size:14px;cursor:pointer;
+}
+.howto-close:hover{color:var(--text)}
+.howto-body{padding:4px 16px 14px;flex:1;overflow-y:auto}
+.howto-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px;text-align:center}
+.step{display:flex;gap:10px;margin-bottom:11px;align-items:flex-start}
+.step-n{
+  width:22px;height:22px;border-radius:50%;
+  background:var(--acc);color:#fff;
+  font-size:10px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;margin-top:1px;
+}
+.step-text{font-size:11px;color:var(--text2);line-height:1.55}
+.step-text strong{color:var(--text);font-weight:600}
+.step-text code{
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:3px;padding:0 4px;font-family:var(--mono);font-size:10px;
+  color:var(--acc2);
+}
+.step-divider{height:1px;background:var(--border);margin:4px 0 11px}
+.howto-note{
+  font-size:10px;color:var(--text3);text-align:center;
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:5px;padding:7px 10px;margin-top:4px;line-height:1.5;
+}
+.howto-note strong{color:var(--orange)}
+</style>
+</head>
+<body>
+
+<!-- HOW-TO OVERLAY -->
+<div class="howto-overlay hidden" id="howto-overlay">
+  <button class="howto-close" id="howto-close">✕ fechar</button>
+  <div class="howto-body">
+    <div class="howto-title">🕵 Como usar o IDOR Hunter</div>
+
+    <div class="step">
+      <div class="step-n">1</div>
+      <div class="step-text">
+        <strong>Abra o DevTools</strong><br>
+        Pressione <code>F12</code> (ou <code>Ctrl+Shift+I</code> no Windows / <code>⌘⌥I</code> no Mac)
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-n">2</div>
+      <div class="step-text">
+        <strong>Clique na aba "🕵 IDOR Hunter"</strong><br>
+        Ela aparece no topo do DevTools, ao lado de Console, Network, etc.
+        Se não aparecer, clique em <code>&gt;&gt;</code> (mais opções).
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-n">3</div>
+      <div class="step-text">
+        <strong>Configure a Session B</strong><br>
+        Clique em <strong>Config</strong> na Session B e cole o token da vítima
+        (Bearer JWT, Cookie, ou API Key). Depois clique em
+        <strong>"Save Session B &amp; Start Engine"</strong>.
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-n">4</div>
+      <div class="step-text">
+        <strong>Navegue no site alvo</strong><br>
+        Acesse páginas, perfis, pedidos, etc. O engine captura e testa cada
+        request <em>automaticamente</em> nos dois tokens ao mesmo tempo.
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-n">5</div>
+      <div class="step-text">
+        <strong>Veja os resultados aqui no popup</strong><br>
+        Os contadores CRITICAL / HIGH / MEDIUM atualizam a cada 1,5s.
+        Clique num finding para ver o diff completo no DevTools.
+      </div>
+    </div>
+
+    <div class="step-divider"></div>
+
+    <div class="howto-note">
+      <strong>⚠ Por que a Session B aparece "Not configured"?</strong><br>
+      Ela precisa ser salva <em>dentro do DevTools → aba IDOR Hunter</em>.
+      O popup é apenas visualização — a configuração fica no painel.
+    </div>
+  </div>
+</div>
+
+<!-- POPUP PRINCIPAL -->
+<div id="header" class="header">
+  <span class="header-icon">🕵</span>
+  <div>
+    <div class="header-title">IDOR Hunter</div>
+    <div class="header-sub">OWASP A01 · Broken Access Control</div>
+  </div>
+  <span class="header-badge" id="top-badge">Loading…</span>
+</div>
+
+<div class="stats-row">
+  <div class="stat-cell"><div class="stat-n c-crit" id="n-critical">0</div><div class="stat-l">Critical</div></div>
+  <div class="stat-cell"><div class="stat-n c-high" id="n-high">0</div><div class="stat-l">High</div></div>
+  <div class="stat-cell"><div class="stat-n c-medium" id="n-medium">0</div><div class="stat-l">Medium</div></div>
+  <div class="stat-cell"><div class="stat-n c-ok" id="n-total">0</div><div class="stat-l">Tested</div></div>
+</div>
+
+<div class="section">
+  <div class="section-head">SESSIONS</div>
+  <div class="sess-row">
+    <span class="sess-dot on"></span>
+    <span class="sess-name">Session A</span>
+    <span class="sess-auto">AUTO</span>
+    <span class="sess-val">Current browser</span>
+  </div>
+  <div class="sess-row">
+    <span class="sess-dot" id="dot-b"></span>
+    <span class="sess-name">Session B</span>
+    <span class="sess-val" id="sessb-val">Not configured — open DevTools</span>
+  </div>
+</div>
+
+<div class="section" id="findings-section">
+  <div class="section-head" style="display:flex;align-items:center;gap:6px">
+    FINDINGS
+    <span class="auto-pill" id="auto-pill">AUTO</span>
+  </div>
+  <div class="finding-list" id="finding-list">
+    <div class="no-data">Configure Session B no DevTools<br>para ativar o engine automático</div>
+  </div>
+</div>
+
+<div class="footer">
+  <button class="btn primary" id="btn-devtools">? Como usar</button>
+  <button class="btn danger" id="btn-clear">Clear</button>
+</div>
+
+<div style="padding:6px 12px 8px;text-align:center;border-top:1px solid var(--border);background:var(--bg1)">
+  <span style="font-size:9px;color:var(--text3);letter-spacing:.4px">
+    by <strong style="color:var(--acc2)">Andre Vieira</strong>
+    <span style="color:var(--border);margin:0 4px">·</span>
+    <strong style="color:var(--orange)">AVEONE</strong>
+  </span>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>

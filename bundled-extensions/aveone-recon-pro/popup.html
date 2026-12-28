@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AveOne Recon Pro</title>
+<style>
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+  :root{
+    --bg:#07070f;--bg2:#0d0d1f;--bg3:#12122a;
+    --c:#00e5ff;--g:#00ff88;--r:#ff3355;--w:#ff9900;--y:#ffe600;--p:#a855f7;
+    --text:#ccd6f6;--text2:rgba(204,214,246,.55);--text3:rgba(204,214,246,.28);
+    --border:rgba(0,229,255,.1);
+  }
+  html{width:380px;min-height:200px;max-height:600px;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;
+       width:380px;min-height:200px;max-height:600px;overflow-y:auto;overflow-x:hidden;
+       scrollbar-width:thin;scrollbar-color:rgba(0,229,255,.2) transparent;}
+  body::-webkit-scrollbar{width:4px;}
+  body::-webkit-scrollbar-thumb{background:rgba(0,229,255,.2);border-radius:2px;}
+
+  /* HEADER */
+  .header{background:linear-gradient(135deg,#07070f,#0d0d1f);
+          border-bottom:1px solid var(--border);padding:10px 14px;
+          display:flex;align-items:center;justify-content:space-between;}
+  .brand{display:flex;align-items:center;gap:8px;}
+  .brand-logo{width:22px;height:22px;background:linear-gradient(135deg,var(--r),var(--c));
+              border-radius:5px;display:flex;align-items:center;justify-content:center;
+              font-weight:900;font-size:10px;color:#fff;font-family:monospace;}
+  .brand-name{font-family:monospace;font-size:13px;font-weight:700;letter-spacing:2px;color:var(--c);}
+  .brand-sub{font-size:8px;color:var(--text3);letter-spacing:1px;margin-top:1px;}
+  .domain-pill{font-family:monospace;font-size:9px;color:var(--text2);
+               background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);
+               padding:3px 8px;border-radius:10px;max-width:160px;
+               overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+  /* SCAN STATUS */
+  .scan-status{padding:8px 14px;border-bottom:1px solid rgba(255,255,255,.04);
+               font-size:10px;color:var(--text3);display:flex;align-items:center;gap:6px;}
+  .status-dot{width:6px;height:6px;border-radius:50%;background:var(--g);
+              animation:pulse 1.5s infinite;flex-shrink:0;}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}
+  .status-dot.idle{background:var(--text3);animation:none;}
+
+  /* SECTION */
+  .section{border-bottom:1px solid rgba(255,255,255,.04);}
+  .section-header{display:flex;align-items:center;justify-content:space-between;
+                  padding:8px 14px;cursor:pointer;user-select:none;
+                  transition:background .15s;}
+  .section-header:hover{background:rgba(255,255,255,.03);}
+  .section-title{display:flex;align-items:center;gap:7px;font-size:10px;
+                 font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+  .section-badge{font-family:monospace;font-size:9px;padding:1px 7px;border-radius:8px;
+                 font-weight:700;}
+  .badge-ok    {background:rgba(0,255,136,.1);color:var(--g);border:1px solid rgba(0,255,136,.25);}
+  .badge-warn  {background:rgba(255,153,0,.1);color:var(--w);border:1px solid rgba(255,153,0,.25);}
+  .badge-crit  {background:rgba(255,51,85,.12);color:var(--r);border:1px solid rgba(255,51,85,.3);}
+  .badge-info  {background:rgba(0,229,255,.08);color:var(--c);border:1px solid rgba(0,229,255,.2);}
+  .badge-med   {background:rgba(255,230,0,.08);color:var(--y);border:1px solid rgba(255,230,0,.2);}
+  .section-chevron{color:var(--text3);font-size:10px;transition:transform .2s;}
+  .section-chevron.open{transform:rotate(180deg);}
+  .section-body{display:none;padding:0 14px 10px;}
+  .section-body.open{display:block;}
+
+  /* TECH ITEMS */
+  .tech-item{display:flex;align-items:flex-start;gap:8px;padding:6px 0;
+             border-bottom:1px solid rgba(255,255,255,.03);}
+  .tech-item:last-child{border-bottom:none;}
+  .tech-icon{font-size:14px;flex-shrink:0;margin-top:1px;}
+  .tech-info{flex:1;min-width:0;}
+  .tech-name{font-size:12px;font-weight:600;color:var(--text);}
+  .tech-version{display:inline-block;font-family:monospace;font-size:9px;
+                background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
+                padding:1px 5px;border-radius:4px;margin-left:5px;color:var(--text2);}
+  .tech-category{font-size:9px;color:var(--text3);margin-top:1px;}
+  .tech-note{font-size:10px;color:var(--w);margin-top:3px;line-height:1.4;}
+
+  /* JQUERY VULN */
+  .jq-vuln{background:rgba(255,51,85,.07);border:1px solid rgba(255,51,85,.25);
+           border-radius:8px;padding:9px 11px;margin-bottom:7px;}
+  .jq-vuln-header{display:flex;align-items:center;gap:7px;margin-bottom:5px;}
+  .jq-vuln-id{font-family:monospace;font-size:9px;color:var(--r);font-weight:700;}
+  .jq-vuln-cvss{font-family:monospace;font-size:9px;padding:1px 5px;border-radius:4px;
+                background:rgba(255,51,85,.15);color:var(--r);}
+  .jq-vuln-title{font-size:11px;font-weight:700;color:#ff6b6b;}
+  .jq-vuln-detail{font-size:10px;color:var(--text2);line-height:1.5;margin-top:4px;}
+  .jq-vuln-poc{font-family:monospace;font-size:9px;background:rgba(0,0,0,.4);
+               border:1px solid rgba(255,255,255,.07);border-radius:5px;
+               padding:5px 8px;margin-top:6px;color:#ff9999;word-break:break-all;
+               user-select:all;cursor:text;}
+
+  /* HEADER SECURITY */
+  .hdr-item{display:flex;align-items:center;justify-content:space-between;
+            padding:5px 0;border-bottom:1px solid rgba(255,255,255,.03);}
+  .hdr-item:last-child{border-bottom:none;}
+  .hdr-name{font-family:monospace;font-size:10px;color:var(--text2);}
+  .hdr-status{font-size:9px;padding:1px 7px;border-radius:8px;font-weight:700;}
+  .hdr-ok{background:rgba(0,255,136,.1);color:var(--g);}
+  .hdr-missing{background:rgba(255,51,85,.1);color:var(--r);}
+  .hdr-value{font-family:monospace;font-size:8px;color:var(--text3);
+             max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+  /* SECRETS */
+  .secret-item{background:rgba(255,51,85,.06);border:1px solid rgba(255,51,85,.2);
+               border-radius:7px;padding:8px 10px;margin-bottom:6px;}
+  .secret-header{display:flex;align-items:center;gap:6px;margin-bottom:4px;}
+  .secret-name{font-size:11px;font-weight:700;color:#ff6b6b;}
+  .secret-val{font-family:monospace;font-size:9px;color:var(--text3);
+              word-break:break-all;user-select:all;cursor:text;
+              background:rgba(0,0,0,.3);padding:3px 6px;border-radius:4px;margin-top:3px;}
+
+  /* COOKIES */
+  .cookie-item{display:flex;align-items:center;gap:6px;padding:5px 0;
+               border-bottom:1px solid rgba(255,255,255,.03);}
+  .cookie-name{font-family:monospace;font-size:10px;color:var(--w);}
+  .cookie-issue{font-size:9px;color:var(--text3);}
+
+  /* ENDPOINTS */
+  .ep-item{font-family:monospace;font-size:10px;color:var(--c);padding:3px 0;
+           border-bottom:1px solid rgba(255,255,255,.03);cursor:pointer;
+           transition:color .15s;}
+  .ep-item:hover{color:#fff;}
+  .ep-item:last-child{border-bottom:none;}
+
+  /* EMPTY */
+  .empty{font-size:10px;color:var(--text3);text-align:center;padding:10px 0;}
+
+  /* FOOTER */
+  .footer{padding:8px 14px;text-align:center;border-top:1px solid rgba(255,255,255,.04);}
+  .footer-brand{font-family:monospace;font-size:9px;color:var(--text3);letter-spacing:1px;}
+  .footer-brand span{color:var(--c);}
+  .btn-scan{display:inline-flex;align-items:center;gap:5px;margin-top:6px;
+            padding:5px 14px;background:linear-gradient(135deg,rgba(255,51,85,.15),rgba(255,100,0,.1));
+            border:1px solid rgba(255,51,85,.35);border-radius:8px;color:var(--r);
+            font-size:9px;font-weight:700;letter-spacing:.5px;cursor:pointer;
+            text-decoration:none;font-family:'Orbitron',monospace;transition:all .2s;}
+  .btn-scan:hover{background:rgba(255,51,85,.25);border-color:rgba(255,51,85,.6);}
+
+  /* LOADING */
+  .loading{display:flex;flex-direction:column;align-items:center;
+           justify-content:center;padding:32px 20px;gap:10px;}
+  .spinner{width:24px;height:24px;border:2px solid rgba(0,229,255,.15);
+           border-top-color:var(--c);border-radius:50%;animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .loading-text{font-size:10px;color:var(--text3);letter-spacing:1px;}
+
+  /* SEVERITY BADGE */
+  .sev-crit{background:rgba(255,51,85,.12);color:var(--r);border:1px solid rgba(255,51,85,.3);}
+  .sev-high{background:rgba(255,153,0,.1);color:var(--w);border:1px solid rgba(255,153,0,.25);}
+  .sev-med {background:rgba(255,230,0,.08);color:var(--y);border:1px solid rgba(255,230,0,.2);}
+  .sev-low {background:rgba(0,229,255,.07);color:var(--c);border:1px solid rgba(0,229,255,.18);}
+  .sev-badge{font-size:8px;padding:1px 6px;border-radius:6px;font-weight:700;font-family:monospace;}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="brand">
+    <div class="brand-logo">A</div>
+    <div>
+      <div class="brand-name">AVEONE</div>
+      <div class="brand-sub">RECON PRO v2</div>
+    </div>
+  </div>
+  <div class="domain-pill" id="domain-pill">—</div>
+</div>
+
+<!-- SCAN STATUS -->
+<div class="scan-status">
+  <div class="status-dot idle" id="status-dot"></div>
+  <span id="status-text">A carregar resultados...</span>
+</div>
+
+<!-- MAIN CONTENT -->
+<div id="main-content">
+  <div class="loading">
+    <div class="spinner"></div>
+    <div class="loading-text">ANALISANDO PÁGINA...</div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <div class="footer-brand">por <span>AndréV</span> · AveOne Bug Bounty Platform</div>
+  <a class="btn-scan" id="btn-open-aveone" href="https://www.aveone.com.br/app" target="_blank">
+    ⚡ ABRIR AVEONE
+  </a>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>

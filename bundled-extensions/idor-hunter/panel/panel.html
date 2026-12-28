@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>IDOR Hunter</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="brand">🕵 IDOR Hunter</span>
+      <span class="brand-sub">OWASP A01 · Auto Engine</span>
+    </div>
+    <div class="topbar-center">
+      <div class="session-pill" id="pill-a">
+        <span class="sp-dot active" id="dot-a"></span>
+        <span class="sp-label">Session A</span>
+        <span class="sp-status" id="status-a">Active</span>
+      </div>
+      <div class="session-pill" id="pill-b">
+        <span class="sp-dot" id="dot-b"></span>
+        <span class="sp-label">Session B</span>
+        <span class="sp-status" id="status-b">Not configured</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="stat-chip" id="chip-reqs">0 reqs</span>
+      <span class="stat-chip crit" id="chip-findings">0 findings</span>
+      <button class="tb-btn danger" id="btn-clear-all">✕ Clear</button>
+      <button class="tb-btn success" id="btn-export">⬇ Export</button>
+    </div>
+  </header>
+
+  <!-- MAIN LAYOUT -->
+  <div class="main">
+
+    <!-- LEFT PANEL -->
+    <aside class="left-panel">
+
+      <!-- Session Config -->
+      <section class="lp-section">
+        <div class="lp-section-head">SESSIONS</div>
+
+        <div class="sess-block" id="sess-a-block">
+          <div class="sess-title">
+            <span class="sess-dot active"></span> Session A
+            <span class="sess-hint">(current browser)</span>
+          </div>
+          <div id="sess-a-info" class="sess-info">Auto — current cookies &amp; headers</div>
+        </div>
+
+        <div class="sess-block" id="sess-b-block">
+          <div class="sess-title">
+            <span class="sess-dot" id="sess-b-dot"></span> Session B
+            <span class="sess-hint">(victim / low-priv)</span>
+            <button class="mini-btn primary" id="btn-config-b">Config</button>
+          </div>
+          <div id="sess-b-info" class="sess-info" style="color:var(--text3)">Not configured — click Config</div>
+          <div id="sess-b-form" class="sess-form hidden">
+            <div class="sf-row">
+              <label>Auth Type</label>
+              <select id="sb-type" class="sf-input">
+                <option value="bearer">Bearer Token (JWT)</option>
+                <option value="cookie">Cookie String</option>
+                <option value="apikey">API Key Header</option>
+                <option value="custom">Custom Headers</option>
+              </select>
+            </div>
+            <div id="sb-fields"></div>
+            <button class="mini-btn primary" id="btn-save-sessb" style="width:100%;margin-top:6px">✓ Save Session B &amp; Start Engine</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Engine Status -->
+      <section class="lp-section" id="lp-engine">
+        <div class="lp-section-head" style="display:flex;align-items:center;gap:6px">
+          ENGINE
+          <span class="eng-phase-pill" id="eng-phase-pill">IDLE</span>
+        </div>
+
+        <div class="eng-counters">
+          <div class="eng-c"><span id="eng-n-queued">0</span><span>queued</span></div>
+          <div class="eng-c"><span id="eng-n-testing">0</span><span>testing</span></div>
+          <div class="eng-c"><span id="eng-n-tested">0</span><span>done</span></div>
+          <div class="eng-c"><span id="eng-n-patterns">0</span><span>patterns</span></div>
+        </div>
+
+        <div class="eng-progress-wrap" id="eng-progress-wrap">
+          <div class="eng-progress-fill" id="eng-progress-fill" style="width:0%"></div>
+        </div>
+        <div class="eng-last" id="eng-last"></div>
+
+        <div style="display:flex;flex-direction:column;gap:4px;margin-top:7px">
+          <div class="mode-row">
+            <label class="toggle-wrap">
+              <input type="checkbox" id="toggle-auto" checked>
+              <span class="toggle-slider"></span>
+              <span class="toggle-label">Auto-scan new requests</span>
+            </label>
+          </div>
+          <div class="mode-row">
+            <label class="toggle-wrap">
+              <input type="checkbox" id="toggle-only-interesting" checked>
+              <span class="toggle-slider"></span>
+              <span class="toggle-label">Only interesting endpoints</span>
+            </label>
+          </div>
+          <div style="display:flex;gap:4px">
+            <button class="mini-btn primary" id="btn-scan-all" style="flex:1">▶ Scan All</button>
+            <button class="mini-btn danger" id="btn-stop-engine">■ Stop</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Filter -->
+      <section class="lp-section" style="flex-shrink:0">
+        <div class="lp-section-head">FILTER</div>
+        <input class="lp-search" id="req-filter" placeholder="URL, method, status…">
+        <div class="filter-pills" id="filter-pills">
+          <span class="fp active" data-f="all">All</span>
+          <span class="fp" data-f="critical">🔴 Critical</span>
+          <span class="fp" data-f="high">🟠 High</span>
+          <span class="fp" data-f="medium">🟡 Medium</span>
+          <span class="fp" data-f="untested">⚪ Untested</span>
+        </div>
+      </section>
+
+      <!-- Request list -->
+      <section class="lp-section lp-requests">
+        <div class="lp-section-head">REQUESTS <span id="req-count" style="color:var(--text3);font-weight:400">0</span></div>
+        <div class="req-list scroll" id="req-list">
+          <div class="empty-hint">Browse the target site — requests captured automatically</div>
+        </div>
+      </section>
+
+    </aside>
+
+    <!-- RIGHT PANEL -->
+    <div class="right-panel" id="right-panel">
+
+      <!-- DASHBOARD (default view) -->
+      <div class="rp-dashboard" id="rp-dashboard">
+        <div class="dash-top">
+          <div class="dash-brand">🕵 IDOR Hunter</div>
+          <div class="dash-sub">OWASP A01 · Broken Access Control &nbsp;·&nbsp; by <span style="color:#58a6ff;font-weight:600">Andre Vieira</span> / <span style="color:#e3b341;font-weight:700">AVEONE</span></div>
+          <div class="dash-steps" id="dash-steps">
+            <div class="ds-step active" id="dss-1"><span class="ds-n">1</span>Session A auto-detected (current browser)</div>
+            <div class="ds-step" id="dss-2"><span class="ds-n">2</span>Configure Session B (victim's token)</div>
+            <div class="ds-step" id="dss-3"><span class="ds-n">3</span>Browse the target site</div>
+            <div class="ds-step" id="dss-4"><span class="ds-n">4</span>Engine tests all requests automatically</div>
+          </div>
+        </div>
+        <div class="dash-score-row" id="dash-score-row">
+          <div class="dash-score-card" id="dsc-critical"><span class="dsc-n" id="dscn-critical">0</span><span class="dsc-l">CRITICAL</span></div>
+          <div class="dash-score-card" id="dsc-high"><span class="dsc-n" id="dscn-high">0</span><span class="dsc-l">HIGH</span></div>
+          <div class="dash-score-card" id="dsc-medium"><span class="dsc-n" id="dscn-medium">0</span><span class="dsc-l">MEDIUM</span></div>
+          <div class="dash-score-card" id="dsc-tested"><span class="dsc-n" id="dscn-tested">0</span><span class="dsc-l">TESTED</span></div>
+        </div>
+        <div class="dash-activity">
+          <div class="dash-act-title">LIVE ACTIVITY</div>
+          <div class="dash-act-feed" id="dash-act-feed">
+            <div class="daf-empty">Engine will show live activity here as requests are tested</div>
+          </div>
+        </div>
+        <div class="dash-findings" id="dash-findings"></div>
+      </div>
+
+      <!-- REQUEST DETAIL -->
+      <div class="rp-content hidden" id="rp-content">
+        <div class="rp-req-bar" id="rp-req-bar"></div>
+        <div class="rp-tabs" id="rp-tabs">
+          <div class="rp-tab active" data-tab="diff">Diff View</div>
+          <div class="rp-tab" data-tab="resp-a">Response A</div>
+          <div class="rp-tab" data-tab="resp-b">Response B</div>
+          <div class="rp-tab" data-tab="request">Request</div>
+          <div class="rp-tab" data-tab="evidence">Evidence</div>
+          <div class="rp-tab rp-tab-back" data-act="show-dashboard">← Dashboard</div>
+        </div>
+        <div class="rp-tab-body scroll" id="tab-diff"></div>
+        <div class="rp-tab-body scroll hidden" id="tab-resp-a"></div>
+        <div class="rp-tab-body scroll hidden" id="tab-resp-b"></div>
+        <div class="rp-tab-body scroll hidden" id="tab-request"></div>
+        <div class="rp-tab-body scroll hidden" id="tab-evidence"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- STATUS BAR -->
+  <div class="statusbar">
+    <span id="st-state">Ready — configure Session B to begin</span>
+    <span style="margin-left:auto;color:rgba(255,255,255,.45);font-size:10px;letter-spacing:.3px;flex-shrink:0">
+      by <strong style="color:rgba(255,255,255,.7)">Andre Vieira</strong>
+      <span style="margin:0 5px;opacity:.4">·</span>
+      <strong style="color:#e3b341">AVEONE</strong>
+    </span>
+  </div>
+
+</div>
+<script src="panel.js"></script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AveHunter</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div class="logo">
+        <span class="logo-icon">🔍</span>
+        <span class="logo-text">AveHunter</span>
+        <span class="version" id="ext-version">v1.0.1</span>
+      </div>
+      <div class="header-actions">
+        <button id="btn-settings" title="Settings" class="icon-btn">⚙️</button>
+        <button id="btn-refresh" title="Rescan" class="icon-btn">🔄</button>
+      </div>
+    </header>
+
+    <div id="scope-warning" class="scope-warning hidden">
+      ⚠️ This domain is out of scope
+    </div>
+
+    <div id="summary" class="summary">
+      <div class="stat critical" id="stat-critical"><span class="count">0</span><span class="label">Critical</span></div>
+      <div class="stat high" id="stat-high"><span class="count">0</span><span class="label">High</span></div>
+      <div class="stat medium" id="stat-medium"><span class="count">0</span><span class="label">Medium</span></div>
+      <div class="stat low" id="stat-low"><span class="count">0</span><span class="label">Low</span></div>
+      <div class="stat info" id="stat-info"><span class="count">0</span><span class="label">Info</span></div>
+    </div>
+
+    <div class="toolbar">
+      <div class="filter-tabs">
+        <button class="filter-tab active" data-filter="all">All</button>
+        <button class="filter-tab" data-filter="critical">Critical</button>
+        <button class="filter-tab" data-filter="high">High</button>
+        <button class="filter-tab" data-filter="medium">Medium</button>
+        <button class="filter-tab" data-filter="info">Info</button>
+      </div>
+      <div class="export-group">
+        <button id="btn-export" class="btn-secondary">Export ▾</button>
+        <div id="export-menu" class="dropdown hidden">
+          <button data-format="markdown">Markdown Report</button>
+          <button data-format="hackerone">HackerOne Template</button>
+          <button data-format="json">Raw JSON</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="findings-list" class="findings-list">
+      <div id="empty-state" class="empty-state">
+        <div class="empty-icon">✅</div>
+        <div class="empty-title">No vulnerabilities detected</div>
+        <div class="empty-subtitle">Scanning in progress…</div>
+      </div>
+    </div>
+
+    <footer>
+      <span id="scan-status">Scanning…</span>
+      <a id="open-options" href="#">Full Dashboard →</a>
+    </footer>
+  </div>
+
+  <script src="popup.js" type="module"></script>
+</body>
+</html>

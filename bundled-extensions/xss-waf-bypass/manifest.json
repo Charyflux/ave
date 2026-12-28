@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "XSS WAF Bypass Arsenal",
+  "version": "1.0.0",
+  "description": "Biblioteca de payloads XSS para bypass de WAF — testes autorizados de bug bounty.",
+  "permissions": ["activeTab", "scripting", "clipboardWrite"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "XSS WAF Bypass Arsenal"
+  }
+}

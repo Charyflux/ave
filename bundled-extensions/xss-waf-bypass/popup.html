@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>XSS WAF Bypass Arsenal</h1>
+    <input type="search" id="search" placeholder="Buscar payload..." autofocus>
+  </header>
+
+  <nav id="tabs"></nav>
+  <main id="payloads"></main>
+
+  <footer>
+    <span id="status"></span>
+    <span class="hint">Clique: copiar &nbsp;|&nbsp; Ctrl+Clique: injetar no campo focado</span>
+  </footer>
+
+  <script src="payloads.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

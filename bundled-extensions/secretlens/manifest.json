@@ -1,0 +1,42 @@
+{
+  "manifest_version": 3,
+  "name": "SecretLens — Security Token Scanner",
+  "version": "1.2.0",
+  "description": "Format JSON/JS/CSS and detect exposed secrets: JWT, AWS keys, Stripe, GitHub tokens, Supabase keys and more. Built for bug bounty hunters.",
+  "author": "AndréV - AveOne",
+  "permissions": ["storage", "activeTab", "scripting", "tabs", "notifications"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "src/background/worker.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": [
+        "src/content/beautify.js",
+        "src/content/beautify-css.js",
+        "src/content/highlight.min.js",
+        "src/content/scanner.js"
+      ],
+      "css": ["src/content/scanner.css"],
+      "run_at": "document_end"
+    }
+  ],
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "default_title": "SecretLens"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

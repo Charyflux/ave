@@ -49,6 +49,12 @@
       "scraper-controller.js",
       "app-menu.js"
     ],
+    "extraResources": [
+      {
+        "from": "bundled-extensions",
+        "to": "bundled-extensions"
+      }
+    ],
     "win": {
       "signAndEditExecutable": true,
       "icon": "assets/avebrowser.ico"

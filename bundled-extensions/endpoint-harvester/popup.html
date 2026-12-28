@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Endpoint Harvester</h1>
+      <div id="url" class="url"></div>
+    </header>
+    <div class="tabs">
+      <button class="tab active" data-tab="paths">Paths / APIs</button>
+      <button class="tab" data-tab="urls">URLs completas</button>
+      <button class="tab" data-tab="params">Parâmetros</button>
+    </div>
+    <div id="summary" class="summary"></div>
+    <input id="filter" class="filter" placeholder="Filtrar…" />
+    <main id="results" class="results">
+      <div class="loading">Analisando página…</div>
+    </main>
+    <footer>
+      <button id="copy">Copiar lista visível</button>
+    </footer>
+    <script src="popup.js"></script>
+  </body>
+</html>

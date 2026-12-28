@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "8spider",
+  "short_name": "8spider",
+  "version": "1.0.0",
+  "description": "Site Crawler · Parameter Extractor · Secret Scanner · Network Monitor",
+  "devtools_page": "devtools/devtools.html",
+  "permissions": ["storage", "clipboardWrite", "clipboardRead"],
+  "icons": {
+    "16":  "assets/icon16.png",
+    "32":  "assets/icon32.png",
+    "48":  "assets/icon48.png",
+    "128": "assets/icon128.png"
+  }
+}

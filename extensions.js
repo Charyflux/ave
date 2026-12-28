@@ -41,7 +41,7 @@ function review(m) {
   return [...new Set(items)].join(", ") || "Nenhuma permissão listada";
 }
 function manager(win, available, tor, allowDev) {
-  const { BrowserWindow, ipcMain, dialog, session, Menu } = require("electron");
+  const { BrowserWindow, ipcMain, dialog, session, Menu, app } = require("electron");
   let dev,
     enabled = false,
     pending = false,
@@ -64,6 +64,37 @@ function manager(win, available, tor, allowDev) {
       dev.clearAuthCache(),
       dev.closeAllConnections(),
     ]);
+  }
+  function bundledDir() {
+    return app.isPackaged
+      ? path.join(process.resourcesPath, "bundled-extensions")
+      : path.join(__dirname, "bundled-extensions");
+  }
+  async function loadBundled() {
+    const base = bundledDir();
+    let names;
+    try {
+      names = await fs.readdir(base);
+    } catch {
+      return { loaded: 0, failed: [] };
+    }
+    const api = dev.extensions;
+    let loaded = 0;
+    const failed = [];
+    for (const name of names.sort()) {
+      const folder = path.join(base, name);
+      try {
+        const stat = await fs.stat(folder);
+        if (!stat.isDirectory()) continue;
+        await fs.access(path.join(folder, "manifest.json"));
+        if (api.getAllExtensions().some((e) => e.path === folder)) continue;
+        await api.loadExtension(folder, { allowFileAccess: false });
+        loaded++;
+      } catch {
+        failed.push(name);
+      }
+    }
+    return { loaded, failed };
   }
   function state(message = "") {
     return {
@@ -180,7 +211,19 @@ function manager(win, available, tor, allowDev) {
           await dev.clearStorageData();
           if (valid()) enabled = true;
         }
-        return state();
+        if (!valid() || !enabled) return state();
+        const { loaded, failed } = await loadBundled();
+        if (!valid()) return state();
+        let note = loaded
+          ? loaded +
+            (loaded === 1
+              ? " extensão do AveBrowser carregada."
+              : " extensões do AveBrowser carregadas.") +
+            " Abra uma janela DEV para testar."
+          : "Modo desenvolvedor ativo.";
+        if (failed.length)
+          note += " Falharam: " + failed.join(", ") + ".";
+        return state(note);
       }
       if (!enabled) return state("Ative o modo desenvolvedor.");
       if (op === "test") {

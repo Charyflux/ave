@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>AveOne <span>XSS Hunter</span></h1>
+    <div class="view-tabs">
+      <button id="tab-scanner" class="active">Scanner</button>
+      <button id="tab-arsenal">Arsenal</button>
+    </div>
+  </header>
+
+  <section id="view-scanner">
+    <label class="toggle">
+      <input type="checkbox" id="autotest">
+      <span><b>Auto-test</b> — testa parâmetros da URL sozinho em toda página (read-only)</span>
+    </label>
+    <div class="actions">
+      <button id="btn-test" class="primary">Testar parâmetros</button>
+      <button id="btn-fill">Canário em forms</button>
+      <button id="btn-fuzz">Auto-fuzz (submete 1º form)</button>
+      <button id="btn-export">Exportar</button>
+      <button id="btn-clear">Limpar</button>
+    </div>
+    <div id="waf"></div>
+    <div id="stats"></div>
+    <div id="findings"></div>
+
+    <div id="ai-config">
+      <div class="ai-header" id="ai-toggle">🤖 Análise com IA (opcional) <span>▸</span></div>
+      <div id="ai-body" hidden>
+        <input id="ai-endpoint" placeholder="Endpoint (ex: https://api.openai.com/v1)">
+        <input id="ai-key" type="password" placeholder="API key (fica salva só no seu navegador)">
+        <input id="ai-model" placeholder="Modelo (ex: gpt-4o-mini)">
+        <div class="ai-actions">
+          <button id="ai-save">Salvar config</button>
+          <button id="ai-run" class="primary">Analisar achados com IA</button>
+        </div>
+        <div id="ai-output"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-arsenal" hidden>
+    <input type="search" id="search" placeholder="Buscar payload...">
+    <nav id="cat-tabs"></nav>
+    <div id="payloads"></div>
+  </section>
+
+  <footer>
+    <span id="status"></span>
+    <span class="brand">criado pela <b>AveOne</b></span>
+  </footer>
+
+  <script src="payloads.js"></script>
+  <script src="assistant.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

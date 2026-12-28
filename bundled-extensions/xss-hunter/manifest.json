@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "AveOne XSS Hunter",
+  "version": "3.3.1",
+  "description": "Agente automatizado de detecção de XSS: mapeia pontos de entrada, testa reflexão com bypass de WAF (%0A, encoding, polyglots) e alerta em tempo real. Criado pela AveOne para bug bounty autorizado.",
+  "author": "AveOne",
+  "permissions": ["activeTab", "scripting", "storage", "notifications", "tabs", "webRequest"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content/dom-hook.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content/scanner.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "AveOne XSS Hunter",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

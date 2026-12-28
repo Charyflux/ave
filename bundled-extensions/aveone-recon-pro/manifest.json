@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "AveOne Recon Pro — Bug Bounty Intelligence",
+  "version": "2.0.0",
+  "description": "Stack detection, jQuery XSS, WAF fingerprint, secrets, CORS, JWT, request builder e report generator. Por AndréV AveOne.",
+  "author": "AndréV AveOne — aveone.com.br",
+
+  "icons": {
+    "16":  "icons/icon16.png",
+    "32":  "icons/icon32.png",
+    "48":  "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+    "default_title": "AveOne Recon Pro"
+  },
+
+  "permissions": ["activeTab","scripting","storage","webRequest","tabs","cookies"],
+  "host_permissions": ["<all_urls>"],
+
+  "background": { "service_worker": "background.js" },
+
+  "content_scripts": [{
+    "matches": ["<all_urls>"],
+    "js": [
+      "databases/fingerprints.js",
+      "databases/jquery_vulns.js",
+      "databases/secret_patterns.js",
+      "databases/waf_signatures.js",
+      "content.js"
+    ],
+    "run_at": "document_idle",
+    "all_frames": false
+  }],
+
+  "web_accessible_resources": [{
+    "resources": ["databases/*","icons/*"],
+    "matches": ["<all_urls>"]
+  }]
+}

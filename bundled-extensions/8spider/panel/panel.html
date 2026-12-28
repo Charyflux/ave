@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>8spider</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- Activity Bar -->
+  <nav class="actbar">
+    <button class="act active" data-v="scanner" title="Security Scanner">
+      <span class="act-ico">🛡</span>
+      <div class="act-badge hidden" id="badge-scanner"></div>
+    </button>
+    <button class="act" data-v="explorer" title="Explorer">
+      <span class="act-ico">📁</span>
+    </button>
+    <button class="act" data-v="network" title="Network Monitor">
+      <span class="act-ico">🌐</span>
+      <div class="act-badge hidden" id="badge-network"></div>
+    </button>
+    <button class="act" data-v="source" title="Page Source">
+      <span class="act-ico">📄</span>
+    </button>
+    <button class="act" data-v="storage" title="Storage">
+      <span class="act-ico">🗄</span>
+    </button>
+    <button class="act" data-v="inspector" title="Element Inspector">
+      <span class="act-ico">🔍</span>
+    </button>
+    <button class="act" data-v="params" title="Parameter Extractor">
+      <span class="act-ico">📋</span>
+      <div class="act-badge hidden" id="badge-params"></div>
+    </button>
+    <button class="act" data-v="crawler" title="Site Crawler">
+      <span class="act-ico">🕷</span>
+      <div class="act-badge hidden" id="badge-crawler"></div>
+    </button>
+  </nav>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <header class="sb-header">
+      <span class="sb-title" id="sb-title">SECURITY SCANNER</span>
+      <div class="sb-actions">
+        <button class="sb-btn" id="sb-action" title="Scan">↻</button>
+      </div>
+    </header>
+    <div class="sb-body" id="sb-body">
+      <div class="sb-empty">
+        <div class="sb-empty-icon spin">🛡</div>
+        <div class="sb-empty-text">Scanning page…</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Splitter -->
+  <div class="splitter" id="splitter"></div>
+
+  <!-- Editor -->
+  <main class="editor">
+    <div class="tab-bar" id="tab-bar"></div>
+    <div class="editor-body" id="editor-body"></div>
+  </main>
+
+</div>
+
+<!-- Status Bar -->
+<div class="statusbar">
+  <div class="st-left">
+    <span class="st-item brand">🕷 8spider</span>
+    <span class="st-sep"></span>
+    <span class="st-item" id="st-scan-state">Scanning…</span>
+    <span class="st-item warning hidden" id="st-supabase">⚠ Supabase detected</span>
+    <span class="st-item danger hidden" id="st-critical">🔴 Critical secrets found</span>
+  </div>
+  <div class="st-right">
+    <span class="st-item dim" id="st-url"></span>
+  </div>
+</div>
+
+<script src="panel.js"></script>
+</body>
+</html>

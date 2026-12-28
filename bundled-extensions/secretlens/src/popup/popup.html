@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>SecretLens</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div class="logo">
+        <span class="logo-icon">🔑</span>
+        <span class="logo-text">SecretLens</span>
+        <span class="version" id="ext-version">v1.0.0</span>
+      </div>
+      <div class="header-actions">
+        <button id="btn-clear" title="Clear findings" class="icon-btn">🗑</button>
+      </div>
+    </header>
+
+    <div id="stats-bar" class="stats-bar">
+      <div class="stat critical" id="stat-critical"><span class="n">0</span><span class="l">Critical</span></div>
+      <div class="stat high"     id="stat-high">    <span class="n">0</span><span class="l">High</span></div>
+      <div class="stat medium"   id="stat-medium">  <span class="n">0</span><span class="l">Medium</span></div>
+      <div class="stat low"      id="stat-low">     <span class="n">0</span><span class="l">Low</span></div>
+      <div class="stat info"     id="stat-info">    <span class="n">0</span><span class="l">Info</span></div>
+    </div>
+
+    <div class="toolbar">
+      <div class="filter-tabs">
+        <button class="ftab active" data-filter="all">All</button>
+        <button class="ftab" data-filter="critical">Critical</button>
+        <button class="ftab" data-filter="high">High</button>
+        <button class="ftab" data-filter="medium">Medium</button>
+      </div>
+      <button id="btn-export" class="btn-export">Export ▾</button>
+      <div id="export-menu" class="dropdown hidden">
+        <button data-fmt="json">Raw JSON</button>
+        <button data-fmt="markdown">Markdown Report</button>
+      </div>
+    </div>
+
+    <div id="findings-list" class="findings-list">
+      <div id="empty-state" class="empty-state">
+        <div class="empty-icon">🔒</div>
+        <div class="empty-title">No secrets detected</div>
+        <div class="empty-sub">Browse a page to scan it</div>
+      </div>
+    </div>
+
+    <footer>
+      <span id="scan-status">Ready</span>
+      <span class="footer-note">by <strong style="color:rgba(0,229,255,.7)">AndréV</strong> · <a href="https://aveone.com.br" target="_blank" style="color:rgba(0,229,255,.5);text-decoration:none">AveOne</a></span>
+    </footer>
+  </div>
+  <script src="popup.js" type="module"></script>
+</body>
+</html>
