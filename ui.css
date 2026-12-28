@@ -1206,3 +1206,39 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 }
 #appMenuBtn:hover:not(:disabled) { background: #4a3465; }
 #appMenuBtn:focus-visible { outline: 2px solid #bca3ff; outline-offset: 2px; }
+.extBar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.extBar:empty {
+  display: none;
+}
+.extBar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 8px;
+  position: relative;
+}
+.extBar button img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+.extBar button .extFallback {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: #5b3aa0;
+  color: #faf8ff;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-transform: uppercase;
+}

@@ -2,12 +2,7 @@ const fs = require("node:fs/promises"),
   path = require("node:path"),
   { web } = require("./policy");
 
-function localPage(ext, key) {
-  const m = ext.manifest;
-  const file =
-    key === "popup"
-      ? (m.action || m.browser_action || m.page_action)?.default_popup
-      : m.options_ui?.page || m.options_page;
+function resolveExtUrl(ext, file) {
   if (!file || typeof file !== "string") return null;
   try {
     const u = new URL(file, "chrome-extension://" + ext.id + "/");
@@ -17,9 +12,63 @@ function localPage(ext, key) {
       !u.username &&
       !u.password
     )
-      return u.href;
+      return u;
   } catch {}
   return null;
+}
+function localPage(ext, key) {
+  const m = ext.manifest;
+  const file =
+    key === "popup"
+      ? (m.action || m.browser_action || m.page_action)?.default_popup
+      : m.options_ui?.page || m.options_page;
+  return resolveExtUrl(ext, file)?.href || null;
+}
+function pickIconPath(m) {
+  const sizePick = (map) => {
+    const sizes = Object.keys(map)
+      .map(Number)
+      .filter((n) => Number.isFinite(n))
+      .sort((a, b) => a - b);
+    const pick = sizes.find((n) => n >= 32) ?? sizes[sizes.length - 1];
+    return pick === undefined ? null : map[pick];
+  };
+  const act = m.action || m.browser_action || m.page_action;
+  const di = act?.default_icon;
+  if (typeof di === "string") return di;
+  if (di && typeof di === "object") {
+    const p = sizePick(di);
+    if (p) return p;
+  }
+  if (m.icons && typeof m.icons === "object") {
+    const p = sizePick(m.icons);
+    if (p) return p;
+  }
+  return null;
+}
+const ICON_MIME = {
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".ico": "image/x-icon",
+  ".webp": "image/webp",
+};
+async function readIcon(ext) {
+  try {
+    const u = resolveExtUrl(ext, pickIconPath(ext.manifest));
+    if (!u) return null;
+    const file = path.join(ext.path, decodeURIComponent(u.pathname));
+    const stat = await fs.stat(file);
+    if (!stat.isFile() || stat.size > 262144) return null;
+    const mime = ICON_MIME[path.extname(file).toLowerCase()];
+    if (!mime) return null;
+    const buf = await fs.readFile(file);
+    return "data:" + mime + ";base64," + buf.toString("base64");
+  } catch {
+    return null;
+  }
 }
 function review(m) {
   if (
@@ -40,13 +89,14 @@ function review(m) {
     .filter((x) => typeof x === "string");
   return [...new Set(items)].join(", ") || "Nenhuma permissão listada";
 }
-function manager(win, available, tor, allowDev) {
-  const { BrowserWindow, ipcMain, dialog, session, Menu, app } = require("electron");
+function manager(win, available, tor, allowDev, notify) {
+  const { BrowserWindow, ipcMain, dialog, session, Menu, app, screen } = require("electron");
   let dev,
     enabled = false,
     pending = false,
     epoch = 0;
   const windows = new Set();
+  const icons = new Map();
   function closeWindows() {
     for (const w of windows) w.destroy();
     windows.clear();
@@ -55,6 +105,7 @@ function manager(win, available, tor, allowDev) {
     epoch++;
     enabled = false;
     closeWindows();
+    icons.clear();
     if (!dev) return;
     for (const e of dev.extensions.getAllExtensions())
       dev.extensions.removeExtension(e.id);
@@ -88,13 +139,23 @@ function manager(win, available, tor, allowDev) {
         if (!stat.isDirectory()) continue;
         await fs.access(path.join(folder, "manifest.json"));
         if (api.getAllExtensions().some((e) => e.path === folder)) continue;
-        await api.loadExtension(folder, { allowFileAccess: false });
+        const e = await api.loadExtension(folder, { allowFileAccess: false });
+        icons.set(e.id, await readIcon(e));
         loaded++;
       } catch {
         failed.push(name);
       }
     }
     return { loaded, failed };
+  }
+  function toolbar() {
+    if (!enabled || !dev) return [];
+    return dev.extensions.getAllExtensions().map((e) => ({
+      id: e.id,
+      name: e.name,
+      icon: icons.get(e.id) || null,
+      popup: !!localPage(e, "popup"),
+    }));
   }
   function state(message = "") {
     return {
@@ -112,11 +173,26 @@ function manager(win, available, tor, allowDev) {
         : [],
     };
   }
-  function launch(url, ext) {
-    const w = new BrowserWindow({
-      width: ext ? 480 : 1080,
-      height: ext ? 620 : 750,
+  function launch(url, ext, anchor) {
+    const docked = !!(
+      ext &&
+      anchor &&
+      Number.isFinite(anchor.x) &&
+      Number.isFinite(anchor.y)
+    );
+    const width = docked ? 380 : ext ? 480 : 1080;
+    const height = docked ? 560 : ext ? 620 : 750;
+    const opts = {
+      width,
+      height,
       title: "Ave · Desenvolvimento",
+      frame: !docked,
+      resizable: !docked,
+      movable: !docked,
+      minimizable: !docked,
+      maximizable: !docked,
+      skipTaskbar: docked,
+      show: !docked,
       webPreferences: {
         session: dev,
         sandbox: true,
@@ -124,7 +200,21 @@ function manager(win, available, tor, allowDev) {
         nodeIntegration: false,
         disableDialogs: true,
       },
-    });
+    };
+    if (docked) {
+      const display = screen.getDisplayNearestPoint({
+        x: anchor.x,
+        y: anchor.y,
+      });
+      const area = display.workArea;
+      opts.x = Math.round(
+        Math.min(Math.max(anchor.x - width, area.x), area.x + area.width - width),
+      );
+      opts.y = Math.round(
+        Math.min(anchor.y, area.y + area.height - height),
+      );
+    }
+    const w = new BrowserWindow(opts);
     windows.add(w);
     w.once("closed", () => windows.delete(w));
     const wc = w.webContents;
@@ -139,39 +229,46 @@ function manager(win, available, tor, allowDev) {
           event.preventDefault();
       });
     w.on("page-title-updated", (e) => e.preventDefault());
-    wc.on("did-navigate", (_, target) =>
-      w.setTitle(
-        "DEV · Perfil em disco · " + (ext ? ext.name : new URL(target).origin),
-      ),
-    );
-    w.setMenu(
-      Menu.buildFromTemplate([
-        {
-          label: "Desenvolvimento",
-          submenu: [
-            { label: "Recarregar", role: "reload" },
-            { label: "Ferramentas do desenvolvedor", role: "toggleDevTools" },
-            { label: "Fechar", role: "close" },
-          ],
-        },
-        {
-          label: "Editar",
-          submenu: [
-            { role: "cut" },
-            { role: "copy" },
-            { role: "paste" },
-            { role: "selectAll" },
-          ],
-        },
-        ...dev.extensions
-          .getAllExtensions()
-          .filter((e) => localPage(e, "popup"))
-          .map((e) => ({
-            label: e.name,
-            click: () => launch(localPage(e, "popup"), e),
-          })),
-      ]),
-    );
+    if (docked) {
+      w.once("ready-to-show", () => w.show());
+      w.on("blur", () => {
+        if (!w.webContents.isDevToolsOpened()) w.close();
+      });
+    } else {
+      wc.on("did-navigate", (_, target) =>
+        w.setTitle(
+          "DEV · Perfil em disco · " + (ext ? ext.name : new URL(target).origin),
+        ),
+      );
+      w.setMenu(
+        Menu.buildFromTemplate([
+          {
+            label: "Desenvolvimento",
+            submenu: [
+              { label: "Recarregar", role: "reload" },
+              { label: "Ferramentas do desenvolvedor", role: "toggleDevTools" },
+              { label: "Fechar", role: "close" },
+            ],
+          },
+          {
+            label: "Editar",
+            submenu: [
+              { role: "cut" },
+              { role: "copy" },
+              { role: "paste" },
+              { role: "selectAll" },
+            ],
+          },
+          ...dev.extensions
+            .getAllExtensions()
+            .filter((e) => localPage(e, "popup"))
+            .map((e) => ({
+              label: e.name,
+              click: () => launch(localPage(e, "popup"), e),
+            })),
+        ]),
+      );
+    }
     wc.loadURL(url).catch(() => {
       if (!w.isDestroyed()) w.setTitle("DEV · Falha ao abrir a página");
     });
@@ -191,6 +288,7 @@ function manager(win, available, tor, allowDev) {
     try {
       if (op === "disable") {
         await reset();
+        notify?.();
         return state(
           "Modo desativado. Janelas fechadas e extensões descarregadas.",
         );
@@ -223,6 +321,7 @@ function manager(win, available, tor, allowDev) {
           : "Modo desenvolvedor ativo.";
         if (failed.length)
           note += " Falharam: " + failed.join(", ") + ".";
+        notify?.();
         return state(note);
       }
       if (!enabled) return state("Ative o modo desenvolvedor.");
@@ -234,17 +333,24 @@ function manager(win, available, tor, allowDev) {
         launch(value);
         return state("Página aberta no perfil de desenvolvimento.");
       }
+      const extId = value && typeof value === "object" ? value.id : value;
       const api = dev.extensions,
-        ext = api.getAllExtensions().find((e) => e.id === value);
+        ext = api.getAllExtensions().find((e) => e.id === extId);
       if (op !== "load" && !ext) return state("Extensão não encontrada.");
       if (op === "remove") {
         closeWindows();
         api.removeExtension(ext.id);
+        icons.delete(ext.id);
+        notify?.();
         return state("Extensão removida. A pasta original foi preservada.");
       }
       if (["popup", "options"].includes(op)) {
         const url = localPage(ext, op);
-        if (url) launch(url, ext);
+        const anchor =
+          op === "popup" && value && typeof value === "object"
+            ? { x: value.x, y: value.y }
+            : null;
+        if (url) launch(url, ext, anchor);
         return state();
       }
       if (!["load", "reload"].includes(op)) return state();
@@ -289,6 +395,7 @@ function manager(win, available, tor, allowDev) {
       if (ext) {
         closeWindows();
         api.removeExtension(ext.id);
+        icons.delete(ext.id);
       }
       const loaded = await api.loadExtension(folder, {
         allowFileAccess: false,
@@ -297,6 +404,8 @@ function manager(win, available, tor, allowDev) {
         api.removeExtension(loaded.id);
         return state();
       }
+      icons.set(loaded.id, await readIcon(loaded));
+      notify?.();
       return state("Extensão carregada. Abra uma nova janela de teste.");
     } catch (e) {
       return state(
@@ -310,6 +419,6 @@ function manager(win, available, tor, allowDev) {
       pending = false;
     }
   });
-  return { reset };
+  return { reset, toolbar };
 }
 module.exports = { manager, review, localPage };

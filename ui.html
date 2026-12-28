@@ -3,7 +3,7 @@
   <meta charset="utf-8" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'none'; script-src 'self'; style-src 'self'"
+    content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:"
   />
   <title>AveBrowser Lite</title
   ><link rel="stylesheet" href="ui.css" />
@@ -68,6 +68,7 @@
         placeholder="Pesquisar no DuckDuckGo ou digitar endereço"
       /><button title="Ir" type="submit">➜</button>
     </form>
+    <div id="extBar" class="extBar" role="group" aria-label="Extensões"></div>
     <button data-a="star" title="Favoritar nesta sessão">☆</button
     ><button
       id="desk"

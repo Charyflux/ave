@@ -161,6 +161,7 @@ ave.listen((s) => {
   vulnBtn.title = s.vuln.score
     ? `Vuln Scanner — score de risco ${s.vuln.score} (${s.vuln.secrets.length} secrets, ${s.vuln.eol.length} EOL, ${s.vuln.headerIssues.length} headers)`
     : "Vuln Scanner — análise defensiva profunda";
+  renderExtBar(s.extensionsBar || []);
   const strict = ["strict", "amnesic"].includes(s.settings.profile) || s.tor;
   input.placeholder = strict ? "Digite o endereço do site" : "Pesquisar no DuckDuckGo ou digitar endereço";
   badge.disabled = s.privacy.hardened || s.tor;
@@ -316,6 +317,45 @@ ave.listen((s) => {
   if ($("#message").textContent !== message)
     $("#message").textContent = message;
 });
+let extBarKey = "";
+function renderExtBar(list) {
+  const bar = $("#extBar");
+  const key = list.map((e) => e.id + ":" + (e.icon ? "1" : "0")).join(",");
+  if (key === extBarKey) return;
+  extBarKey = key;
+  bar.replaceChildren();
+  for (const e of list) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.title = e.name;
+    b.setAttribute("aria-label", e.name);
+    if (e.icon) {
+      const img = document.createElement("img");
+      img.src = e.icon;
+      img.alt = "";
+      b.append(img);
+    } else {
+      const fb = document.createElement("span");
+      fb.className = "extFallback";
+      fb.textContent = (e.name || "?").trim().slice(0, 1);
+      b.append(fb);
+    }
+    if (e.popup) {
+      b.onclick = () => {
+        const rect = b.getBoundingClientRect();
+        ave.extensions("popup", {
+          id: e.id,
+          x: Math.round(window.screenX + rect.right),
+          y: Math.round(window.screenY + rect.bottom + 4),
+        });
+      };
+    } else {
+      b.disabled = true;
+      b.title = e.name + " — sem popup próprio";
+    }
+    bar.append(b);
+  }
+}
 async function manageExt(op, value) {
   const box = $("#extensions");
   $("#extMessage").textContent =

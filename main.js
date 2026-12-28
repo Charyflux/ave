@@ -1039,6 +1039,7 @@ function render(focus = false) {
     scraperEnabled: Scraper.canUse(settings.profile, tor),
     focus,
     autoStats: autoInfo,
+    extensionsBar: extensions ? extensions.toolbar() : [],
   });
 }
 function layout() {
@@ -1729,9 +1730,10 @@ app
     keys(win.webContents);
     extensions = require("./extensions").manager(
       win,
-      () => panel === "extensions" && !busy && !closing,
+      () => !busy && !closing,
       () => tor,
       () => profileFor(settings.profile).dev && !tor,
+      render,
     );
     workspace = require("./workspace.main")({
       win,
