@@ -2,13 +2,13 @@
 
 <div align="center">
 
-**AveBrowser Lite 4.1.0 · Privacy Center com três perfis**
+**AveBrowser Lite 5.0.0 · Privacy Edition**
 
 Electron 45.7.0 · Windows x64 · Linux pelo código-fonte · Experimental
 
 [![Instalador Windows](https://github.com/Charyflux/ave/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/Charyflux/ave/actions/workflows/windows.yml)
 
-**[⬇ Baixar para Windows x64](https://github.com/Charyflux/ave/actions/runs/49645329856)** · [Todas as compilações](https://github.com/Charyflux/ave/actions/workflows/windows.yml)
+**[⬇ Baixar para Windows x64](https://github.com/Charyflux/ave/actions/workflows/windows.yml)** · [Todas as compilações](https://github.com/Charyflux/ave/actions/workflows/windows.yml)
 
 [Instalação](#instalação) · [Primeiros passos](#primeiros-passos) · [Privacy Center](#privacy-center) · [AveWorkspace](#aveworkspace) · [Extensões](#extensões-locais-e-modo-desenvolvedor) · [Privacidade](#privacidade) · [Ajuda](#ajuda)
 
@@ -25,7 +25,7 @@ O AveBrowser Lite é um navegador desktop experimental baseado em Electron/Chrom
 
 | Recurso | Descrição |
 |---|---|
-| Privacy Center | Métricas de bloqueios, três perfis de privacidade, permissões e renovação de sessão |
+| Privacy Center | Métricas de bloqueios, quatro perfis de privacidade, permissões e renovação de sessão |
 | Privacy Shield | Filtro de rastreadores, remoção de cabeçalhos de cookies de outros hosts e limpeza de parâmetros publicitários conhecidos |
 | Sessão temporária | Abas privadas compartilham um perfil em memória, com cache HTTP persistente desativado |
 | Proteção local contra phishing | Indicadores e avisos sobre alguns sinais de risco; consulta externa de reputação opcional conforme o perfil |
@@ -50,37 +50,31 @@ Não é necessário instalar Git, Node.js, npm, Tor ou VPN para utilizar o insta
 
 ### Windows x64
 
-**Fazer download do instalador (versão de 15/12/2026)**
+**Fazer download da versão 5.0 (Windows x64)**
 
-1. Abra a [página do instalador Windows](https://github.com/Charyflux/ave/actions/runs/49645329856).
+1. Abra a [página do instalador Windows](https://github.com/Charyflux/ave/actions/workflows/windows.yml).
 2. Entre na sua conta GitHub, se solicitado. Confirme que a execução está marcada como bem-sucedida.
 3. Na parte inferior, em **Artifacts**, clique em **AveBrowser-Lite-Windows-x64** para baixar o ZIP.
 4. Abra a sua pasta de downloads. No ZIP, clique com o botão direito e escolha **Extrair Tudo**. Selecione uma pasta e confirme a extração.
-5. Dentro da pasta extraída, localize o instalador `.exe` do AveBrowser Lite.
+5. Dentro da pasta extraída, escolha `AveBrowser-Lite-5.0.0-setup-x64.exe` para instalar ou `AveBrowser-Lite-5.0.0-portable-x64.exe` para executar sem instalação.
 6. Verifique a origem do arquivo e faça uma verificação de segurança com o antivírus. O instalador experimental não possui assinatura digital. Caso o Windows apresente um alerta de segurança, revise o aviso e a procedência antes de decidir se deve continuar. Não desative o antivírus ou o SmartScreen.
 7. Abra o instalador, siga as etapas do assistente NSIS e escolha o diretório de instalação quando solicitado.
 8. Abra **AveBrowser Lite** pelo atalho criado ou pelo menu Iniciar, se disponível.
 
-**[⬇ Abrir página de download](https://github.com/Charyflux/ave/actions/runs/49645329856)**
+**[⬇ Abrir página de download](https://github.com/Charyflux/ave/actions/workflows/windows.yml)**
 
 > [!NOTE]
-> A compilação dessa atualização foi concluída com sucesso e o artefato foi confirmado no GitHub. O ZIP tem aproximadamente 121 MB. A expiração informada é 15/03/2027. Artefatos de Actions são temporários e podem ser removidos antes. Se o link estiver expirado ou houver uma compilação mais recente, abra [Instalador Windows — todas as execuções](https://github.com/Charyflux/ave/actions/workflows/windows.yml) e escolha uma execução bem-sucedida da branch `main`.
+> Os artefatos do GitHub Actions são temporários. Escolha a compilação bem-sucedida mais recente da branch main. A versão portátil pode utilizar diretórios temporários e dados do sistema; não é um sistema operativo live nem significa ausência de rastros.
 
 #### Verificação opcional de integridade
 
-O GitHub informa o SHA-256 abaixo para o **ZIP do artefato original** da execução de 15/12/2026. Não se aplica ao executável extraído nem a novas compilações.
-
-```text
-27ec586e2d9b92edac26f584d877a316bdad3c02551ab40d5b2eced8a74f16d0
-```
-
-Para calcular o hash, abra o PowerShell, na pasta em que salvou o ZIP, e execute (ajuste o nome se o arquivo baixado tiver outro nome).
+Compare o SHA-256 do ZIP com o digest exibido na própria execução de Actions. No PowerShell:
 
 ```powershell
 Get-FileHash -Algorithm SHA256 -Path ".\AveBrowser-Lite-Windows-x64.zip"
 ```
 
-Compare o resultado com o digest do mesmo artefato. Uma diferença exige conferir o arquivo e a origem. A correspondência verifica a integridade em relação ao artefato e não substitui uma assinatura digital.
+A correspondência confirma integridade em relação ao artefato, não uma assinatura digital.
 
 #### Instalação pelo código-fonte no Windows
 
@@ -179,9 +173,21 @@ Clique no escudo da barra de endereço para verificar os sinais de risco detecta
 
 Algumas grafias enganosas e envios HTTP sem criptografia na navegação principal geram avisos antes de prosseguir. A verificação de formulários ocorre no documento principal ao carregar e pode perder alterações posteriores. Há falsos positivos e falsos negativos; o verde não certifica o site. Quando permitida, a consulta de reputação envia o nome do site ao Google Safe Browsing, sem caminho ou parâmetros. Evite consultar domínios internos.
 
+## Novidades da versão 5.0
+
+- **Ave Network Shield**: escolha o proxy local obrigatório em 127.0.0.1:9050 no Privacy Center. A configuração SOCKS5 não tem fallback direto; cada pedido de rede observado pela sessão é verificado pela resolução de proxy. A troca encerra sessões e ferramentas externas. O Tor não é incluído e não é iniciado automaticamente.
+- **Verificar rota**: em modo proxy, consulta explicitamente o serviço oficial de verificação do Tor. Não guarda o IP devolvido. Uma confirmação só prova aquela consulta; não comprova DNS, WebRTC, todos os processos ou resistência a fingerprinting.
+- **Amnésico**: partições de memória independentes por aba; JavaScript e WebGL desligados, permissões sensíveis negadas, ferramentas automáticas e downloads desativados. Limpeza após 15 minutos de inatividade por defeito. Sites dependentes de JavaScript podem não funcionar. Isolamento por aba não equivale a isolamento por primeira parte; navegações dentro da mesma aba podem partilhar dados.
+- **CVE Scanner**: consultas NVD exclusivamente pela sessão Chromium, apenas no perfil Padrão sem proxy obrigatório e sem base local. A base local aceita JSON NVD 2.0 com até 24 MiB/20 mil registos; procura CPEs exatos em memória, não interpreta todos os intervalos/configurações e não garante cobertura. Não há base incluída. As correspondências são candidatos a verificar, não prova de vulnerabilidade.
+- **Secure Vault**: encriptação de ficheiros até 16 MiB via AES-256-GCM (salt e nonce aleatórios, chave derivada por scrypt). Palavra-passe com mínimo de 12 caracteres. Não substitui ficheiros existentes, não apaga o original e não recupera senhas. Exportações desencriptadas permanecem no disco.
+- **Portable**: edição Windows sem instalação; não impede arquivos temporários do sistema, swap, backups ou registros de rede.
+- **Privacy Center**: estado real do perfil, rota, isolamento, política WebRTC, consultas NVD e contadores. Nenhum modo garante anonimato, apagamento forense ou equivalência a Tails/Tor Browser.
+
+Use Tor Browser oficial quando precisar das suas garantias específicas. A proteção contra fingerprinting do AveBrowser é limitada à redução de APIs (JavaScript/WebGL no perfil Amnésico), não inclui as modificações do Tor Browser. A aplicação não instala firewall nem testa vazamentos de DNS externos.
+
 ## Privacy Center
 
-O perfil inicial é **Padrão** a cada abertura. Para mudar, clique no perfil no topo, escolha outro e confirme. Salve trabalhos antes de trocar. A troca encerra a sessão, inclusive o Workspace, favoritos e regras adicionais. Renovar a sessão mantém o perfil escolhido até sair.
+O perfil inicial é **Padrão** a cada abertura, exceto com a opção `--amnesic`. Para mudar, clique no perfil no topo, escolha outro e confirme. Salve trabalhos antes de trocar. A troca encerra a sessão, inclusive o Workspace, favoritos e regras adicionais. Renovar a sessão mantém o perfil escolhido até sair.
 
 | Controle | Padrão | Privado | Restrito |
 |---|---|---|---|
@@ -192,7 +198,7 @@ O perfil inicial é **Padrão** a cada abertura. Para mudar, clique no perfil no
 | DEV | Só sem Tor | Desativado | Desativado |
 | Downloads | Aviso na janela de destino | Confirmação adicional | Confirmação adicional |
 
-As três opções mantêm a filtragem de cookies HTTP entre hosts. O perfil Restrito mantém a limpeza de parâmetros publicitários ligada. A navegação normal continua conectada à internet. As restrições de serviços se aplicam aos comandos do aplicativo, não ao conteúdo carregado por sites. Nenhum perfil garante anonimato.
+Os quatro perfis mantêm a filtragem de cookies HTTP entre hosts. O perfil Restrito mantém a limpeza de parâmetros publicitários ligada. A navegação normal continua conectada à internet. As restrições de serviços se aplicam aos comandos do aplicativo, não ao conteúdo carregado por sites. Nenhum perfil garante anonimato.
 
 Em **Domínios bloqueados nesta sessão**, cole até 300 domínios ASCII separados por espaços ou linhas e clique em **Aplicar lista**. A lista complementa as regras internas para novas requisições. Aplique o campo vazio para remover os extras. Não há atualização remota. Os totais do relatório incluem bloqueios anteriores da mesma sessão.
 
@@ -303,7 +309,7 @@ O menu nativo acompanha o tema do sistema. A pesquisa pela barra usa DuckDuckGo 
 
 Por padrão, o Lite segue as configurações de rede do sistema. Se você usa uma VPN externa, a cobertura depende das regras dela. Verifique a conexão no aplicativo da VPN. O Lite não instala nem controla uma VPN.
 
-O modo opcional `npm run tor` solicita um proxy SOCKS5 local em `127.0.0.1:9050`. Requer um serviço externo já em execução. Na versão instalada, a opção equivalente é `--tor`. A indicação no topo mostra a configuração solicitada. O app não verifica a identidade do proxy nem confirma o circuito. A conexão Tor ainda não foi validada. Para anonimato, use o Tor Browser oficial, com suas proteções próprias. O AveBrowser não implementa as mesmas garantias de isolamento e resistência a fingerprinting.
+O modo opcional `npm run tor` ou `--tor` inicia com proxy SOCKS5 local obrigatório em `127.0.0.1:9050`; também pode alterar a rota pelo Privacy Center. É necessário um serviço externo em execução. O botão Verificar rota verifica a resolução da sessão e consulta o serviço Tor mediante ação explícita. Não há garantia de anonimato ou cobertura de todo o sistema; use o Tor Browser oficial para as proteções próprias desse navegador.
 
 > [!NOTE]
 > O Lite não garante anonimato nem apagamento forense. Para as proteções específicas do Tor Browser, consulte o [projeto oficial](https://www.torproject.org/download/).
@@ -312,7 +318,7 @@ O modo opcional `npm run tor` solicita um proxy SOCKS5 local em `127.0.0.1:9050`
 
 | Problema | O que verificar |
 |---|---|
-| Não encontro o instalador | Abra a [execução bem-sucedida](https://github.com/Charyflux/ave/actions/runs/49645329856), entre no GitHub e procure **Artifacts**. Se expirou, escolha a última execução bem-sucedida da branch main |
+| Não encontro o instalador | Abra a [execução bem-sucedida](https://github.com/Charyflux/ave/actions/workflows/windows.yml), entre no GitHub e procure **Artifacts**. Se expirou, escolha a última execução bem-sucedida da branch main |
 | O Windows alerta sobre o aplicativo | O executável não possui assinatura digital. Confirme a origem, verifique a integridade e mantenha as proteções do sistema |
 | O aplicativo não inicia pelo código-fonte | Verifique Node.js 24, npm, conexão para instalação das dependências e a presença de `package.json` na pasta atual |
 | O Linux informa uma biblioteca ausente | Consulte os pacotes e orientações da sua distribuição para Electron. Use uma sessão gráfica e preserve o sandbox |

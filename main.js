@@ -3,6 +3,9 @@ const AveSecrets = require("./secrets.js");
 const AveCves = require("./cves.js");
 const AveLinks = require("./linkgrabber.js");
 const AveVuln = require("./vulnscan.js");
+const Privacy = require("./privacy.js");
+const Vault = require("./vault.js");
+const fs = require("node:fs/promises");
 let workspace, extensions;
 let warningOpen = false;
 const {
@@ -34,23 +37,47 @@ const AUTO_SCAN_MUTATION_DELAY = 5000;
 const AUTO_SCAN_CVE_INTERVAL = 20000;
 const AUTO_OBSERVER_DELAY = 3000;
 const AUTO_CONSOLE_PREFIX = "[AveBrowser] signal:";
-const tor = process.argv.includes("--tor");
-if (tor) {
-  app.commandLine.appendSwitch("disable-quic");
-  app.commandLine.appendSwitch(
-    "force-webrtc-ip-handling-policy",
-    "disable_non_proxied_udp",
-  );
+let tor = process.argv.includes("--tor");
+app.commandLine.appendSwitch("disable-quic");
+app.commandLine.appendSwitch("disable-background-networking");
+const activeSessions = new Set();
+const sessionMeta = new WeakMap();
+let cveAbort = new AbortController();
+let cveClient = AveCves.createOfflineClient(null);
+let offlineIndex = null;
+let routeReport = { message: "Ainda não verificado", status: "idle" };
+let networkBlocked = 0, privacyOperation = false;
+function onlineCves() { return !offlineIndex && Privacy.allowsOnlineCves(settings.profile, tor); }
+function cveAvailable() { return onlineCves() || !!offlineIndex; }
+function resetCveClient() {
+  cveAbort.abort();
+  cveAbort = new AbortController();
+  const ses = privateSession, signal = cveAbort.signal;
+  cveClient = onlineCves() ? AveCves.createClient(p => Privacy.nvdRequest(ses, p, signal))
+    : AveCves.createOfflineClient(offlineIndex);
+}
+function liveDocument(tab, id) {
+  return !closing && !busy && tabs.includes(tab) && tab.documentId === id && !tab.view.webContents.isDestroyed();
+}
+function resetFindings() {
+  scanQueue.clear(); scanCache.clear(); autoScanState.clear(); blockedDomains.clear();
+  secretFindings.clear(); cveFindings.clear(); linkFindings.clear(); vulnFindings.clear();
+  recentCvesCache = { items: [], fetchedAt: 0 }; phpCvesCache = { items: [], fetchedAt: 0 };
+}
+async function cleanSession(ses) {
+  activeSessions.delete(ses);
+  const outcomes = await Promise.allSettled(["closeAllConnections", "clearAuthCache", "clearCache", "clearStorageData", "clearHostResolverCache", "clearCodeCaches"].map(method => Promise.resolve().then(() => typeof ses[method] === "function" ? (method === "clearCodeCaches" ? ses[method]({}) : ses[method]()) : undefined)));
+  return outcomes.every(x => x.status === "fulfilled");
 }
 const ask = new Set(),
   report = new Map();
 let rules = [];
-const settings = { profile: "standard", minutes: 0, history: true, clean: true, notifyCves: true, notifyVuln: true };
+const settings = { profile: process.argv.includes("--amnesic") ? "amnesic" : "standard", minutes: process.argv.includes("--amnesic") ? 15 : 0, history: !process.argv.includes("--amnesic"), clean: true, notifyCves: true, notifyVuln: true };
 let latched = false,
   warningSeconds = 0,
   idleError = false;
 function tick() {
-  if (closing || busy || !settings.minutes) return;
+  if (closing || busy || privacyOperation || !settings.minutes) return;
   try {
     const next = idleStatus(
       settings.minutes,
@@ -89,7 +116,7 @@ let autoScanState = new Map();
 let documentSerial = 0;
 
 function queueScan(tab, reason = "manual") {
-  if (!tab || !tab.documentId) return;
+  if (!tab || !tab.documentId || !liveDocument(tab, tab.documentId) || Privacy.hardened(settings.profile)) return;
   const id = tab.documentId;
   const entry = scanQueue.get(id) || { reasons: new Set(), lastQueued: 0 };
   entry.reasons.add(reason);
@@ -110,6 +137,7 @@ function cancelAutoState(tab) {
   scanCache.delete(`${tab.documentId}-cve`);
   autoScanState.delete(tab.documentId);
   scanQueue.delete(tab.documentId);
+  secretFindings.delete(tab.documentId); cveFindings.delete(tab.documentId); linkFindings.delete(tab.documentId); vulnFindings.delete(tab.documentId);
 }
 
 async function runScanLoop() {
@@ -120,7 +148,7 @@ async function runScanLoop() {
     const [id, info] = next;
     scanQueue.delete(id);
     const tab = info.tab;
-    if (!tab || tab.documentId !== id || tab.view.webContents.isDestroyed()) continue;
+    if (!tab || !liveDocument(tab, id)) continue;
     updateAutoState(id, { status: "scanning", reason: [...info.reasons].join(", ") });
     const startedAt = Date.now();
     await Promise.allSettled([scanLinksTab(tab), scanVulnTab(tab), scanCveTab(tab)]);
@@ -178,10 +206,10 @@ function injectAutoObserver(wc) {
   ]).catch(() => {});
 }
 function allowService(owner, destination) {
-  const mode = profileFor(settings.profile).services;
+  const mode = tor ? "deny" : profileFor(settings.profile).services;
   if (mode === "deny") {
     dialog.showMessageBoxSync(owner, {
-      message: "Serviço externo desativado no perfil Restrito.",
+      message: "Serviço externo desativado neste perfil ou rota.",
       detail: "Para navegar, digite um endereço na barra.",
     });
     return false;
@@ -192,20 +220,24 @@ function allowService(owner, destination) {
     buttons: ["Cancelar", "Continuar"], defaultId: 0, cancelId: 0,
   }) === 1;
 }
-async function createSession() {
+function createSession(profile = settings.profile, required = tor) {
   const fresh = session.fromPartition("ave-memory-" + ++generation, {
     cache: false,
   });
   if (fresh.isPersistent()) throw Error("Sessão persistente");
-  await fresh.setProxy(
-    tor
-      ? { mode: "fixed_servers", proxyRules: "socks5://127.0.0.1:9050" }
-      : { mode: "system" },
-  );
+  const meta = { ready: false, required, profile };
+  sessionMeta.set(fresh, meta);
+  activeSessions.add(fresh);
+  meta.readyPromise = fresh.setProxy(Privacy.proxyConfig(required)).then(() => {
+    meta.ready = true;
+    return true;
+  }, () => false);
+  fresh.setSpellCheckerEnabled(false);
+
   fresh.setPermissionRequestHandler(async (wc, p, cb, d) => {
     const key = site(wc);
     const valid = () =>
-      fresh === privateSession &&
+      activeSessions.has(fresh) &&
       !closing &&
       !panel &&
       current?.view.webContents === wc &&
@@ -216,7 +248,7 @@ async function createSession() {
       valid() &&
       d.isMainFrame &&
       origin(d.requestingUrl) === key &&
-      canRequest(settings.profile, p)
+      !required && canRequest(settings.profile, p)
     ) {
       try {
         const answer = await dialog.showMessageBox(win, {
@@ -234,15 +266,15 @@ async function createSession() {
       } catch {}
     }
     cb(permit);
-    if (!permit && fresh === privateSession) {
+    if (!permit && activeSessions.has(fresh)) {
       denied++;
       render();
     }
   });
   fresh.setPermissionCheckHandler(() => false);
   fresh.on("will-download", (event, item) => {
-    if (fresh !== privateSession || busy || closing ||
-        (settings.profile !== "standard" && dialog.showMessageBoxSync(win, {
+    if (!activeSessions.has(fresh) || busy || closing || Privacy.hardened(profile) ||
+        ((settings.profile !== "standard" || required) && dialog.showMessageBoxSync(win, {
           type: "warning", message: "Salvar um arquivo neste computador?",
           detail: "O arquivo permanece no disco mesmo após limpar a sessão.",
           buttons: ["Cancelar", "Escolher destino"], defaultId: 0, cancelId: 0,
@@ -254,7 +286,15 @@ async function createSession() {
       title: "O arquivo ficará no disco após sair",
     });
   });
-  fresh.webRequest.onBeforeRequest((d, cb) => {
+  fresh.webRequest.onBeforeRequest(async (d, cb) => {
+    if (!activeSessions.has(fresh) || !meta.ready || busy || closing) return cb({ cancel: true });
+    if (required && !(await Privacy.routeAllowed(fresh, true, d.url))) {
+      networkBlocked++;
+      routeReport = { message: "Rota não corresponde ao SOCKS5 obrigatório. Pedido bloqueado.", status: "blocked" };
+      render();
+      return cb({ cancel: true });
+    }
+    if (!activeSessions.has(fresh) || busy || closing) return cb({ cancel: true });
     if (
       d.resourceType === "mainFrame" &&
       d.method === "GET" &&
@@ -263,7 +303,7 @@ async function createSession() {
     ) {
       const next = target(d.url, settings.clean);
       if (next !== d.url) {
-        if (fresh === privateSession) cleaned++;
+        if (activeSessions.has(fresh)) cleaned++;
         cb({ redirectURL: next });
         return;
       }
@@ -280,7 +320,7 @@ async function createSession() {
         );
       if (result?.flags.length) {
         const tab = tabs.find((t) => t.view.webContents.id === d.webContentsId);
-        if (!tab || closing || fresh !== privateSession || warningOpen)
+        if (!tab || closing || !activeSessions.has(fresh) || warningOpen)
           return cb({ cancel: true });
         warningOpen = true;
         dialog
@@ -306,7 +346,7 @@ async function createSession() {
           .then((allow) => {
             warningOpen = false;
             const active =
-              !closing && fresh === privateSession && tabs.includes(tab);
+              !closing && !busy && activeSessions.has(fresh) && tabs.includes(tab);
             cb({ cancel: !allow || !active });
             if (!allow && active) {
               const previous = tab.view.webContents.getURL();
@@ -325,7 +365,7 @@ async function createSession() {
     const rule = ruleFor(d.url, rules);
     const cancel = !!rule;
     cb({ cancel });
-    if (cancel && fresh === privateSession) {
+    if (cancel && activeSessions.has(fresh)) {
       report.set(rule, (report.get(rule) || 0) + 1);
       count++;
       render();
@@ -342,7 +382,7 @@ async function createSession() {
     const result = strip(headers, name);
     cb({ [field]: result });
     if (
-      fresh === privateSession &&
+      activeSessions.has(fresh) &&
       Object.keys(headers).length !== Object.keys(result).length
     ) {
       filtered++;
@@ -371,61 +411,49 @@ async function createSession() {
   });
   return fresh;
 }
-async function renew(automatic = false, nextProfile = settings.profile) {
-  if (busy || (!panel && !automatic)) return;
+async function renew(automatic = false, nextProfile = settings.profile, nextTor = tor) {
+  if (busy || privacyOperation || (!panel && !automatic)) return;
   busy = true;
   render();
+  cveAbort.abort();
+  const old = [...activeSessions];
+  activeSessions.clear();
   try {
-    const fresh = await createSession();
-    if (closing) return;
-    const previous = privateSession;
     const devClean = await extensions.reset().then(() => true, () => false);
     workspace.reset();
     closeSources();
-    if (settings.profile !== nextProfile) {
-      settings.profile = nextProfile;
-      settings.history = nextProfile === "standard";
-      settings.clean = true;
-    }
-    rules = [];
-    privateSession = fresh;
-    ask.clear();
-    report.clear();
-    warningSeconds = 0;
-    filtered = cleaned = 0;
-    current = null;
     for (const t of tabs.splice(0)) {
       win.contentView.removeChildView(t.view);
       t.view.webContents.close();
     }
-    recent.length = 0;
-    favorites.clear();
-    secretFindings.clear();
-    cveFindings.clear();
-    linkFindings.clear();
-    vulnFindings.clear();
-    count = 0;
-    denied = 0;
+    if (closing) { await Promise.all(old.map(cleanSession)); return; }
+    if (settings.profile !== nextProfile) {
+      settings.profile = nextProfile;
+      settings.history = nextProfile === "standard";
+      settings.clean = true;
+      if (Privacy.hardened(nextProfile)) settings.minutes = 15;
+    }
+    tor = nextTor;
+    if (tor) settings.history = false;
+    current = null;
+    offlineIndex = null;
+    resetFindings();
+    rules = []; ask.clear(); report.clear(); recent.length = 0; favorites.clear();
+    count = denied = filtered = cleaned = warningSeconds = networkBlocked = 0;
+    routeReport = { message: "Ainda não verificado", status: "idle" };
+    privateSession = createSession();
+    await sessionMeta.get(privateSession).readyPromise;
+    resetCveClient();
+    const results = await Promise.all(old.map(cleanSession));
+    if (closing) return;
     panel = false;
     busy = false;
     add();
-    const results = await Promise.allSettled([
-      previous.closeAllConnections(),
-      previous.clearAuthCache(),
-      previous.clearCache(),
-      previous.clearStorageData(),
-    ]);
-    if (!closing && (!devClean || results.some((r) => r.status === "rejected")))
-      dialog.showErrorBox(
-        "Limpeza parcial",
-        "A nova sessão foi isolada. Feche o aplicativo para descartar a sessão anterior.",
-      );
+    if (!devClean || results.some(x => !x))
+      dialog.showErrorBox("Limpeza parcial", "As sessões antigas foram desativadas. Feche o aplicativo se precisar descartar os dados residuais.");
   } catch {
-    if (!closing)
-      dialog.showErrorBox(
-        "Nova sessão indisponível",
-        "Feche e reabra o navegador para iniciar outra sessão.",
-      );
+    await Promise.allSettled(old.map(cleanSession));
+    if (!closing) dialog.showErrorBox("Nova sessão indisponível", "Feche e reabra o navegador.");
   } finally {
     busy = false;
     if (!closing) render();
@@ -441,11 +469,10 @@ const tabs = [],
   favorites = new Set(),
   recent = [];
 async function scanTab(t) {
-  if (settings.profile !== "standard") return;
+  if (settings.profile !== "standard" || tor) return;
   if (!t || !t.view || t.view.webContents.isDestroyed()) return;
   const wc = t.view.webContents;
   const url = wc.getURL();
-    vulnFindings.set(t.documentId, { url, scanInfo: { skipped: true }, scannedAt: Date.now() });
   const id = t.documentId;
   if (!id) return;
   try {
@@ -486,12 +513,14 @@ async function scanTab(t) {
         })()`,
       },
     ]);
+    if (!liveDocument(t, id)) return;
     const findings = AveSecrets.scanSources(collected);
     const result = { url, findings, scannedAt: Date.now() };
     secretFindings.set(id, result);
     updateAutoState(id, { secretsAt: Date.now(), secretsCount: findings.length });
     if (current === t) render();
   } catch {
+    if (!liveDocument(t, id)) return;
     secretFindings.set(id, { url, findings: [], scannedAt: Date.now() });
     updateAutoState(id, { secretsAt: Date.now(), secretsCount: 0 });
   }
@@ -512,14 +541,8 @@ function getSecrets(t) {
 }
 async function scanCveTab(t) {
   if (!t || !t.view || t.view.webContents.isDestroyed()) return;
-  if (settings.profile !== "standard" || !settings.notifyCves) {
-    scanCache.delete(`${t.documentId}-cve`);
-    return;
-  }
-  if (settings.profile !== "standard") {
-    scanCache.delete(`${t.documentId}-cve`);
-    return;
-  }
+  if (!cveAvailable() || !settings.notifyCves || Privacy.hardened(settings.profile)) return;
+  const client = cveClient;
   const wc = t.view.webContents;
   const url = wc.getURL();
   if (!url || !url.startsWith("http")) return;
@@ -574,7 +597,9 @@ async function scanCveTab(t) {
       // Serializa headers em formato similar ao HTTP para deteccao
       Object.entries(httpHeaders).map(([k, v]) => k + ": " + v).join("\n"),
     ].join("\n");
-    const result = await AveCves.scanPage(combinedText, httpHeaders, url);
+    if (!liveDocument(t, id) || client !== cveClient) return;
+    const result = await client.scanPage(combinedText, httpHeaders);
+    if (!liveDocument(t, id) || client !== cveClient) return;
     const now = Date.now();
     const stored = { url, ...result, scannedAt: now };
     cveFindings.set(id, stored);
@@ -583,6 +608,7 @@ async function scanCveTab(t) {
     if (result.cves && result.cves.length) cveNotify(url, result);
     if (current === t) render();
   } catch {
+    if (!liveDocument(t, id) || client !== cveClient) return;
     cveFindings.set(id, { url, technologies: [], cves: [], grouped: [], scannedAt: Date.now() });
   }
 }
@@ -625,10 +651,13 @@ function getCves(t) {
   };
 }
 async function loadRecentCves() {
+  if (!onlineCves() || busy || closing) return [];
+  const client = cveClient;
   const now = Date.now();
   if (now - recentCvesCache.fetchedAt < 1000 * 60 * 60) return recentCvesCache.items;
   try {
-    const items = await AveCves.getRecentCves({ days: 30, limit: 20 });
+    const items = await client.getRecentCves({ days: 30, limit: 20 });
+    if (client !== cveClient || busy || closing) return [];
     recentCvesCache = { items, fetchedAt: now };
     if (panel === "cves" && current) render();
     return items;
@@ -637,10 +666,13 @@ async function loadRecentCves() {
   }
 }
 async function loadPhpCves() {
+  if (!onlineCves() || busy || closing) return [];
+  const client = cveClient;
   const now = Date.now();
   if (now - phpCvesCache.fetchedAt < 1000 * 60 * 60) return phpCvesCache.items;
   try {
-    const items = await AveCves.getPhpCves({ limit: 20 });
+    const items = await client.getPhpCves({ limit: 20 });
+    if (client !== cveClient || busy || closing) return [];
     phpCvesCache = { items, fetchedAt: now };
     if (panel === "cves" && current) render();
     return items;
@@ -649,6 +681,8 @@ async function loadPhpCves() {
   }
 }
 async function scanVulnTab(t) {
+  if (Privacy.hardened(settings.profile)) return;
+  const client = cveClient;
   if (!t || !t.view || t.view.webContents.isDestroyed()) return;
   const wc = t.view.webContents;
   const url = wc.getURL();
@@ -714,9 +748,11 @@ async function scanVulnTab(t) {
       Object.entries(httpHeaders).map(([k, v]) => k + ": " + v).join("\n"),
     ].join("\n");
     // 1. Detectar CVEs
-    const cveResult = settings.profile === "standard"
-      ? await AveCves.scanPage(combinedText, httpHeaders, url)
-      : { technologies: [], cves: [], grouped: [], scanInfo: { skipped: "profile" } };
+    if (!liveDocument(t, id) || client !== cveClient) return;
+    const cveResult = cveAvailable()
+      ? await client.scanPage(combinedText, httpHeaders)
+      : { technologies: AveCves.detectTechnologies(combinedText, httpHeaders), cves: [], grouped: [], scanInfo: { skipped: "profile" } };
+    if (!liveDocument(t, id) || client !== cveClient) return;
     // 2. Verificar EOL
     const eolFindings = [];
     for (const tech of cveResult.technologies || []) {
@@ -767,6 +803,7 @@ async function scanVulnTab(t) {
     }
     if (current === t) render();
   } catch {
+    if (!liveDocument(t, id) || client !== cveClient) return;
     vulnFindings.set(id, { url, technologies: [], cves: [], grouped: [], eolFindings: [], secrets: [], headerIssues: [], exposedIndicators: [], queryFindings: [], riskScore: 0, scannedAt: Date.now() });
   }
 }
@@ -803,6 +840,7 @@ function getVuln(t) {
   };
 }
 async function scanLinksTab(t) {
+  if (Privacy.hardened(settings.profile)) return;
   if (!t || !t.view || t.view.webContents.isDestroyed()) return;
   const wc = t.view.webContents;
   const url = wc.getURL();
@@ -817,6 +855,7 @@ async function scanLinksTab(t) {
   const htmlSnapshot = await wc.executeJavaScriptInIsolatedWorld(1007, [
     { code: "document.documentElement.outerHTML.slice(0, 200000);" },
   ]).catch(() => "");
+  if (!liveDocument(t, id)) return;
   const htmlHash = typeof htmlSnapshot === "string" ? htmlSnapshot.length : 0;
   if (cached && cached.url === url && cached.hash === htmlHash && Date.now() - cached.scannedAt < AUTO_SCAN_MIN_INTERVAL) {
     linkFindings.set(id, cached.result);
@@ -856,15 +895,17 @@ async function scanLinksTab(t) {
         })()`,
       },
     ]);
+    if (!liveDocument(t, id)) return;
     const links = AveLinks.extractLinks({ html, location, baseURI });
     const result = { url, html, links, iframes: iframes || [], scannedAt: Date.now() };
-    linkFindings.set(t.documentId, result);
+    linkFindings.set(id, result);
     const now = Date.now();
     scanCache.set(cacheKey, { url, result, hash: htmlHash, scannedAt: now });
     updateAutoState(id, { linksAt: now, linksCount: result.links.length, linksReason: "full" });
     if (current === t) render();
   } catch {
-    linkFindings.set(t.documentId, { url, html: "", links: [], iframes: [], scannedAt: Date.now() });
+    if (!liveDocument(t, id)) return;
+    linkFindings.set(id, { url, html: "", links: [], iframes: [], scannedAt: Date.now() });
   }
 }
 function getLinks(t) {
@@ -931,6 +972,7 @@ function protection(t) {
   };
 }
 function updateAutoState(id, info) {
+  if (closing || busy || !tabs.some(t => t.documentId === id)) return;
   const prev = autoScanState.get(id) || {};
   const next = { ...prev, ...info };
   autoScanState.set(id, next);
@@ -975,6 +1017,14 @@ function render(focus = false) {
     visits: recent.length,
     saved: favorites.size,
     tor,
+    privacy: {
+      required: tor, report: routeReport, networkBlocked, operation: privacyOperation,
+      isolated: Privacy.isolated(settings.profile, tor), hardened: Privacy.hardened(settings.profile),
+      onlineCves: onlineCves(), offlineCount: offlineIndex?.count || 0,
+      offlineLoaded: !!offlineIndex, cveAvailable: cveAvailable(),
+      ready: !!sessionMeta.get(current.view.webContents.session)?.ready,
+      webrtc: current.view.webContents.getWebRTCIPHandlingPolicy?.() || "não consultado"
+    },
     focus,
     autoStats: autoInfo,
   });
@@ -1004,7 +1054,7 @@ function closeSources() {
   for (const w of sources) w.destroy();
 }
 function source(url) {
-  if (!web(url)) return;
+  if (!web(url) || Privacy.hardened(settings.profile)) return;
   const child = new BrowserWindow({
     icon: APP_ICON,
     parent: win,
@@ -1013,11 +1063,12 @@ function source(url) {
     autoHideMenuBar: true,
     title: "Código-fonte",
     webPreferences: {
-      session: privateSession,
+      session: current.view.webContents.session,
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
       javascript: false,
+      spellcheck: false,
       devTools: false,
     },
   });
@@ -1111,14 +1162,14 @@ function context(owner, wc, tab) {
     );
     if (tab && web(url)) {
       sep();
-      item("Imprimir…", () => wc.print({ silent: false }), true, "CmdOrCtrl+P");
+      if (!Privacy.hardened(settings.profile)) item("Imprimir…", () => wc.print({ silent: false }), true, "CmdOrCtrl+P");
       item(
         "Ver código-fonte da página",
         () => source(url),
         true,
         "CmdOrCtrl+U",
       );
-      item("Inspecionar", () => wc.inspectElement(p.x, p.y));
+      if (!tor && !Privacy.hardened(settings.profile)) item("Inspecionar", () => wc.inspectElement(p.x, p.y));
     }
     Menu.buildFromTemplate(items).popup({ window: owner });
   });
@@ -1135,7 +1186,7 @@ function keys(wc) {
     ) {
       e.preventDefault();
       const page = current.view.webContents;
-      if (k.key.toLowerCase() === "p") page.print({ silent: false });
+      if (k.key.toLowerCase() === "p") { if (!Privacy.hardened(settings.profile)) page.print({ silent: false }); }
       else source(page.getURL());
       return;
     }
@@ -1159,9 +1210,11 @@ function keys(wc) {
   });
 }
 function add() {
+  const tabSession = Privacy.isolated(settings.profile, tor) ? createSession() : privateSession;
   const view = new WebContentsView({
     webPreferences: {
-      session: privateSession,
+      session: tabSession,
+      ...Privacy.sensitivePrefs(settings.profile, tor),
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
@@ -1172,6 +1225,7 @@ function add() {
   tabs.push(t);
   win.contentView.addChildView(view);
   const wc = view.webContents;
+  if (tor || Privacy.hardened(settings.profile)) wc.setWebRTCIPHandlingPolicy("disable_non_proxied_udp");
   keys(wc);
   context(win, wc, t);
   wc.setWindowOpenHandler(({ url }) => {
@@ -1202,12 +1256,7 @@ function add() {
     t.formRisk = null;
     const oldId = t.documentId;
     t.documentId = ++documentSerial;
-    if (oldId) {
-      scanCache.delete(`${oldId}-links`);
-      scanCache.delete(`${oldId}-vuln`);
-      scanCache.delete(`${oldId}-cve`);
-      autoScanState.delete(oldId);
-    }
+    if (oldId) cancelAutoState({ documentId: oldId });
     update(url);
   });
   wc.on("did-start-loading", () => {
@@ -1219,7 +1268,7 @@ function add() {
   });
   wc.on("dom-ready", async () => {
     const id = t.documentId;
-    if (!id) return;
+    if (!id || Privacy.hardened(settings.profile)) return;
     const [risk] = await Promise.all([
       wc.executeJavaScriptInIsolatedWorld(1001, [
         {
@@ -1242,6 +1291,7 @@ function add() {
   });
   wc.on("console-message", (event, level, message) => {
     try {
+      if (Privacy.hardened(settings.profile)) return;
       if (!message.startsWith(AUTO_CONSOLE_PREFIX)) return;
       const parts = message.replace(AUTO_CONSOLE_PREFIX, "").trim().split(/\s+/);
       const type = parts.shift();
@@ -1275,10 +1325,127 @@ function navigate(url) {
   current.error = "";
   layout();
   render();
-  current.view.webContents.loadURL(url).catch(() => {});
+  const tab = current, wc = tab.view.webContents;
+  const token = (tab.navigationToken || 0) + 1;
+  tab.navigationToken = token;
+  sessionMeta.get(wc.session).readyPromise.then(ready => {
+    if (!tabs.includes(tab) || wc.isDestroyed() || tab.navigationToken !== token || busy || closing) return;
+    if (!ready) {
+      tab.error = "Não foi possível configurar a rede. Navegação bloqueada.";
+      if (current === tab) { layout(); render(); }
+      return;
+    }
+    wc.loadURL(url).catch(() => {});
+  });
 }
+async function checkRoute() {
+  if (privacyOperation || busy || closing || !current) return;
+  privacyOperation = true;
+  const ses = current.view.webContents.session;
+  routeReport = { message: "A verificar a configuração…", status: "checking" };
+  render();
+  try {
+    if (!sessionMeta.get(ses)?.ready) throw Error("Rede não configurada.");
+    if (!tor) {
+      routeReport = { message: "Rede do sistema. Nenhum IP externo consultado; DNS/WebRTC externos não testados.", status: "idle" };
+      return;
+    }
+    const result = await Privacy.inspectRoutes(ses, true);
+    if (!result.ok) throw Error("Uma ou mais rotas não usam o proxy exigido.");
+    if (!(await Privacy.routeAllowed(ses, true, Privacy.TOR_CHECK))) throw Error("Rota do teste recusada.");
+    // Explicit user action only; do not retain or show the returned external IP.
+    const response = await ses.fetch(Privacy.TOR_CHECK, {
+      credentials: "omit", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(12000)
+    });
+    const data = await Privacy.boundedJSON(response, 64 * 1024);
+    routeReport = data.IsTor === true
+      ? { message: "O serviço Tor confirmou esta consulta. Não verifica todo o tráfego, DNS ou fingerprinting.", status: "checked" }
+      : { message: "Proxy configurado, mas o serviço não identificou a saída como Tor.", status: "warning" };
+  } catch {
+    routeReport = { message: "Teste falhou ou a rota não corresponde. Verifique o serviço local; não há garantia de anonimato.", status: "blocked" };
+  } finally {
+    privacyOperation = false;
+    if (!closing) render();
+  }
+}
+async function boundedFile(file, limit) {
+  const handle = await fs.open(file, "r");
+  try {
+    const stat = await handle.stat();
+    if (!stat.isFile() || stat.size > limit) throw Error("Ficheiro inválido ou demasiado grande.");
+    const buffer = Buffer.alloc(stat.size + 1);
+    let total = 0;
+    while (total < buffer.length) {
+      const { bytesRead } = await handle.read(buffer, total, buffer.length - total, total);
+      if (!bytesRead) break;
+      total += bytesRead;
+    }
+    if (total !== stat.size) throw Error("O ficheiro mudou durante a leitura.");
+    return buffer.subarray(0, total);
+  } finally { await handle.close(); }
+}
+function installPrivacyIPC() {
+  ipcMain.handle("privacy-action", async (e, op, password) => {
+    if (closing || busy || privacyOperation || panel !== "privacy" ||
+        e.sender !== win.webContents || e.senderFrame !== win.webContents.mainFrame)
+      return { ok: false, message: "Ação indisponível." };
+    if (!["importCves", "clearCves", "encrypt", "decrypt"].includes(op))
+      return { ok: false, message: "Operação desconhecida." };
+    privacyOperation = true;
+    render();
+    let data, output;
+    try {
+      if (op === "importCves") {
+        const picked = await dialog.showOpenDialog(win, { properties: ["openFile"], filters: [{ name: "NVD JSON 2.0", extensions: ["json"] }] });
+        if (picked.canceled || closing) return { ok: false, message: "Cancelado." };
+        data = await boundedFile(picked.filePaths[0], 24 * 1024 * 1024);
+        const index = AveCves.normalizeLocal(JSON.parse(data.toString("utf8")));
+        if (!index.count) return { ok: false, message: "Nenhuma correspondência exata de CPE encontrada neste ficheiro." };
+        offlineIndex = index;
+        resetCveClient();
+        cveFindings.clear(); vulnFindings.clear(); scanCache.clear();
+        queueScan(current, "offline-import");
+        return { ok: true, message: "Importação concluída: " + index.count + " CVEs com CPE exato; apenas em memória." };
+      }
+      if (op === "clearCves") {
+        offlineIndex = null; resetCveClient();
+        cveFindings.clear(); vulnFindings.clear(); scanCache.clear();
+        return { ok: true, message: "Índice local removido." };
+      }
+      if (!Vault.passwordOK(password)) return { ok: false, message: "Use pelo menos 12 caracteres e até 1024 bytes." };
+      const encrypt = op === "encrypt";
+      const chosen = await dialog.showOpenDialog(win, {
+        properties: ["openFile"],
+        ...(encrypt ? {} : { filters: [{ name: "Cofre Ave", extensions: ["avevault"] }] })
+      });
+      if (chosen.canceled || closing) return { ok: false, message: "Cancelado." };
+      data = await boundedFile(chosen.filePaths[0], Vault.LIMIT + (encrypt ? 0 : 128));
+      output = await (encrypt ? Vault.seal(data, password) : Vault.unseal(data, password));
+      if (closing) return { ok: false, message: "Cancelado." };
+      const chosenOut = await dialog.showSaveDialog(win, {
+        title: encrypt ? "Guardar cofre encriptado (original permanece)" : "Exportar cópia desencriptada (permanece no disco)",
+        defaultPath: encrypt ? "documento.avevault" : "ficheiro-recuperado",
+        ...(encrypt ? { filters: [{ name: "Cofre Ave", extensions: ["avevault"] }] } : {})
+      });
+      if (chosenOut.canceled || !chosenOut.filePath || closing) return { ok: false, message: "Cancelado." };
+      // Never replace an existing file, even if a save dialog offers to do so.
+      await fs.writeFile(chosenOut.filePath, output, { flag: "wx", mode: 0o600 });
+      return { ok: true, message: encrypt ? "Cofre criado. O original não foi apagado." : "Cópia recuperada. O ficheiro está desencriptado no disco." };
+    } catch (error) {
+      return { ok: false, message: error.code === "EEXIST" ? "O destino já existe. Escolha um novo nome." :
+        op === "importCves" ? "JSON inválido ou demasiado grande. Use o formato NVD 2.0." :
+        op === "decrypt" ? "Não foi possível abrir o cofre. Verifique a palavra-passe e o formato." :
+        "Operação falhou. Verifique permissões, formato e tamanho." };
+    } finally {
+      data?.fill(0); output?.fill(0);
+      privacyOperation = false;
+      if (!closing) render();
+    }
+  });
+}
+
 function run(action, value) {
-  if (closing || !current) return;
+  if (closing || !current || privacyOperation) return;
   const wc = current.view.webContents,
     h = wc.navigationHistory;
   if (
@@ -1290,12 +1457,25 @@ function run(action, value) {
         "renew",
         "exit",
         "permission",
-        "settings", "profile", "rules",
+        "settings", "profile", "rules", "routeMode", "checkRoute",
         "revoke",
       ].includes(action))
   )
     return;
   switch (action) {
+    case "routeMode": {
+      if (panel !== "privacy" || typeof value !== "boolean" || tor === value || privacyOperation) return;
+      if (dialog.showMessageBoxSync(win, {
+        type: "warning", message: value ? "Exigir proxy SOCKS5 local?" : "Voltar à rede do sistema?",
+        detail: value ? "Requer um proxy em 127.0.0.1:9050 já em execução. Fecha a sessão. Não equivale ao Tor Browser nem protege todo o sistema." : "Fecha a sessão e permite navegação pela rede normal.", 
+        buttons: ["Cancelar", "Trocar rota"], defaultId: 0, cancelId: 0
+      }) === 1) void renew(false, settings.profile, value);
+      else render();
+      break;
+    }
+    case "checkRoute":
+      if (panel === "privacy") void checkRoute();
+      break;
     case "profile": {
       const next = profileFor(value);
       if (panel !== "privacy" || !next || value === settings.profile) return;
@@ -1340,11 +1520,11 @@ function run(action, value) {
         warningSeconds = 0;
         idleError = false;
       }
-      if (settings.profile !== "strict" && typeof value.history === "boolean") {
+      if (!["strict", "amnesic"].includes(settings.profile) && !tor && typeof value.history === "boolean") {
         settings.history = value.history;
         if (!settings.history) recent.length = 0;
       }
-      if (settings.profile !== "strict" && typeof value.clean === "boolean") settings.clean = value.clean;
+      if (!["strict", "amnesic"].includes(settings.profile) && !tor && typeof value.clean === "boolean") settings.clean = value.clean;
       render();
       break;
     }
@@ -1353,7 +1533,7 @@ function run(action, value) {
       break;
     case "permission": {
       const key = site(wc);
-      if (profileFor(settings.profile).media && panel && key.startsWith("https://") && key === value) {
+      if (!tor && profileFor(settings.profile).media && panel && key.startsWith("https://") && key === value) {
         if (ask.has(key)) ask.delete(key);
         else ask.add(key);
         render();
@@ -1385,10 +1565,13 @@ function run(action, value) {
       if (!t) return;
       if (tabs.length === 1) return win.close();
       const i = tabs.indexOf(t);
+      const ses = t.view.webContents.session;
+      cancelAutoState(t);
       tabs.splice(i, 1);
       if (current === t) select(tabs[Math.min(i, tabs.length - 1)]);
       win.contentView.removeChildView(t.view);
       t.view.webContents.close();
+      if (ses !== privateSession) void cleanSession(ses);
       render();
       break;
     }
@@ -1403,6 +1586,7 @@ function run(action, value) {
       else if (current.url) wc.reload();
       break;
     case "star":
+      if (Privacy.hardened(settings.profile)) return;
       if (current.url) {
         if (favorites.has(current.url)) favorites.delete(current.url);
         else favorites.add(current.url);
@@ -1434,7 +1618,7 @@ function run(action, value) {
       );
       break;
     case "workspace":
-      workspace.open();
+      if (!Privacy.hardened(settings.profile) && !tor) workspace.open();
       break;
     case "extensions":
     case "info":
@@ -1443,12 +1627,15 @@ function run(action, value) {
     case "links":
     case "cves":
     case "vuln":
+      if (action === "extensions" && (tor || !profileFor(settings.profile).dev)) return;
+      if (action === "cves" && !cveAvailable()) return;
+      if (action === "secrets" && (settings.profile !== "standard" || tor)) return;
+      if (["secrets", "links", "vuln", "cves"].includes(action) && Privacy.hardened(settings.profile)) return;
       panel = action;
       layout();
       win.webContents.focus();
       render();
-      void loadRecentCves();
-      void loadPhpCves();
+      if (action === "cves" && onlineCves()) { void loadRecentCves(); void loadPhpCves(); }
       break;
     case "privacy":
       panel = action;
@@ -1473,7 +1660,9 @@ app
   .whenReady()
   .then(async () => {
     Menu.setApplicationMenu(null);
-    privateSession = await createSession();
+    privateSession = createSession();
+    await sessionMeta.get(privateSession).readyPromise;
+    resetCveClient();
     win = new BrowserWindow({
       icon: APP_ICON,
       width: 1220,
@@ -1482,7 +1671,9 @@ app
       minHeight: 540,
       backgroundColor: "#100f17",
       webPreferences: {
+        partition: "ave-ui-memory",
         preload: path.join(__dirname, "bridge.js"),
+        spellcheck: false,
         sandbox: true,
         contextIsolation: true,
         nodeIntegration: false,
@@ -1494,8 +1685,8 @@ app
     extensions = require("./extensions").manager(
       win,
       () => panel === "extensions" && !busy && !closing,
-      tor,
-      () => profileFor(settings.profile).dev,
+      () => tor,
+      () => profileFor(settings.profile).dev && !tor,
     );
     workspace = require("./workspace.main")({
       win,
@@ -1518,11 +1709,17 @@ app
       )
         run(...args);
     });
+    win.webContents.session.webRequest.onBeforeRequest((d, cb) => cb({ cancel: /^https?:|^wss?:/i.test(d.url) }));
+    installPrivacyIPC();
     win.on("resize", layout);
     win.on("close", (e) => {
       e.preventDefault();
       if (closing) return;
       closing = true;
+      cveAbort.abort();
+      const previous = [...activeSessions];
+      activeSessions.clear();
+      resetFindings();
       win.hide();
       workspace.reset();
       closeSources();
@@ -1532,10 +1729,7 @@ app
       Promise.race([
         Promise.allSettled([
           extensions.reset(),
-          privateSession.clearStorageData(),
-          privateSession.clearCache(),
-          privateSession.clearAuthCache(),
-          privateSession.closeAllConnections(),
+          ...previous.map(cleanSession),
         ]),
         new Promise((resolve) => setTimeout(resolve, 3000)),
       ]).finally(() => app.exit(0));

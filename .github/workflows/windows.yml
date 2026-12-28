@@ -2,7 +2,7 @@ name: Instalador Windows
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, privacy-v5]
     tags: ['v*']
 permissions:
   contents: write
@@ -19,6 +19,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: npm run test:electron
       - run: npm run build:win
       - uses: actions/upload-artifact@v4
         with:

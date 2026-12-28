@@ -1128,3 +1128,22 @@ dialog .notice {
 }
 #ruleStatus { color: #cbb1fa; }
 #extRows small { overflow-wrap: anywhere; white-space: normal; }
+
+/* Privacy Edition: live indicators, no simulated pass/fail states. */
+dialog:not([id]) { width: min(760px, 94vw); }
+#profiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.privacy-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:16px 0; }
+.privacy-grid article { display:flex; flex-direction:column; gap:7px; padding:15px; border:1px solid #44335e; border-radius:12px; background:#1b1529; min-width:0; }
+.privacy-grid article span { font-size:10px; font-weight:700; letter-spacing:1.2px; color:#b79cfa; }
+.privacy-grid article strong { font-size:17px; color:#f0e9ff; overflow-wrap:anywhere; }
+.privacy-grid article small { font-size:12px; color:#b7aacd; line-height:1.5; }
+.privacy-section-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+#routeBadge { border:1px solid #604b79; padding:5px 9px; font-size:12px; border-radius:20px; }
+[data-state="checked"] { color:#8dfbdc !important; }
+[data-state="warning"], [data-state="blocked"] { color:#ffd08c !important; }
+.privacy-actions { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
+.privacy-actions button { background:#312349; border:1px solid #654890; border-radius:9px; padding:9px 13px; }
+.privacy-actions button:first-child { background:#63419c; border-color:#a780ef; }
+#vaultPassword { display:block; width:100%; box-sizing:border-box; margin:8px 0; padding:10px; border:1px solid #7958aa; border-radius:8px; background:#100c19; color:#faf6ff; }
+button:disabled { opacity:.5; cursor:not-allowed; }
+@media(max-width:550px) { #profiles{grid-template-columns:repeat(2,minmax(0,1fr));} .privacy-grid{grid-template-columns:1fr;} }

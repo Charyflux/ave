@@ -106,12 +106,13 @@
     </div>
   </main>
   <dialog aria-labelledby="heading">
-    <div class="label">Privacy Center · Perfis</div>
-    <h2 id="heading">Sua privacidade</h2>
+    <div class="label">AVEBROWSER LITE 5.0</div>
+    <h2 id="heading">Privacy Center</h2>
     <div id="profiles" role="group" aria-label="Perfil da sessão">
       <button data-profile="standard">Padrão</button>
       <button data-profile="private">Privado</button>
       <button data-profile="strict">Restrito</button>
+      <button data-profile="amnesic">Amnésico</button>
     </div>
     <p id="profileNote" aria-live="polite"></p>
     <details>
@@ -119,8 +120,14 @@
       <p><b>Padrão</b> permite consultas externas e o perfil DEV sem Tor. Permissões sensíveis exigem autorização por site.</p>
       <p><b>Privado</b> bloqueia localização e DEV, pede confirmação para serviços externos e inicia sem lista de histórico.</p>
       <p><b>Restrito</b> bloqueia também câmera, microfone, lista de histórico, busca pela barra, consulta de reputação e abertura de links pelo Workspace. Digite endereços para navegar.</p>
-      <p>Todos usam memória e filtram cookies HTTP entre hosts. Trocar fecha a sessão. Ao reiniciar o aplicativo, o perfil volta ao Padrão.</p>
+      <p><b>Amnésico</b> separa sessões por aba, desativa JavaScript, WebGL, histórico, extensões, downloads e ferramentas automáticas. Alguns sites não funcionarão. Limpeza após 15 minutos por defeito.</p><p>Todos usam sessões temporárias. Trocar fecha a sessão. Ao reiniciar, o perfil volta ao Padrão, salvo opção de linha de comando.</p>
     </details>
+    <section class="privacy-grid" aria-label="Estado das proteções">
+      <article><span>REDE</span><strong id="privacyNetwork"></strong><small id="privacyNetworkHint"></small></article>
+      <article><span>ISOLAMENTO</span><strong id="privacyIsolation"></strong><small>Partições temporárias · sem cache HTTP persistente</small></article>
+      <article><span>SUPERFÍCIE DIGITAL</span><strong id="privacyFingerprint"></strong><small id="privacyWebrtc"></small></article>
+      <article><span>CONSULTAS CVE</span><strong id="privacyCve"></strong><small id="privacyCveHint"></small></article>
+    </section>
     <div class="metrics">
       <div><strong id="blocked"></strong>Requisições bloqueadas</div>
       <div><strong id="denied"></strong>Permissões negadas</div>
@@ -129,13 +136,30 @@
       <div><strong id="filtered"></strong>Cabeçalhos de cookies removidos</div>
       <div><strong id="cleaned"></strong>Links ajustados</div>
     </div>
-    <div id="network">
-      <strong id="route"></strong>
-      <p>
-        VPN não verificada. Se usa Proton VPN ou Mullvad, confira a conexão e as
-        regras de exclusão no aplicativo da VPN.
-      </p>
-    </div>
+    <section id="network" aria-label="Ave Network Shield">
+      <div class="privacy-section-head"><strong>Ave Network Shield</strong><span id="routeBadge" role="status"></span></div>
+      <p id="route"></p>
+      <div class="privacy-actions">
+        <button id="routeMode" type="button">Exigir proxy local</button>
+        <button id="checkRoute" type="button">Verificar rota</button>
+      </div>
+      <p id="routeReport" role="status"></p>
+      <p>SOCKS5 em 127.0.0.1:9050 exige serviço externo. A verificação consulta o Tor Project apenas quando solicitada e com o proxy exigido. Não testa fugas DNS de todo o sistema nem substitui o Tor Browser.</p>
+    </section>
+    <details>
+      <summary>Base CVE local</summary>
+      <p>Importe um ficheiro JSON NVD 2.0 (até 24 MiB). A pesquisa local considera versões CPE exatas; a base é parcial e eliminada ao renovar. Sem consulta externa com base local ativa.</p>
+      <div class="privacy-actions"><button id="importCves">Importar JSON</button><button id="clearCves">Remover base</button></div>
+      <p id="offlineMessage" role="status"></p>
+    </details>
+    <details id="vaultPanel">
+      <summary>Ave Secure Vault</summary>
+      <p>Encripte ou recupere um ficheiro de até 16 MiB (projetos, relatórios ou notas). Chave derivada por scrypt e AES-256-GCM. O ficheiro original não é apagado; não existe recuperação da palavra-passe.</p>
+      <label for="vaultPassword">Palavra-passe (12+ caracteres)</label>
+      <input id="vaultPassword" type="password" maxlength="512" autocomplete="new-password" spellcheck="false" />
+      <div class="privacy-actions"><button id="vaultEncrypt">Encriptar ficheiro</button><button id="vaultDecrypt">Abrir cofre</button></div>
+      <p id="vaultMessage" role="status"></p>
+    </details>
     <details>
       <summary>Domínios bloqueados nesta sessão</summary>
       <p id="ruleStatus" role="status"></p>

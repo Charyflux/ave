@@ -160,6 +160,7 @@ const profiles = Object.freeze({
   standard: { label: "Padrão", media: true, location: true, services: "allow", dev: true },
   private: { label: "Privado", media: true, location: false, services: "ask", dev: false },
   strict: { label: "Restrito", media: false, location: false, services: "deny", dev: false },
+  amnesic: { label: "Amnésico", media: false, location: false, services: "deny", dev: false },
 });
 function profileFor(key) {
   return typeof key === "string" && Object.hasOwn(profiles, key)

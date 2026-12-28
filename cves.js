@@ -2,7 +2,6 @@
 // CVE Scanner nativo — AveBrowser Lite
 // Detecta tecnologias a partir de HTML/headers/cookies/scripts e consulta a API pública do NVD.
 
-const https = require("node:https");
 
 // Padroes expandidos de deteccao de tecnologias.
 // Cada pattern pode ter varios regex para pegar versoes em diferentes formatos.
@@ -379,35 +378,16 @@ function detectTechnologies(text, headers) {
   return [...found.values()];
 }
 
-const NVD_API = "services.nvd.nist.gov";
+// Each browsing generation owns its transport and cache. No Node HTTP fallback.
 const CACHE_TTL = 1000 * 60 * 60 * 6;
-const cache = new Map();
-
-function nvdFetch(path) {
-  return new Promise((resolve, reject) => {
-    const req = https.get(
-      { host: NVD_API, path, method: "GET", headers: { "User-Agent": "AveBrowser-Lite/1.2" } },
-      (res) => {
-        if (res.statusCode !== 200) {
-          res.resume();
-          return reject(new Error("NVD " + res.statusCode));
-        }
-        const chunks = [];
-        res.on("data", (c) => chunks.push(c));
-        res.on("end", () => {
-          try {
-            resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")));
-          } catch (e) {
-            reject(e);
-          }
-        });
-      },
-    );
-    req.on("error", reject);
-    req.setTimeout(8000, () => req.destroy(new Error("NVD timeout")));
-  });
-}
-
+function createClient(transport) {
+  const cache = new Map();
+  const inFlight = new Map();
+  const nvdFetch = path => {
+    if (typeof transport !== "function") return Promise.reject(Error("Consulta externa desativada"));
+    if (!inFlight.has(path)) inFlight.set(path, Promise.resolve().then(() => transport(path)).finally(() => inFlight.delete(path)));
+    return inFlight.get(path);
+  };
 // Busca CVEs para um vendor+versao.
 // - Se tem versao: consulta via cpeName (especifico, alta precisao)
 // - Se nao tem versao: consulta por keyword (mais amplo, filtrado por relevancia)
@@ -442,39 +422,6 @@ async function queryVendor(vendor, version) {
   }
 }
 
-// Busca CVEs que afetam uma URL especifica (heuristica simples baseada
-// em palavras-chave conhecidas de tipos de vuln em sites web).
-async function queryUrlSpecific(url) {
-  const key = "url:" + url;
-  const now = Date.now();
-  const hit = cache.get(key);
-  if (hit && now - hit.t < CACHE_TTL) return hit.cves;
-  try {
-    // Lista de vendor genericos de aplicacao web comuns
-    const targets = ["apache http server", "nginx", "php", "iis", "tomcat", "express", "cloudflare"];
-    const all = [];
-    for (const t of targets) {
-      const path = `/rest/json/cves/2.0?keywordSearch=${encodeURIComponent(t)}&resultsPerPage=5&cvssV3Severity=HIGH`;
-      try {
-        const data = await nvdFetch(path);
-        const items = (data.vulnerabilities || []).map((v) => normalizeCve(v.cve)).filter(Boolean);
-        all.push(...items);
-      } catch {}
-    }
-    // Deduplica por ID
-    const seen = new Set();
-    const unique = all.filter((c) => {
-      if (seen.has(c.id)) return false;
-      seen.add(c.id);
-      return true;
-    });
-    cache.set(key, { t: now, cves: unique.slice(0, 15) });
-    return unique.slice(0, 15);
-  } catch {
-    return [];
-  }
-}
-
 function normalizeCve(cve) {
   if (!cve) return null;
   const metrics = cve.metrics?.cvssMetricV31?.[0]?.cvssData || cve.metrics?.cvssMetricV30?.[0]?.cvssData;
@@ -496,77 +443,18 @@ function normalizeCve(cve) {
   };
 }
 
-async function scanPage(text, headers, url) {
+async function scanPage(text, headers) {
   const technologies = detectTechnologies(text, headers);
-  // Mesmo sem tecnologia detectada, tenta busca generica baseada em URL.
-  if (!technologies.length) {
-    let urlCves = [];
-    if (url) {
-      try { urlCves = await queryUrlSpecific(url); } catch {}
-    }
-    return {
-      technologies: [],
-      cves: urlCves,
-      grouped: urlCves.length ? [{ name: "Web Stack (generic)", version: "detected via headers", cves: urlCves }] : [],
-      scanInfo: {
-        htmlLength: (text || "").length,
-        headerCount: Object.keys(headers || {}).length,
-        withVersion: 0,
-        withoutVersion: 0,
-        urlBasedFallback: urlCves.length,
-      },
-    };
-  }
-  // Aumentamos o limite para 10 tecnologias e priorizamos as que tem versao conhecida.
-  const withVersion = technologies.filter((t) => t.version !== "unknown");
-  const withoutVersion = technologies.filter((t) => t.version === "unknown");
-  const ordered = [...withVersion, ...withoutVersion].slice(0, 10);
-  const lists = await Promise.all(ordered.map((t) => queryVendor(t.vendor, t.version).catch(() => [])));
-  const grouped = ordered.map((tech, i) => ({ ...tech, cves: lists[i] })).filter((g) => g.cves.length);
-  let cves = grouped.flatMap((g) => g.cves);
-  // Fallback: se nao achou nenhum CVE especifico, tenta busca generica
-  if (!cves.length && url) {
-    try {
-      const urlCves = await queryUrlSpecific(url);
-      if (urlCves.length) {
-        cves = urlCves;
-        grouped.push({ name: "Web Stack (generic)", version: "via headers", cves: urlCves });
-      }
-    } catch {}
-  }
+  const known = technologies.filter(t => t.version !== "unknown").slice(0, 10);
+  // No generic CVEs for unidentified software. Matches are candidates, not proof.
+  const lists = await Promise.all(known.map(t => queryVendor(t.vendor, t.version).catch(() => [])));
+  const grouped = known.map((tech, i) => ({ ...tech, cves: lists[i] })).filter(g => g.cves.length);
   return {
-    technologies: ordered,
-    cves,
-    grouped,
-    scanInfo: {
-      htmlLength: (text || "").length,
-      headerCount: Object.keys(headers || {}).length,
-      withVersion: withVersion.length,
-      withoutVersion: withoutVersion.length,
-    },
+    technologies, cves: grouped.flatMap(g => g.cves), grouped,
+    scanInfo: { htmlLength: (text || "").length, headerCount: Object.keys(headers || {}).length,
+      withVersion: known.length, withoutVersion: technologies.length - known.length }
   };
 }
-
-function summarize(grouped) {
-  let count = 0, critical = 0, high = 0;
-  for (const g of grouped || []) {
-    for (const c of g.cves || []) {
-      count++;
-      if (c.severity === "critical") critical++;
-      else if (c.severity === "high") high++;
-    }
-  }
-  return { count, critical, high };
-}
-
-function severityLevel(cves) {
-  if (!cves || !cves.length) return "green";
-  if (cves.some((c) => c.severity === "critical")) return "red";
-  if (cves.some((c) => c.severity === "high")) return "red";
-  if (cves.some((c) => c.severity === "medium")) return "yellow";
-  return "green";
-}
-
 // Ultimas CVEs publicadas no NVD (independente do site atual).
 // Util para manter o usuario informado sobre ameacas recentes.
 async function getRecentCves({ days = 30, limit = 20 } = {}) {
@@ -613,4 +501,64 @@ async function getLatestByVendor(vendor, limit = 20) {
   }
 }
 
-module.exports = { scanPage, summarize, severityLevel, detectTechnologies, getRecentCves, getPhpCves, getLatestByVendor, _clearCache: () => cache.clear() };
+return { scanPage, getRecentCves, getPhpCves, getLatestByVendor, clear: () => cache.clear() };
+}
+// Offline import: an exact vulnerable CPE version is a candidate only;
+// complex configurations, wildcards, and version ranges are intentionally omitted.
+function normalizeLocal(data) {
+  if (!data || !Array.isArray(data.vulnerabilities) || data.vulnerabilities.length > 20000)
+    throw Error("Importe um JSON NVD 2.0 com até 20 000 registos.");
+  const byKey = new Map(), ids = new Set();
+  for (const entry of data.vulnerabilities) {
+    const cve = entry?.cve;
+    if (!cve || !/^CVE-\d{4}-\d{4,}$/.test(cve.id || "")) continue;
+    const stack = [...(Array.isArray(cve.configurations) ? cve.configurations : [])];
+    let steps = 0;
+    while (stack.length && ++steps <= 10000) {
+      const node = stack.pop();
+      if (!node || typeof node !== "object" || node.negate === true) continue;
+      for (const child of (Array.isArray(node.nodes) ? node.nodes : [])) stack.push(child);
+      for (const match of (Array.isArray(node.cpeMatch) ? node.cpeMatch : [])) {
+        if (match?.vulnerable !== true || typeof match.criteria !== "string" ||
+            match.versionStartIncluding || match.versionStartExcluding || match.versionEndIncluding || match.versionEndExcluding) continue;
+        const parts = match.criteria.split(":");
+        if (parts.length !== 13 || parts[0] !== "cpe" || parts[1] !== "2.3" ||
+            !["a","o","h"].includes(parts[2]) || !/^[a-z0-9._-]+$/i.test(parts[3]) ||
+            !/^[a-z0-9._-]+$/i.test(parts[4]) || !/^[0-9][a-z0-9._-]*$/i.test(parts[5])) continue;
+        const key = parts[3].toLowerCase() + ":" + parts[4].toLowerCase() + ":" + parts[5].toLowerCase();
+        if (!byKey.has(key)) byKey.set(key, new Map());
+        byKey.get(key).set(cve.id, cve);
+        ids.add(cve.id);
+      }
+    }
+  }
+  return { byKey, count: ids.size };
+}
+function createOfflineClient(index) {
+  // Reuse normalizer via a local transport that only answers exact CPE lookups.
+  // Never perform network requests from this transport.
+  return createClient(async path => {
+    const url = new URL(path, "https://local.invalid");
+    const cpe = url.searchParams.get("cpeName");
+    if (!cpe) return { vulnerabilities: [] };
+    const pieces = cpe.split(":");
+    const key = pieces.slice(3, 6).join(":").toLowerCase();
+    return { vulnerabilities: [...(index?.byKey?.get(key)?.values() || [])].map(cve => ({ cve })) };
+  });
+}
+function summarize(grouped) {
+  let count = 0, critical = 0, high = 0;
+  for (const g of grouped || []) for (const c of g.cves || []) {
+    count++;
+    if (c.severity === "critical") critical++;
+    else if (c.severity === "high") high++;
+  }
+  return { count, critical, high };
+}
+function severityLevel(cves) {
+  if (!cves?.length) return "green";
+  if (cves.some(c => ["critical", "high"].includes(c.severity))) return "red";
+  if (cves.some(c => c.severity === "medium")) return "yellow";
+  return "green";
+}
+module.exports = { createClient, createOfflineClient, normalizeLocal, summarize, severityLevel, detectTechnologies };

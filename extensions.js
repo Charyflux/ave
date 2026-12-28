@@ -166,7 +166,7 @@ function manager(win, available, tor, allowDev) {
       }
       if (op === "enable") {
         if (!allowDev()) return state("Extensões disponíveis apenas no perfil Padrão sem --tor.");
-        if (tor)
+        if (tor())
           return state(
             "Reabra sem --tor para usar o perfil de desenvolvimento.",
           );

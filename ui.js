@@ -37,6 +37,26 @@ renew.onclick = () => {
 };
 for (const button of document.querySelectorAll("[data-profile]"))
   button.onclick = () => ave.send("profile", button.dataset.profile);
+$("#routeMode").onclick = () => ave.send("routeMode", !window.__lastState?.tor);
+$("#checkRoute").onclick = () => ave.send("checkRoute");
+async function privacyAction(op, status, password) {
+  const box = $(status);
+  box.textContent = "Aguarde…";
+  try {
+    const result = await ave.privacy(op, password);
+    box.textContent = result.message;
+    box.dataset.state = result.ok ? "checked" : "warning";
+  } catch { box.textContent = "Operação indisponível."; box.dataset.state = "warning"; }
+}
+$("#importCves").onclick = () => privacyAction("importCves", "#offlineMessage");
+$("#clearCves").onclick = () => privacyAction("clearCves", "#offlineMessage");
+function vaultAction(op) {
+  const password = $("#vaultPassword").value;
+  $("#vaultPassword").value = "";
+  return privacyAction(op, "#vaultMessage", password);
+}
+$("#vaultEncrypt").onclick = () => vaultAction("encrypt");
+$("#vaultDecrypt").onclick = () => vaultAction("decrypt");
 $("#saveRules").onclick = () => ave.send("rules", $("#extraRules").value);
 const permission = $("#permission");
 permission.onclick = () => ave.send("permission", permission.dataset.origin);
@@ -69,6 +89,9 @@ panel.addEventListener("close", () => {
     delete $(id).dataset.key;
   }
   $("#extraRules").value = "";
+  $("#vaultPassword").value = "";
+  $("#vaultMessage").textContent = "";
+  $("#offlineMessage").textContent = "";
   $("#origin").textContent = "";
   delete permission.dataset.origin;
 });
@@ -94,7 +117,7 @@ ave.listen((s) => {
     s.risk.flags.join(" ") || "As verificações locais são limitadas.";
   const secretBtn = $("#secretBtn");
   secretBtn.dataset.level = s.secrets.level;
-  secretBtn.hidden = false;
+  secretBtn.hidden = s.settings.profile !== "standard" || s.tor;
   $("#secretCount").textContent = s.secrets.count || "";
   const secretDot = $("#secretDot");
   secretDot.hidden = !(s.secrets.count > 0);
@@ -103,7 +126,7 @@ ave.listen((s) => {
     ? `SecretLens — ${s.secrets.count} secret(s) detectados (${s.secrets.critical} críticos, ${s.secrets.high} altos)`
     : "SecretLens — nenhum secret detectado";
   const cveBtn = $("#cveBtn");
-  const standardProfile = s.settings.profile === "standard";
+  const standardProfile = s.privacy.cveAvailable && !s.privacy.hardened;
   cveBtn.dataset.level = s.cves.level;
   cveBtn.hidden = !standardProfile;
   $("#cveCount").textContent = s.cves.count || "";
@@ -113,11 +136,11 @@ ave.listen((s) => {
   cveBtn.title = standardProfile
     ? (s.cves.count
       ? `CVE Scanner — ${s.cves.count} CVE(s) (${s.cves.critical} críticas, ${s.cves.high} altas)`
-      : "CVE Scanner — nenhuma CVE conhecida detectada")
-    : "CVE Scanner — disponível apenas no perfil Padrão";
+      : "CVE Scanner — nenhuma correspondência retornada")
+    : "CVE Scanner — consulta indisponível neste perfil";
   const linkBtn = $("#linkBtn");
   linkBtn.dataset.level = s.links.all > 0 ? "yellow" : "gray";
-  linkBtn.hidden = false;
+  linkBtn.hidden = s.privacy.hardened;
   $("#linkCount").textContent = s.links.count || "";
   const linkDot = $("#linkDot");
   linkDot.hidden = !(s.links.all > 0);
@@ -127,7 +150,7 @@ ave.listen((s) => {
     : "Link Grabber — abra uma página para extrair links";
   const vulnBtn = $("#vulnBtn");
   vulnBtn.dataset.level = s.vuln.score > 30 ? "red" : s.vuln.score > 5 ? "yellow" : "green";
-  vulnBtn.hidden = false;
+  vulnBtn.hidden = s.privacy.hardened;
   $("#vulnCount").textContent = s.vuln.score || "";
   const vulnDot = $("#vulnDot");
   vulnDot.hidden = !(s.vuln.score > 0);
@@ -135,7 +158,11 @@ ave.listen((s) => {
   vulnBtn.title = s.vuln.score
     ? `Vuln Scanner — score de risco ${s.vuln.score} (${s.vuln.secrets.length} secrets, ${s.vuln.eol.length} EOL, ${s.vuln.headerIssues.length} headers)`
     : "Vuln Scanner — análise defensiva profunda";
-  const strict = s.settings.profile === "strict";
+  const strict = ["strict", "amnesic"].includes(s.settings.profile) || s.tor;
+  input.placeholder = strict ? "Digite o endereço do site" : "Pesquisar no DuckDuckGo ou digitar endereço";
+  badge.disabled = s.privacy.hardened || s.tor;
+  $("[data-a=extensions]").disabled = !s.profile.dev || s.tor;
+  $("[data-a=star]").disabled = s.privacy.hardened;
   $("#rep").disabled = !s.risk.host || strict;
   $("#rep").title = strict ? "Consulta desativada no perfil Restrito" : "";
   $("#rep").onclick = () => ave.send("reputation", s.risk.host);
@@ -176,12 +203,13 @@ ave.listen((s) => {
   if (s.panel === "privacy") {
     for (const b of document.querySelectorAll("[data-profile]")) {
       b.setAttribute("aria-pressed", String(b.dataset.profile === s.settings.profile));
-      b.disabled = s.busy;
+      b.disabled = s.busy || s.privacy.operation;
     }
     $("#profileNote").textContent = {
       standard: "Permissões por site · Serviços externos disponíveis",
       private: "Localização bloqueada · Consultas externas com confirmação",
       strict: "Câmera, microfone e localização bloqueados · Consultas externas desativadas",
+      amnesic: "Sessões independentes por aba · JavaScript e WebGL desativados · Downloads bloqueados",
     }[s.settings.profile];
     $("#ruleStatus").textContent = s.builtInCount + " regras internas · " +
       s.localRules.length + " extras ativas";
@@ -211,9 +239,23 @@ ave.listen((s) => {
     permission.textContent = s.asking
       ? "Perguntar · mudar para bloquear"
       : "Bloqueado · mudar para perguntar";
-    $("#route").textContent = s.tor
-      ? "Proxy local solicitado · Tor não verificado"
-      : "Rede do sistema · IP externo não consultado";
+    const p = s.privacy;
+    $("#privacyNetwork").textContent = s.tor ? "SOCKS5 obrigatório" : "Rede do sistema";
+    $("#privacyNetworkHint").textContent = p.networkBlocked + " pedido(s) bloqueado(s) pela política";
+    $("#privacyIsolation").textContent = p.isolated ? "Por aba" : "Por sessão";
+    $("#privacyFingerprint").textContent = p.hardened ? "JavaScript e WebGL desligados" : "Proteção limitada";
+    $("#privacyWebrtc").textContent = p.webrtc === "disable_non_proxied_udp" ? "WebRTC: UDP fora do proxy restringido" : "WebRTC: política padrão";
+    $("#privacyCve").textContent = p.offlineLoaded ? "Base local" : p.onlineCves ? "NVD via sessão" : "Externa desativada";
+    $("#privacyCveHint").textContent = p.offlineLoaded ? p.offlineCount + " CVEs com CPE exato" : p.onlineCves ? "Consultas automáticas sem cookies" : "Importação local opcional";
+    $("#route").textContent = s.tor ? "127.0.0.1:9050 · sem alternativa direta configurada" : "Proxy obrigatório desligado";
+    $("#routeBadge").textContent = p.ready ? (s.tor ? "Configurado" : "Sistema") : "Rede indisponível";
+    $("#routeBadge").dataset.state = p.ready ? "checked" : "warning";
+    $("#routeReport").textContent = p.report.message;
+    $("#routeReport").dataset.state = p.report.status;
+    $("#routeMode").textContent = s.tor ? "Voltar à rede do sistema" : "Exigir proxy local";
+    for (const id of ["routeMode", "checkRoute", "importCves", "clearCves", "vaultEncrypt", "vaultDecrypt"])
+      $("#" + id).disabled = s.busy || p.operation || (id === "clearCves" && !p.offlineLoaded);
+    $("#vaultPassword").disabled = s.busy || p.operation;
     if (!panel.open) {
       for (const d of panel.querySelectorAll("details")) d.open = false;
       warning.hidden = true;
@@ -221,8 +263,9 @@ ave.listen((s) => {
       $("#done").textContent = "Voltar";
       panel.showModal();
     }
-    renew.disabled = $("#done").disabled = s.busy;
+    renew.disabled = $("#done").disabled = s.busy || s.privacy.operation;
   } else if (panel.open) panel.close();
+  if (s.panel === "cves" && $("#cves").open) renderCves({ ...s.cves, recentCves: s.recentCves || [], phpCves: s.phpCves || [] });
   const key = JSON.stringify([s.id, s.tabs]);
   if (key !== tabKey) {
     tabKey = key;
@@ -263,10 +306,10 @@ ave.listen((s) => {
   $("[data-a=star]").textContent = s.star ? "★" : "☆";
   $("#mode").textContent =
     notice ||
-    s.profile.label + (s.tor ? " · Proxy local 9050" : " · Rede do sistema");
+    s.profile.label + (s.tor ? " · Proxy exigido" : " · Rede do sistema");
   $("#shield").textContent = "Privacidade · " + s.count + " bloqueios";
   $("main").hidden = Boolean(s.url && !s.error);
-  const message = s.error || "O anonimato começa no que você escolhe revelar.";
+  const message = s.error || "Navegação temporária com controlo explícito de privacidade.";
   if ($("#message").textContent !== message)
     $("#message").textContent = message;
 });
@@ -457,7 +500,7 @@ function renderPageCves(cves, stats, techs, rows) {
     if (!cves.technologies?.length) {
       empty.innerHTML = "ⓘ Nenhuma tecnologia detectada nesta página.<br><small>Abra um site que use frameworks como jQuery, WordPress, React, PHP, etc. para detecção.</small>";
     } else {
-      empty.innerHTML = `✅ Nenhuma CVE crítica conhecida para as ${cves.technologies.length} tecnologia(s) detectada(s) nesta página.<br><small>As versões instaladas estão atualizadas ou não há exploits públicos.</small>`;
+      empty.innerHTML = `Nenhuma correspondência exata retornada para as ${cves.technologies.length} tecnologia(s) detetada(s).<br><small>A consulta pode estar incompleta ou indisponível. Isto não confirma que o site esteja seguro.</small>`;
     }
     rows.append(empty);
     return;

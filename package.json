@@ -1,19 +1,21 @@
 {
   "name": "avebrowser-lite",
-  "version": "4.7.0",
+  "version": "5.0.0",
   "main": "main.js",
-  "description": "AveBrowser Lite com AveWorkspace e 12 ferramentas integradas",
+  "description": "AveBrowser Lite Privacy Edition com AveWorkspace e ferramentas de cibersegurança",
   "author": {
     "name": "Charyflux",
     "email": "contact@avebrowser.app"
   },
   "scripts": {
     "start": "electron .",
-    "test": "node --test test.js phishing.test.js workspace.test.cjs extensions.test.cjs linkgrabber.test.cjs vulnscan.test.cjs cves.test.cjs",
-    "build:win": "electron-builder --win nsis --x64 --publish never",
+    "test": "node --test test.js phishing.test.js workspace.test.cjs extensions.test.cjs linkgrabber.test.cjs vulnscan.test.cjs cves.test.cjs privacy.test.cjs",
+    "build:win": "electron-builder --win nsis portable --x64 --publish never",
     "build:linux": "electron-builder --linux AppImage deb --x64 --publish never",
     "build:mac": "electron-builder --mac dmg --x64 --publish never",
-    "tor": "electron . --tor"
+    "tor": "electron . --tor",
+    "amnesic": "electron . --amnesic",
+    "test:electron": "electron electron-smoke.cjs --amnesic"
   },
   "devDependencies": {
     "electron": "45.7.0",
@@ -38,7 +40,9 @@
       "workspace.css",
       "extensions.js",
       "assets/avebrowser.ico",
-      "assets/avebrowser.png"
+      "assets/avebrowser.png",
+      "privacy.js",
+      "vault.js"
     ],
     "win": {
       "signAndEditExecutable": true,
@@ -48,7 +52,8 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "installerIcon": "assets/avebrowser.ico",
-      "uninstallerIcon": "assets/avebrowser.ico"
+      "uninstallerIcon": "assets/avebrowser.ico",
+      "artifactName": "AveBrowser-Lite-${version}-setup-${arch}.${ext}"
     },
     "linux": {
       "category": "Network",
@@ -57,6 +62,9 @@
         "deb"
       ],
       "icon": "assets/avebrowser.png"
+    },
+    "portable": {
+      "artifactName": "AveBrowser-Lite-${version}-portable-${arch}.${ext}"
     }
   },
   "repository": "https://github.com/Charyflux/ave.git"
