@@ -2,13 +2,13 @@
 
 <div align="center">
 
-**AveBrowser Lite 5.3.0 · Privacy Edition**
+**AveBrowser Lite 5.3.1 · Privacy Edition**
 
 Electron 45.7.0 · Windows x64 · Linux x64 (AppImage/deb) · Experimental
 
 [![Instalador Windows](https://github.com/Charyflux/ave/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/Charyflux/ave/actions/workflows/windows.yml) [![Instalador Linux](https://github.com/Charyflux/ave/actions/workflows/linux.yml/badge.svg?branch=main)](https://github.com/Charyflux/ave/actions/workflows/linux.yml)
 
-**[⬇ Baixar para Windows x64 (.exe)](https://github.com/Charyflux/ave/releases/download/v5.3.0/AveBrowser-Lite-5.3.0-setup-x64.exe)** · **[⬇ Baixar para Linux x64 (AppImage/.deb)](https://github.com/Charyflux/ave/releases/latest)** · [Todas as compilações](https://github.com/Charyflux/ave/actions)
+**[⬇ Baixar para Windows x64 (.exe)](https://github.com/Charyflux/ave/releases/download/v5.3.1/AveBrowser-Lite-5.3.1-setup-x64.exe)** · **[⬇ Baixar para Linux x64 (AppImage/.deb)](https://github.com/Charyflux/ave/releases/latest)** · [Todas as compilações](https://github.com/Charyflux/ave/actions)
 
 [Instalação](#instalação) · [Primeiros passos](#primeiros-passos) · [Privacy Center](#privacy-center) · [AveWorkspace](#aveworkspace) · [Extensões](#extensões-locais-e-modo-desenvolvedor) · [Privacidade](#privacidade) · [Ajuda](#ajuda)
 
@@ -53,7 +53,7 @@ Não é necessário instalar Git, Node.js, npm, Tor ou VPN para utilizar o insta
 
 **Fazer download da versão 5.3 (Windows x64)**
 
-1. Baixe diretamente [AveBrowser-Lite-5.3.0-setup-x64.exe](https://github.com/Charyflux/ave/releases/download/v5.3.0/AveBrowser-Lite-5.3.0-setup-x64.exe) na página oficial do projeto. Todas as ferramentas estão no mesmo instalador; não é necessário extrair ZIP nem instalar extensões separadamente.
+1. Baixe diretamente [AveBrowser-Lite-5.3.1-setup-x64.exe](https://github.com/Charyflux/ave/releases/download/v5.3.1/AveBrowser-Lite-5.3.1-setup-x64.exe) na página oficial do projeto. Todas as ferramentas estão no mesmo instalador; não é necessário extrair ZIP nem instalar extensões separadamente.
 2. Feche uma versão anterior do navegador, depois de preservar os trabalhos exportados.
 3. Verifique a origem do ficheiro e faça uma verificação de segurança com o antivírus. O instalador experimental não possui assinatura digital. Não desative o antivírus ou o SmartScreen.
 4. Execute o instalador, siga as etapas do assistente NSIS e escolha o diretório de instalação.
@@ -66,7 +66,7 @@ Não é necessário instalar Git, Node.js, npm, Tor ou VPN para utilizar o insta
 Compare o SHA-256 do EXE com o valor indicado nas notas da versão do GitHub. No PowerShell:
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -Path ".\AveBrowser-Lite-5.3.0-setup-x64.exe"
+Get-FileHash -Algorithm SHA256 -Path ".\AveBrowser-Lite-5.3.1-setup-x64.exe"
 ```
 
 A correspondência confirma integridade em relação ao ficheiro publicado, não uma assinatura digital.
@@ -171,6 +171,7 @@ Algumas grafias enganosas e envios HTTP sem criptografia na navegação principa
 ## Novidades da versão 5.3
 
 - Extensões de recon e bug bounty do AveBrowser (AveOne Recon Pro, AveHunter, XSS Hunter, XSS WAF Bypass, IDOR Hunter, Endpoint Harvester, SecretLens e 8spider) agora acompanham o navegador e carregam automaticamente ao ativar o modo desenvolvedor, no perfil Padrão sem Tor.
+- Ícones das extensões na barra de ferramentas, ao lado da barra de endereço, como no Chrome — clique abre o popup ancorado ao ícone, sem precisar abrir o painel Extensões.
 - Instalador Linux x64 (AppImage e .deb) publicado junto com o Windows no GitHub Releases.
 
 ## Novidades da versão 5.2
