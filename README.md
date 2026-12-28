@@ -2,13 +2,13 @@
 
 <div align="center">
 
-**AveBrowser Lite 5.1.0 · Privacy Edition**
+**AveBrowser Lite 5.2.0 · Privacy Edition**
 
 Electron 45.7.0 · Windows x64 · Linux pelo código-fonte · Experimental
 
 [![Instalador Windows](https://github.com/Charyflux/ave/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/Charyflux/ave/actions/workflows/windows.yml)
 
-**[⬇ Baixar para Windows x64](https://github.com/Charyflux/ave/actions/workflows/windows.yml)** · [Todas as compilações](https://github.com/Charyflux/ave/actions/workflows/windows.yml)
+**[⬇ Baixar para Windows x64 (.exe)](https://github.com/Charyflux/ave/releases/download/v5.2.0/AveBrowser-Lite-5.2.0-setup-x64.exe)** · [Todas as compilações](https://github.com/Charyflux/ave/actions/workflows/windows.yml)
 
 [Instalação](#instalação) · [Primeiros passos](#primeiros-passos) · [Privacy Center](#privacy-center) · [AveWorkspace](#aveworkspace) · [Extensões](#extensões-locais-e-modo-desenvolvedor) · [Privacidade](#privacidade) · [Ajuda](#ajuda)
 
@@ -42,40 +42,34 @@ Documentação revisada em 28/12/2026.
 
 | Plataforma | Forma de instalação | Requisitos |
 |---|---|---|
-| Windows x64 | Instalador `.exe` dentro do ZIP gerado pelo GitHub Actions | Windows de 64 bits compatível com Electron 45, conta GitHub para baixar, espaço livre em disco e conexão à internet |
+| Windows x64 | Instalador único `.exe` no GitHub Releases | Windows de 64 bits compatível com Electron 45, espaço livre em disco e conexão à internet |
 | Windows x64 (desenvolvimento) | Executar ou compilar o código-fonte | Git, Node.js 24 com npm, terminal e internet |
 | Linux | Executar o código-fonte em ambiente gráfico | Git, Node.js 24 com npm, sessão gráfica, bibliotecas de sistema requeridas pelo Electron e internet |
 | macOS / Windows ARM64 | Sem instalador oficial neste repositório | Compatibilidade não validada |
 
-Não é necessário instalar Git, Node.js, npm, Tor ou VPN para utilizar o instalador Windows já compilado. O Electron é incluído na distribuição. Para navegar em sites, é necessária uma conexão de rede. Não foram estabelecidos mínimos verificados de RAM, processador ou armazenamento; reserve espaço para extrair e instalar o programa.
+Não é necessário instalar Git, Node.js, npm, Tor ou VPN para utilizar o instalador Windows já compilado. O Electron é incluído na distribuição. Para navegar em sites, é necessária uma conexão de rede. Não foram estabelecidos mínimos verificados de RAM, processador ou armazenamento; reserve espaço para instalar o programa.
 
 ### Windows x64
 
-**Fazer download da versão 5.1 (Windows x64)**
+**Fazer download da versão 5.2 (Windows x64)**
 
-1. Abra a [página do instalador Windows](https://github.com/Charyflux/ave/actions/workflows/windows.yml).
-2. Entre na sua conta GitHub, se solicitado. Confirme que a execução está marcada como bem-sucedida.
-3. Na parte inferior, em **Artifacts**, clique em **AveBrowser-Lite-Windows-x64** para baixar o ZIP.
-4. Abra a sua pasta de downloads. No ZIP, clique com o botão direito e escolha **Extrair Tudo**. Selecione uma pasta e confirme a extração.
-5. Dentro da pasta extraída, escolha `AveBrowser-Lite-5.1.0-setup-x64.exe` para instalar ou `AveBrowser-Lite-5.1.0-portable-x64.exe` para executar sem instalação.
-6. Verifique a origem do arquivo e faça uma verificação de segurança com o antivírus. O instalador experimental não possui assinatura digital. Caso o Windows apresente um alerta de segurança, revise o aviso e a procedência antes de decidir se deve continuar. Não desative o antivírus ou o SmartScreen.
-7. Abra o instalador, siga as etapas do assistente NSIS e escolha o diretório de instalação quando solicitado.
-8. Abra **AveBrowser Lite** pelo atalho criado ou pelo menu Iniciar, se disponível.
+1. Baixe diretamente [AveBrowser-Lite-5.2.0-setup-x64.exe](https://github.com/Charyflux/ave/releases/download/v5.2.0/AveBrowser-Lite-5.2.0-setup-x64.exe) na página oficial do projeto. Todas as ferramentas estão no mesmo instalador; não é necessário extrair ZIP nem instalar extensões separadamente.
+2. Feche uma versão anterior do navegador, depois de preservar os trabalhos exportados.
+3. Verifique a origem do ficheiro e faça uma verificação de segurança com o antivírus. O instalador experimental não possui assinatura digital. Não desative o antivírus ou o SmartScreen.
+4. Execute o instalador, siga as etapas do assistente NSIS e escolha o diretório de instalação.
+5. Abra **AveBrowser Lite** pelo atalho criado ou pelo menu Iniciar.
 
-**[⬇ Abrir página de download](https://github.com/Charyflux/ave/actions/workflows/windows.yml)**
-
-> [!NOTE]
-> Os artefatos do GitHub Actions são temporários. Escolha a compilação bem-sucedida mais recente da branch main. A versão portátil pode utilizar diretórios temporários e dados do sistema; não é um sistema operativo live nem significa ausência de rastros.
+**[⬇ Página oficial de versões](https://github.com/Charyflux/ave/releases)**
 
 #### Verificação opcional de integridade
 
-Compare o SHA-256 do ZIP com o digest exibido na própria execução de Actions. No PowerShell:
+Compare o SHA-256 do EXE com o valor indicado nas notas da versão do GitHub. No PowerShell:
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -Path ".\AveBrowser-Lite-Windows-x64.zip"
+Get-FileHash -Algorithm SHA256 -Path ".\AveBrowser-Lite-5.2.0-setup-x64.exe"
 ```
 
-A correspondência confirma integridade em relação ao artefato, não uma assinatura digital.
+A correspondência confirma integridade em relação ao ficheiro publicado, não uma assinatura digital.
 
 #### Instalação pelo código-fonte no Windows
 
@@ -140,7 +134,7 @@ npm start
 
 ### Atualização e desinstalação
 
-- **Windows instalado:** feche o AveBrowser, preserve os trabalhos exportados, baixe o artefato mais recente e siga as etapas do instalador. Se o Windows oferecer a opção, remova o aplicativo em Configurações → Aplicativos → Aplicativos instalados. Arquivos exportados, downloads e dados residuais podem permanecer.
+- **Windows instalado:** feche o AveBrowser, preserve os trabalhos exportados, baixe o instalador .exe mais recente e siga as etapas do instalador. Se o Windows oferecer a opção, remova o aplicativo em Configurações → Aplicativos → Aplicativos instalados. Arquivos exportados, downloads e dados residuais podem permanecer.
 - **Código-fonte:** feche o aplicativo, entre na sua cópia clonada sem alterações locais e execute:
 
 ```bash
@@ -150,7 +144,7 @@ npm test
 npm start
 ```
 
-O projeto não inclui um sistema de atualização automática. Consulte as execuções do GitHub Actions para obter novos instaladores e faça backup de trabalhos antes de atualizar.
+O projeto não inclui um sistema de atualização automática. Consulte GitHub Releases para obter novos instaladores e faça backup de trabalhos antes de atualizar.
 
 ## Primeiros passos
 
@@ -159,7 +153,7 @@ O projeto não inclui um sistema de atualização automática. Consulte as execu
 3. Clique em **＋** para criar uma aba, nas setas para voltar ou avançar e em **☆** para guardar um favorito temporário.
 4. Clique no nome do **perfil ativo** no topo para abrir o Privacy Center. Escolha um perfil conforme a tabela abaixo. A troca pede confirmação e encerra a sessão.
 5. Use **◈ Workspace** ou Ctrl+Shift+K para acessar as 12 ferramentas. Exporte trabalhos importantes antes de renovar a sessão.
-6. Consulte o ícone **ⓘ** do topo para conhecer os recursos e limites. Clique em **Limpar e sair** para encerrar as abas e descartar a sessão.
+6. Consulte o ícone **ⓘ** do topo para conhecer os recursos e limites. Abra o menu **⋮** no canto direito para acessar configurações, extensões, favoritos, histórico e **Limpar e sair**.
 
 ### Indicador de segurança da página
 
@@ -174,7 +168,13 @@ Clique no escudo da barra de endereço para verificar os sinais de risco detecta
 
 Algumas grafias enganosas e envios HTTP sem criptografia na navegação principal geram avisos antes de prosseguir. A verificação de formulários ocorre no documento principal ao carregar e pode perder alterações posteriores. Há falsos positivos e falsos negativos; o verde não certifica o site. Quando permitida, a consulta de reputação envia o nome do site ao Google Safe Browsing, sem caminho ou parâmetros. Evite consultar domínios internos.
 
-## Ave Data Scraper — novo na versão 5.1
+## Novidades da versão 5.2
+
+- Menu nativo **⋮** no canto direito, com configurações e privacidade, extensões, favoritos, histórico, informações e Limpar e sair.
+- Favoritos e histórico são submenus da sessão, sem ocupar a barra de navegação. Restrições de privacidade mantidas.
+- Instalador Windows único, descarregável diretamente como EXE no GitHub Releases.
+
+## Ave Data Scraper — introduzido na versão 5.1
 
 Ferramenta nativa e independente, incluída no navegador: não é uma cópia da extensão Instant Data Scraper nem necessita de instalação adicional.
 

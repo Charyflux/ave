@@ -86,18 +86,12 @@ input {
   flex: 1;
   outline: none;
 }
-[data-a="exit"] {
-  background: #553797;
-}
 
 form {
   min-width: 0;
 }
 form:focus-within {
   box-shadow: 0 0 16px #985aff33;
-}
-[data-a="exit"] {
-  background: linear-gradient(115deg, #6134ab, #432483);
 }
 main {
   position: relative;
@@ -1042,10 +1036,6 @@ dialog .notice {
 #desk[data-level="gray"] {
   color: #ccbbff;
 }
-[data-a="extensions"] {
-  color: #98f7ec;
-  border: 1px solid #33565a;
-}
 .devToggle {
   display: flex;
   align-items: center;
@@ -1199,3 +1189,20 @@ button:disabled { opacity:.5; cursor:not-allowed; }
 @keyframes scraperPulse{50%{border-color:#4b356a}}
 #scraper .scraper-notice{margin:9px 0 0;font-size:11px}
 @media(max-width:850px){#scraper{padding:16px}#scraper .scraper-body{grid-template-columns:220px minmax(0,1fr)}#scraper .scraper-metrics>div{padding:10px}#scraper .scraper-metrics strong{font-size:19px}}
+
+/* Native browser menu trigger. The menu itself is rendered by Electron above the page view. */
+#appMenuBtn {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: #e9dcff;
+  border: 1px solid #5b4480;
+  background: #2b213c;
+  border-radius: 9px;
+}
+#appMenuBtn:hover:not(:disabled) { background: #4a3465; }
+#appMenuBtn:focus-visible { outline: 2px solid #bca3ff; outline-offset: 2px; }

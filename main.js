@@ -7,6 +7,7 @@ const Privacy = require("./privacy.js");
 const Vault = require("./vault.js");
 const Scraper = require("./scraper.js");
 const { createController: createScraper } = require("./scraper-controller.js");
+const { applicationMenu } = require("./app-menu");
 let scraper;
 const fs = require("node:fs/promises");
 let workspace, extensions;
@@ -1609,6 +1610,24 @@ function run(action, value) {
         render();
       }
       break;
+    case "appMenu": {
+      const menu = Menu.buildFromTemplate(applicationMenu({
+        hardened: Privacy.hardened(settings.profile),
+        canExtensions: !tor && profileFor(settings.profile).dev,
+        historyEnabled: settings.history && !tor,
+        history: recent.slice(),
+        favorites: [...favorites],
+        action: name => run(name),
+        visit: (source, url) => {
+          if (closing || busy || panel || privacyOperation || !current || Privacy.hardened(settings.profile)) return;
+          const valid = source === "favorites" ? favorites.has(url) : settings.history && !tor && recent.includes(url);
+          if (valid) navigate(url);
+        },
+      }));
+      const [width] = win.getContentSize();
+      menu.popup({window: win, x: Math.max(0, width - 255), y: 102});
+      break;
+    }
     case "history":
     case "favorites": {
       const list = action === "history" ? recent : [...favorites];

@@ -164,7 +164,7 @@ ave.listen((s) => {
   const strict = ["strict", "amnesic"].includes(s.settings.profile) || s.tor;
   input.placeholder = strict ? "Digite o endereço do site" : "Pesquisar no DuckDuckGo ou digitar endereço";
   badge.disabled = s.privacy.hardened || s.tor;
-  $("[data-a=extensions]").disabled = !s.profile.dev || s.tor;
+  $("#appMenuBtn").disabled = !!(s.busy || s.panel || s.privacy.operation);
   $("[data-a=star]").disabled = s.privacy.hardened;
   $("#rep").disabled = !s.risk.host || strict;
   $("#rep").title = strict ? "Consulta desativada no perfil Restrito" : "";
