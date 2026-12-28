@@ -17,6 +17,9 @@ async function until(fn,label,timeout=15000) {
 }
 const watchdog=setTimeout(()=>{console.error("Scraper smoke watchdog");app.exit(1);},75000);
 const originalSave=dialog.showSaveDialog,originalConfirm=dialog.showMessageBoxSync;
+const originalWrite=clipboard.writeText.bind(clipboard);
+let copiedPayload="", nativeClipboard=false;
+clipboard.writeText=(value,...args)=>{copiedPayload=value;return originalWrite(value,...args);};
 dialog.showSaveDialog=async(_win,opts)=>({canceled:false,filePath:path.join(tmp,opts.defaultPath)});
 dialog.showMessageBoxSync=()=>1;
 require("./main.js");
@@ -25,6 +28,9 @@ app.whenReady().then(async()=>{
   try {
     const win=await until(()=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith("ui.html")),"UI");
     ui=win.webContents;
+    // Some CI Windows sessions have no readable interactive clipboard. Probe it before testing the app.
+    try{originalWrite("ave-clipboard-probe");nativeClipboard=clipboard.readText()==="ave-clipboard-probe";}catch{}
+    console.log("Clipboard native roundtrip supported:",nativeClipboard);
     ui.on("console-message", (_event,details)=>{if(details?.level==="error")console.error("Renderer:",details.message);});
     const run=code=>ui.executeJavaScript(code);
     const state=()=>run("window.__lastState");
@@ -76,7 +82,10 @@ app.whenReady().then(async()=>{
     assert.ok(fs.readFileSync(path.join(tmp,"ave-dados.csv"),"utf8").includes('"Produto"\r\n"A"\r\n"B"\r\n"C"'));
     assert.equal(fs.readFileSync(path.join(tmp,"ave-dados.xlsx")).readUInt32LE(0),0x04034b50);
     await until(()=>run('!document.querySelector("#scraperCopy").disabled'),"botão copiar");await run('document.querySelector("#scraperCopy").click()');
-    await until(()=>clipboard.readText().includes('"C"'),"clipboard");
+    await until(async()=>{const r=await result();return r&&!r.busy&&r.status.includes("copiados");},"clipboard status");
+    assert.ok(copiedPayload.includes('"Produto"\r\n"A"\r\n"B"\r\n"C"'));
+    if(nativeClipboard){assert.ok(clipboard.readText().includes('"C"'),"native clipboard content");}
+    else console.log("Clipboard OS roundtrip unavailable in CI; verified native API invocation and exact payload.");
     console.log("Scraper: seleção de coluna, CSV, XLSX, JSON e área de transferência OK");
     await run('document.querySelector("#scraper .scraper-close").click()');
     await until(async()=>!(await state()).panel&&await result()===null,"fechar e limpar");
