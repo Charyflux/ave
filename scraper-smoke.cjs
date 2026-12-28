@@ -24,7 +24,7 @@ dialog.showSaveDialog=async(_win,opts)=>({canceled:false,filePath:path.join(tmp,
 dialog.showMessageBoxSync=()=>1;
 require("./main.js");
 app.whenReady().then(async()=>{
-  let server,ui;
+  let server,ui, scrollPage;
   try {
     const win=await until(()=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith("ui.html")),"UI");
     ui=win.webContents;
@@ -89,7 +89,7 @@ app.whenReady().then(async()=>{
     console.log("Scraper: seleção de coluna, CSV, XLSX, JSON e área de transferência OK");
     await run('document.querySelector("#scraper .scraper-close").click()');
     await until(async()=>!(await state()).panel&&await result()===null,"fechar e limpar");
-    await navigate("/scroll");
+    scrollPage=await navigate("/scroll");
     await run('document.querySelector("#scraperBtn").click()');
     await until(async()=>{const r=await result();return r&&!r.busy&&r.count===3;},"lista inicial");
     await run('document.querySelector("#scraperRounds").value=1;document.querySelector("#scraperDelay").value=2;document.querySelector("#scraperScroll").click()');
@@ -107,6 +107,7 @@ app.whenReady().then(async()=>{
     clearTimeout(watchdog);server.close();dialog.showSaveDialog=originalSave;dialog.showMessageBoxSync=originalConfirm;app.exit(0);
   }catch(error){
     console.error(error);
+    if(scrollPage&&!scrollPage.isDestroyed())try{console.error("Page diagnostic:",await scrollPage.executeJavaScript("({scrollY:window.scrollY, innerHeight, height:document.documentElement.scrollHeight, visibility:document.visibilityState, item:!!document.querySelector(' #d')})"));}catch{}
     if(ui&&!ui.isDestroyed())try{console.error("Diagnostic:",await ui.executeJavaScript("({status:window.__scraperState, app:window.__lastState?.panel, url:window.__lastState?.url, title:document.title})"));}catch{}
     clearTimeout(watchdog);server?.close();app.exit(1);
   }

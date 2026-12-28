@@ -138,7 +138,7 @@ function createController({ getTab, allowed, automation, isOpen, notify, saveDia
         await wait(300,undefined,{signal});
       } else {
         const beforeURL = current.url, doc = tab.documentId;
-        await deadline(current.wc.executeJavaScriptInIsolatedWorld(1018,[{code:"window.scrollTo(0, Math.max(document.body?.scrollHeight || 0, document.documentElement.scrollHeight)); true"}]),signal);
+        await deadline(current.wc.executeJavaScriptInIsolatedWorld(1018,[{code:"window.scrollTo({top:Math.max(document.body?.scrollHeight || 0, document.documentElement.scrollHeight),left:0,behavior:\"instant\"}); true"}]),signal);
         await wait(pause*1000, undefined, {signal});
         if (ensure(signal).url !== beforeURL || tab.documentId !== doc) throw Error("A página mudou durante o scroll.");
       }

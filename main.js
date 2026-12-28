@@ -1043,13 +1043,17 @@ function render(focus = false) {
 function layout() {
   if (!current) return;
   const [width, height] = win.getContentSize();
+  // Keep the active document laid out and running while the scraper modal is open.
+  // Move its view outside the visible window instead of hiding Chromium, which
+  // otherwise suppresses scroll events and lazy-load updates.
+  const collecting = panel === "scraper" && !!current.url && !current.error;
   current.view.setBounds({
-    x: 0,
+    x: collecting ? -width - 1 : 0,
     y: 104,
     width,
     height: Math.max(0, height - 104),
   });
-  current.view.setVisible(Boolean(!panel && current.url && !current.error));
+  current.view.setVisible(Boolean((!panel || collecting) && current.url && !current.error));
 }
 function select(t) {
   if (!t) return;
@@ -1652,6 +1656,7 @@ function run(action, value) {
     case "scraper":
       if (!Scraper.canUse(settings.profile, tor) || !web(wc.getURL()) || current.error) return;
       panel = action;
+      wc.setBackgroundThrottling(false);
       layout();
       win.webContents.focus();
       render();
@@ -1664,7 +1669,7 @@ function run(action, value) {
       render();
       break;
     case "dismiss":
-      if (panel === "scraper") scraper.reset();
+      if (panel === "scraper") { scraper.reset(); wc.setBackgroundThrottling(true); }
       panel = false;
       layout();
       render(!current.url);
