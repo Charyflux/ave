@@ -89,23 +89,57 @@ function review(m) {
     .filter((x) => typeof x === "string");
   return [...new Set(items)].join(", ") || "Nenhuma permissão listada";
 }
-function manager(win, available, tor, allowDev, notify) {
+function manager(win, available, tor, allowDev, notify, getBrowsingSession) {
   const { BrowserWindow, ipcMain, dialog, session, Menu, app, screen } = require("electron");
   let dev,
+    bundledSession = null,
     enabled = false,
     pending = false,
     epoch = 0;
   const windows = new Set();
   const icons = new Map();
+  const alertState = new Map(); // extId -> Map(tabId -> badge text)
+  const wiredSessions = new WeakSet();
   function closeWindows() {
     for (const w of windows) w.destroy();
     windows.clear();
+  }
+  function setAlert(extId, tabId, text) {
+    let m = alertState.get(extId);
+    if (!m) {
+      m = new Map();
+      alertState.set(extId, m);
+    }
+    if (text && tabId != null) m.set(tabId, text);
+    else if (tabId != null) m.delete(tabId);
+    else m.clear();
+  }
+  function wireAlerts(ses) {
+    if (!ses || wiredSessions.has(ses)) return;
+    wiredSessions.add(ses);
+    const marker = "__AVE_ALERT__";
+    ses.serviceWorkers.on("console-message", (event, details) => {
+      const idx = details.message.indexOf(marker);
+      if (idx === -1) return;
+      try {
+        const payload = JSON.parse(details.message.slice(idx + marker.length));
+        const extId = new URL(details.sourceUrl).hostname;
+        setAlert(extId, payload.tabId, payload.text || "");
+        notify?.();
+      } catch {}
+    });
   }
   async function reset() {
     epoch++;
     enabled = false;
     closeWindows();
     icons.clear();
+    alertState.clear();
+    if (bundledSession) {
+      for (const e of bundledSession.extensions.getAllExtensions())
+        bundledSession.extensions.removeExtension(e.id);
+      bundledSession = null;
+    }
     if (!dev) return;
     for (const e of dev.extensions.getAllExtensions())
       dev.extensions.removeExtension(e.id);
@@ -121,7 +155,11 @@ function manager(win, available, tor, allowDev, notify) {
       ? path.join(process.resourcesPath, "bundled-extensions")
       : path.join(__dirname, "bundled-extensions");
   }
-  async function loadBundled() {
+  async function attachBundled() {
+    const target = typeof getBrowsingSession === "function" ? getBrowsingSession() : null;
+    if (!target) return { loaded: 0, failed: [] };
+    bundledSession = target;
+    wireAlerts(target);
     const base = bundledDir();
     let names;
     try {
@@ -129,46 +167,115 @@ function manager(win, available, tor, allowDev, notify) {
     } catch {
       return { loaded: 0, failed: [] };
     }
-    const api = dev.extensions;
+    const api = target.extensions;
     let loaded = 0;
     const failed = [];
+    const withWorker = []; // {id, folder, name} — precisam de 1 service worker rodando
     for (const name of names.sort()) {
       const folder = path.join(base, name);
       try {
         const stat = await fs.stat(folder);
         if (!stat.isDirectory()) continue;
-        await fs.access(path.join(folder, "manifest.json"));
+        const raw = await fs.readFile(path.join(folder, "manifest.json"), "utf8");
+        const manifest = JSON.parse(raw.replace(/^\uFEFF/, ""));
         if (api.getAllExtensions().some((e) => e.path === folder)) continue;
         const e = await api.loadExtension(folder, { allowFileAccess: false });
         icons.set(e.id, await readIcon(e));
+        if (manifest.background?.service_worker)
+          withWorker.push({ id: e.id, folder, name });
         loaded++;
       } catch {
         failed.push(name);
       }
     }
+    // Sob carga (várias service workers MV3 subindo juntas), o Chromium às
+    // vezes falha o registro da primeira tentativa ("Service worker
+    // registration failed. Status code: 2") sem que loadExtension() rejeite —
+    // a extensão fica carregada mas sem plano de fundo ativo. Confere e
+    // recarrega uma vez cada uma que não subiu.
+    if (withWorker.length) {
+      await new Promise((r) => setTimeout(r, 900));
+      const runningHosts = () =>
+        new Set(
+          Object.values(target.serviceWorkers.getAllRunning()).map(
+            (w) => new URL(w.scope).hostname,
+          ),
+        );
+      let alive = runningHosts();
+      for (const info of withWorker) {
+        if (alive.has(info.id)) continue;
+        try {
+          api.removeExtension(info.id);
+        } catch {}
+        try {
+          const e = await api.loadExtension(info.folder, {
+            allowFileAccess: false,
+          });
+          icons.set(e.id, await readIcon(e));
+        } catch {
+          failed.push(info.name);
+          loaded--;
+        }
+      }
+      await new Promise((r) => setTimeout(r, 900));
+    }
     return { loaded, failed };
   }
-  function toolbar() {
-    if (!enabled || !dev) return [];
-    return dev.extensions.getAllExtensions().map((e) => ({
-      id: e.id,
-      name: e.name,
-      icon: icons.get(e.id) || null,
-      popup: !!localPage(e, "popup"),
-    }));
+  async function ensure() {
+    if (!allowDev() || tor()) return false;
+    enabled = true;
+    await attachBundled();
+    notify?.();
+    return true;
+  }
+  function locate(id) {
+    if (bundledSession) {
+      const e = bundledSession.extensions.getAllExtensions().find((x) => x.id === id);
+      if (e) return { ext: e, api: bundledSession.extensions, source: "bundled" };
+    }
+    if (dev) {
+      const e = dev.extensions.getAllExtensions().find((x) => x.id === id);
+      if (e) return { ext: e, api: dev.extensions, source: "manual" };
+    }
+    return null;
+  }
+  function allExtensions() {
+    return [
+      ...(bundledSession
+        ? bundledSession.extensions.getAllExtensions().map((ext) => ({ ext, source: "bundled" }))
+        : []),
+      ...(dev
+        ? dev.extensions.getAllExtensions().map((ext) => ({ ext, source: "manual" }))
+        : []),
+    ];
+  }
+  function toolbar(tabId) {
+    if (!enabled) return [];
+    return allExtensions().map(({ ext: e }) => {
+      const m = alertState.get(e.id);
+      const text = m && tabId != null ? m.get(tabId) : null;
+      return {
+        id: e.id,
+        name: e.name,
+        icon: icons.get(e.id) || null,
+        popup: !!localPage(e, "popup"),
+        alert: text || null,
+      };
+    });
   }
   function state(message = "") {
     return {
       enabled,
       message,
       items: enabled
-        ? dev.extensions.getAllExtensions().map((e) => ({
+        ? allExtensions().map(({ ext: e, source }) => ({
             id: e.id,
             name: e.name,
             version: e.version,
             permissions: review(e.manifest),
             popup: !!localPage(e, "popup"),
             options: !!localPage(e, "options"),
+            source,
           }))
         : [],
     };
@@ -182,6 +289,7 @@ function manager(win, available, tor, allowDev, notify) {
     );
     const width = docked ? 380 : ext ? 480 : 1080;
     const height = docked ? 560 : ext ? 620 : 750;
+    const located = ext && locate(ext.id);
     const opts = {
       width,
       height,
@@ -194,7 +302,11 @@ function manager(win, available, tor, allowDev, notify) {
       skipTaskbar: docked,
       show: !docked,
       webPreferences: {
-        session: dev,
+        session: located
+          ? located.source === "bundled"
+            ? bundledSession
+            : dev
+          : dev,
         sandbox: true,
         contextIsolation: true,
         nodeIntegration: false,
@@ -259,10 +371,9 @@ function manager(win, available, tor, allowDev, notify) {
               { role: "selectAll" },
             ],
           },
-          ...dev.extensions
-            .getAllExtensions()
-            .filter((e) => localPage(e, "popup"))
-            .map((e) => ({
+          ...allExtensions()
+            .filter(({ ext: e }) => localPage(e, "popup"))
+            .map(({ ext: e }) => ({
               label: e.name,
               click: () => launch(localPage(e, "popup"), e),
             })),
@@ -299,25 +410,22 @@ function manager(win, available, tor, allowDev, notify) {
           return state(
             "Reabra sem --tor para usar o perfil de desenvolvimento.",
           );
-        if (!enabled) {
-          if (!dev) {
-            dev = session.fromPartition("persist:ave-dev", { cache: false });
-            dev.setPermissionRequestHandler((wc, p, cb) => cb(false));
-            dev.setPermissionCheckHandler(() => false);
-            dev.on("will-download", (e) => e.preventDefault());
-          }
-          await dev.clearStorageData();
-          if (valid()) enabled = true;
+        if (!dev) {
+          dev = session.fromPartition("persist:ave-dev", { cache: false });
+          dev.setPermissionRequestHandler((wc, p, cb) => cb(false));
+          dev.setPermissionCheckHandler(() => false);
+          dev.on("will-download", (e) => e.preventDefault());
         }
+        if (valid()) enabled = true;
         if (!valid() || !enabled) return state();
-        const { loaded, failed } = await loadBundled();
+        const { loaded, failed } = await attachBundled();
         if (!valid()) return state();
         let note = loaded
           ? loaded +
             (loaded === 1
               ? " extensão do AveBrowser carregada."
               : " extensões do AveBrowser carregadas.") +
-            " Abra uma janela DEV para testar."
+            " Clique nos ícones da barra para usar."
           : "Modo desenvolvedor ativo.";
         if (failed.length)
           note += " Falharam: " + failed.join(", ") + ".";
@@ -334,27 +442,31 @@ function manager(win, available, tor, allowDev, notify) {
         return state("Página aberta no perfil de desenvolvimento.");
       }
       const extId = value && typeof value === "object" ? value.id : value;
-      const api = dev.extensions,
-        ext = api.getAllExtensions().find((e) => e.id === extId);
-      if (op !== "load" && !ext) return state("Extensão não encontrada.");
+      const located = locate(extId);
+      if (op !== "load" && !located) return state("Extensão não encontrada.");
       if (op === "remove") {
+        if (located.source === "bundled")
+          return state("Extensões do AveBrowser são gerenciadas automaticamente.");
         closeWindows();
-        api.removeExtension(ext.id);
-        icons.delete(ext.id);
+        located.api.removeExtension(located.ext.id);
+        icons.delete(located.ext.id);
         notify?.();
         return state("Extensão removida. A pasta original foi preservada.");
       }
       if (["popup", "options"].includes(op)) {
-        const url = localPage(ext, op);
+        const url = localPage(located.ext, op);
         const anchor =
           op === "popup" && value && typeof value === "object"
             ? { x: value.x, y: value.y }
             : null;
-        if (url) launch(url, ext, anchor);
+        if (url) launch(url, located.ext, anchor);
         return state();
       }
       if (!["load", "reload"].includes(op)) return state();
-      let folder = ext?.path;
+      if (located?.source === "bundled")
+        return state("Extensões do AveBrowser são gerenciadas automaticamente.");
+      const api = dev.extensions;
+      let folder = located?.ext?.path;
       if (op === "load") {
         const result = await dialog.showOpenDialog(win, {
           title: "Selecione a pasta que contém manifest.json",
@@ -392,10 +504,10 @@ function manager(win, available, tor, allowDev, notify) {
       if (!response || !valid()) return state("Operação cancelada.");
       if (raw !== (await fs.readFile(file, "utf8")) || !valid())
         return state("Manifesto alterado. Selecione novamente.");
-      if (ext) {
+      if (located) {
         closeWindows();
-        api.removeExtension(ext.id);
-        icons.delete(ext.id);
+        api.removeExtension(located.ext.id);
+        icons.delete(located.ext.id);
       }
       const loaded = await api.loadExtension(folder, {
         allowFileAccess: false,
@@ -419,6 +531,6 @@ function manager(win, available, tor, allowDev, notify) {
       pending = false;
     }
   });
-  return { reset, toolbar };
+  return { reset, toolbar, ensure };
 }
 module.exports = { manager, review, localPage };

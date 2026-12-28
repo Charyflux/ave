@@ -1,4 +1,22 @@
 // Per-tab findings cache
+(() => {
+  const _setBadgeText = chrome.action.setBadgeText.bind(chrome.action);
+  chrome.action.setBadgeText = (details) => {
+    try {
+      console.log(
+        "__AVE_ALERT__" +
+          JSON.stringify({
+            tabId:
+              details && typeof details.tabId === "number"
+                ? details.tabId
+                : null,
+            text: (details && details.text) || "",
+          }),
+      );
+    } catch {}
+    return _setBadgeText(details);
+  };
+})();
 const tabFindings = new Map();
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
@@ -58,12 +76,13 @@ function sendNotification(tabId, findings, prev) {
   const sevLabel = worst.severity.toUpperCase();
   const others   = newOnes.length > 1 ? ` (+${newOnes.length - 1} mais)` : '';
 
-  chrome.notifications.create(`sl_${tabId}_${Date.now()}`, {
-    type    : 'basic',
-    iconUrl : '../../icons/icon48.png',
-    title   : `SecretLens — ${sevLabel} detectado${others}`,
-    message : `${worst.name}: ${worst.value.slice(0, 80)}`,
-  });
+  if (chrome.notifications?.create)
+    chrome.notifications.create(`sl_${tabId}_${Date.now()}`, {
+      type    : 'basic',
+      iconUrl : '../../icons/icon48.png',
+      title   : `SecretLens — ${sevLabel} detectado${others}`,
+      message : `${worst.name}: ${worst.value.slice(0, 80)}`,
+    });
 }
 
 function updateBadge(tabId, findings) {

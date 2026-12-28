@@ -320,14 +320,15 @@ ave.listen((s) => {
 let extBarKey = "";
 function renderExtBar(list) {
   const bar = $("#extBar");
-  const key = list.map((e) => e.id + ":" + (e.icon ? "1" : "0")).join(",");
+  const key = list
+    .map((e) => e.id + ":" + (e.icon ? "1" : "0") + ":" + (e.alert || ""))
+    .join(",");
   if (key === extBarKey) return;
   extBarKey = key;
   bar.replaceChildren();
   for (const e of list) {
     const b = document.createElement("button");
     b.type = "button";
-    b.title = e.name;
     b.setAttribute("aria-label", e.name);
     if (e.icon) {
       const img = document.createElement("img");
@@ -340,6 +341,15 @@ function renderExtBar(list) {
       fb.textContent = (e.name || "?").trim().slice(0, 1);
       b.append(fb);
     }
+    if (e.alert) {
+      const badge = document.createElement("span");
+      badge.className = "extAlert";
+      badge.textContent = e.alert.slice(0, 4);
+      b.append(badge);
+      b.title = e.name + " — " + e.alert + " encontrado(s)";
+    } else {
+      b.title = e.name;
+    }
     if (e.popup) {
       b.onclick = () => {
         const rect = b.getBoundingClientRect();
@@ -351,7 +361,7 @@ function renderExtBar(list) {
       };
     } else {
       b.disabled = true;
-      b.title = e.name + " — sem popup próprio";
+      b.title = (e.alert ? b.title : e.name) + " — sem popup próprio";
     }
     bar.append(b);
   }
@@ -375,15 +385,23 @@ async function manageExt(op, value) {
       const row = document.createElement("div"),
         title = document.createElement("strong"),
         id = document.createElement("small");
-      title.textContent = e.name + " · " + e.version;
+      title.textContent =
+        e.name + " · " + e.version + (e.source === "bundled" ? " · AveBrowser" : " · manual");
       id.textContent = e.id + " · Permissões declaradas e opcionais — " + e.permissions;
       row.append(title, id);
-      for (const [key, label] of [
-        ["popup", "Abrir popup"],
-        ["options", "Opções"],
-        ["reload", "Recarregar"],
-        ["remove", "Remover"],
-      ]) {
+      const actions =
+        e.source === "bundled"
+          ? [
+              ["popup", "Abrir popup"],
+              ["options", "Opções"],
+            ]
+          : [
+              ["popup", "Abrir popup"],
+              ["options", "Opções"],
+              ["reload", "Recarregar"],
+              ["remove", "Remover"],
+            ];
+      for (const [key, label] of actions) {
         if (e[key] === false) continue;
         const b = document.createElement("button");
         b.textContent = label;

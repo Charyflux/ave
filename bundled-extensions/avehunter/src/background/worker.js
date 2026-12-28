@@ -4,6 +4,25 @@ import {
   crtshLookup, urlscanLookup, virusTotalLookup, cacheHeaders
 } from './api-enrichment.js';
 
+(() => {
+  const _setBadgeText = chrome.action.setBadgeText.bind(chrome.action);
+  chrome.action.setBadgeText = (details) => {
+    try {
+      console.log(
+        "__AVE_ALERT__" +
+          JSON.stringify({
+            tabId:
+              details && typeof details.tabId === "number"
+                ? details.tabId
+                : null,
+            text: (details && details.text) || "",
+          }),
+      );
+    } catch {}
+    return _setBadgeText(details);
+  };
+})();
+
 const CACHE_TTL = 6 * 60 * 60 * 1000;
 
 // ── Bootstrap ──────────────────────────────────────────────────────────────
@@ -217,7 +236,7 @@ async function handleFindings(findings, tab) {
     const alertable = newFindings.filter(f =>
       ['critical', 'high', 'medium', 'info'].includes(f.severity)
     );
-    if (alertable.length) {
+    if (alertable.length && chrome.notifications?.create) {
       const worst = alertable.sort((a, b) => severityRank(b) - severityRank(a))[0];
       chrome.notifications.create(`avehunter_${tab.id}_${Date.now()}`, {
         type: 'basic',

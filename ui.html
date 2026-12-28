@@ -291,10 +291,12 @@
     <details>
       <summary>Extensões locais</summary>
       <p>
-        Abra o menu ⋮ → Extensões e ative o modo desenvolvedor. As extensões que
-        acompanham o AveBrowser (recon e bug bounty) carregam automaticamente.
-        Para testar código próprio, selecione a pasta com manifest.json. Use a
-        janela DEV para testar. O perfil é separado e pode gravar dados em disco.
+        As extensões de recon e bug bounty do AveBrowser já vêm ativas no perfil
+        Padrão (sem Tor) e aparecem na barra, ao lado do endereço. Um alerta no
+        ícone indica que a extensão encontrou algo na página atual. Para testar
+        código próprio, abra o menu ⋮ → Extensões e selecione a pasta com
+        manifest.json; use a janela DEV para testar. Esse carregamento manual usa
+        um perfil separado e pode gravar dados em disco.
       </p>
     </details>
     <details>
@@ -427,23 +429,23 @@
     </button>
     <h2 id="extTitle">Extensões</h2>
     <p class="notice">
-      O perfil de desenvolvimento usa disco e rede do sistema. Pode deixar dados
-      no computador. Suas abas privadas ficam separadas. Não use contas
-      sensíveis nos testes.
+      As extensões do AveBrowser rodam nas páginas reais que você navega no
+      perfil Padrão (sem Tor). O carregamento manual de código próprio usa um
+      perfil separado, em disco; não use contas sensíveis nesses testes.
     </p>
     <label class="devToggle"
-      ><input type="checkbox" id="devMode" /> Modo desenvolvedor</label
+      ><input type="checkbox" id="devMode" /> Modo desenvolvedor (ativo por padrão)</label
     >
     <p>
-      Use apenas pastas confiáveis com manifest.json. O Electron aceita parte
-      das APIs do Chrome. Extraia arquivos ZIP antes de carregar. CRX e Chrome
-      Web Store não são suportados.
+      Use apenas pastas confiáveis com manifest.json para carregamento manual. O
+      Electron aceita parte das APIs do Chrome. Extraia arquivos ZIP antes de
+      carregar. CRX e Chrome Web Store não são suportados.
     </p>
     <div id="devPanel" hidden>
       <p class="notice">
-        As extensões que acompanham o AveBrowser carregam automaticamente ao
-        ativar o modo desenvolvedor. Carregue uma pasta abaixo para testar código
-        próprio.
+        As extensões que acompanham o AveBrowser já estão ativas e aparecem na
+        barra de ferramentas. Carregue uma pasta abaixo para testar código
+        próprio num perfil separado.
       </p>
       <button id="loadExt">＋ Carregar sem compactação</button>
       <div id="extRows"></div>

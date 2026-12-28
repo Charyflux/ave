@@ -1,6 +1,25 @@
 // AveOne XSS Hunter — background service worker
 importScripts("waf.js");
 
+(() => {
+  const _setBadgeText = chrome.action.setBadgeText.bind(chrome.action);
+  chrome.action.setBadgeText = (details) => {
+    try {
+      console.log(
+        "__AVE_ALERT__" +
+          JSON.stringify({
+            tabId:
+              details && typeof details.tabId === "number"
+                ? details.tabId
+                : null,
+            text: (details && details.text) || "",
+          }),
+      );
+    } catch {}
+    return _setBadgeText(details);
+  };
+})();
+
 const findingsByTab = new Map();
 const wafByTab = new Map();
 const notified = new Set();
@@ -17,13 +36,14 @@ function notifyHigh(tabId, finding) {
   const key = `${tabId}:${finding.title}:${finding.detail || ""}`;
   if (notified.has(key)) return;
   notified.add(key);
-  chrome.notifications.create({
-    type: "basic",
-    iconUrl: "icons/icon128.png",
-    title: "AveOne XSS Hunter — ALERTA",
-    message: `${finding.title}\n${(finding.detail || "").slice(0, 120)}`,
-    priority: 2
-  });
+  if (chrome.notifications?.create)
+    chrome.notifications.create({
+      type: "basic",
+      iconUrl: "icons/icon128.png",
+      title: "AveOne XSS Hunter — ALERTA",
+      message: `${finding.title}\n${(finding.detail || "").slice(0, 120)}`,
+      priority: 2
+    });
 }
 
 function saveHistory(url, findings) {

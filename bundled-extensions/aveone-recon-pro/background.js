@@ -2,6 +2,25 @@
 // Autor: AndréV AveOne — aveone.com.br
 // Captura response headers, detecta WAF e actualiza badge.
 
+(() => {
+  const _setBadgeText = chrome.action.setBadgeText.bind(chrome.action);
+  chrome.action.setBadgeText = (details) => {
+    try {
+      console.log(
+        "__AVE_ALERT__" +
+          JSON.stringify({
+            tabId:
+              details && typeof details.tabId === "number"
+                ? details.tabId
+                : null,
+            text: (details && details.text) || "",
+          }),
+      );
+    } catch {}
+    return _setBadgeText(details);
+  };
+})();
+
 const headerStore = {};   // hostname → { securityHeaders, serverInfo, waf, status, ts }
 const WAF_SIGNATURES = {
   cloudflare:  ['cf-ray', 'cf-cache-status'],

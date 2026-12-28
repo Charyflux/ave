@@ -225,15 +225,37 @@ function allowService(owner, destination) {
     buttons: ["Cancelar", "Continuar"], defaultId: 0, cancelId: 0,
   }) === 1;
 }
-function createSession(profile = settings.profile, required = tor) {
-  const fresh = session.fromPartition("ave-memory-" + ++generation, {
-    cache: false,
-  });
-  if (fresh.isPersistent()) throw Error("Sessão persistente");
+function createSession(profile = settings.profile, required = tor, persistent = false) {
+  // "persistent" só é usado para a sessão de navegação COMPARTILHADA (perfis
+  // Padrão/Privado/Restrito, sem Tor): o Electron recusa carregar extensões
+  // numa sessão não-persistente ("Extensions cannot be loaded in a temporary
+  // session"). A partição ainda não grava cache HTTP (cache: false) e é
+  // zerada por completo (clearStorageData/clearCache/...) em cleanSession()
+  // sempre que a sessão é descartada — renovar, trocar de perfil ou fechar o
+  // navegador continuam sem deixar rastro, como nas sessões efêmeras normais.
+  const fresh = session.fromPartition(
+    (persistent ? "persist:ave-session-" : "ave-memory-") + ++generation,
+    { cache: false },
+  );
+  if (persistent ? !fresh.isPersistent() : fresh.isPersistent())
+    throw Error(persistent ? "Sessão deveria ser persistente" : "Sessão persistente");
   const meta = { ready: false, required, profile };
   sessionMeta.set(fresh, meta);
   activeSessions.add(fresh);
-  meta.readyPromise = fresh.setProxy(Privacy.proxyConfig(required)).then(() => {
+  // Partição persistente é reaproveitada em cada processo (nome determinístico):
+  // zera qualquer resquício em disco de uma execução anterior ANTES de liberar
+  // a sessão para uso, garantindo que reiniciar o AveBrowser continua sem deixar
+  // rastro mesmo com a partição marcada como persistente para as extensões.
+  meta.readyPromise = (persistent
+    ? Promise.allSettled([
+        fresh.clearStorageData(),
+        fresh.clearCache(),
+        fresh.clearAuthCache(),
+        fresh.clearHostResolverCache(),
+        fresh.closeAllConnections(),
+      ])
+    : Promise.resolve()
+  ).then(() => fresh.setProxy(Privacy.proxyConfig(required))).then(() => {
     meta.ready = true;
     if (!closing && current && !current.view.webContents.isDestroyed() && current.view.webContents.session === fresh) render();
     return true;
@@ -452,7 +474,7 @@ async function renew(automatic = false, nextProfile = settings.profile, nextTor 
     rules = []; ask.clear(); report.clear(); recent.length = 0; favorites.clear();
     count = denied = filtered = cleaned = warningSeconds = networkBlocked = 0;
     routeReport = { message: "Ainda não verificado", status: "idle" };
-    privateSession = createSession();
+    privateSession = createSession(settings.profile, tor, true);
     await sessionMeta.get(privateSession).readyPromise;
     resetCveClient();
     const results = await Promise.all(old.map(cleanSession));
@@ -460,6 +482,7 @@ async function renew(automatic = false, nextProfile = settings.profile, nextTor 
     panel = false;
     busy = false;
     add();
+    void extensions.ensure();
     if (!devClean || results.some(x => !x))
       dialog.showErrorBox("Limpeza parcial", "As sessões antigas foram desativadas. Feche o aplicativo se precisar descartar os dados residuais.");
   } catch {
@@ -1039,7 +1062,9 @@ function render(focus = false) {
     scraperEnabled: Scraper.canUse(settings.profile, tor),
     focus,
     autoStats: autoInfo,
-    extensionsBar: extensions ? extensions.toolbar() : [],
+    extensionsBar: extensions
+      ? extensions.toolbar(current.view.webContents.id)
+      : [],
   });
 }
 function layout() {
@@ -1706,7 +1731,7 @@ app
   .whenReady()
   .then(async () => {
     Menu.setApplicationMenu(null);
-    privateSession = createSession();
+    privateSession = createSession(settings.profile, tor, true);
     await sessionMeta.get(privateSession).readyPromise;
     resetCveClient();
     win = new BrowserWindow({
@@ -1734,7 +1759,9 @@ app
       () => tor,
       () => profileFor(settings.profile).dev && !tor,
       render,
+      () => privateSession,
     );
+    void extensions.ensure();
     workspace = require("./workspace.main")({
       win,
       getTab: () => current,

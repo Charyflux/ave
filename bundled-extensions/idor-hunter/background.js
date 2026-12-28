@@ -1,5 +1,24 @@
 // Background service worker — manages badge + stores findings for popup
 
+(() => {
+  const _setBadgeText = chrome.action.setBadgeText.bind(chrome.action);
+  chrome.action.setBadgeText = (details) => {
+    try {
+      console.log(
+        "__AVE_ALERT__" +
+          JSON.stringify({
+            tabId:
+              details && typeof details.tabId === "number"
+                ? details.tabId
+                : null,
+            text: (details && details.text) || "",
+          }),
+      );
+    } catch {}
+    return _setBadgeText(details);
+  };
+})();
+
 const tabState = new Map(); // tabId → { critical, high, medium, low, total, findings[] }
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
