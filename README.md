@@ -2,7 +2,7 @@
 
 <div align="center">
 
-**AveBrowser Lite 5.0.0 · Privacy Edition**
+**AveBrowser Lite 5.1.0 · Privacy Edition**
 
 Electron 45.7.0 · Windows x64 · Linux pelo código-fonte · Experimental
 
@@ -30,12 +30,13 @@ O AveBrowser Lite é um navegador desktop experimental baseado em Electron/Chrom
 | Sessão temporária | Abas privadas compartilham um perfil em memória, com cache HTTP persistente desativado |
 | Proteção local contra phishing | Indicadores e avisos sobre alguns sinais de risco; consulta externa de reputação opcional conforme o perfil |
 | AveWorkspace | 12 ferramentas para notas, evidências, relatórios, pesquisas e arquivos |
+| Ave Data Scraper | Recolha local de tabelas, listas e links/imagens com exportação CSV, XLSX, JSON e cópia |
 | Extensões locais | Carregamento de extensões confiáveis em perfil de desenvolvimento separado, no modo Padrão sem Tor |
 | Rede | Configurações do sistema e compatibilidade pretendida com VPN externa; opção experimental de proxy local sem verificação da rota |
 
 ## Instalação
 
-Documentação revisada em 19/12/2026.
+Documentação revisada em 28/12/2026.
 
 ### Qual opção escolher?
 
@@ -50,13 +51,13 @@ Não é necessário instalar Git, Node.js, npm, Tor ou VPN para utilizar o insta
 
 ### Windows x64
 
-**Fazer download da versão 5.0 (Windows x64)**
+**Fazer download da versão 5.1 (Windows x64)**
 
 1. Abra a [página do instalador Windows](https://github.com/Charyflux/ave/actions/workflows/windows.yml).
 2. Entre na sua conta GitHub, se solicitado. Confirme que a execução está marcada como bem-sucedida.
 3. Na parte inferior, em **Artifacts**, clique em **AveBrowser-Lite-Windows-x64** para baixar o ZIP.
 4. Abra a sua pasta de downloads. No ZIP, clique com o botão direito e escolha **Extrair Tudo**. Selecione uma pasta e confirme a extração.
-5. Dentro da pasta extraída, escolha `AveBrowser-Lite-5.0.0-setup-x64.exe` para instalar ou `AveBrowser-Lite-5.0.0-portable-x64.exe` para executar sem instalação.
+5. Dentro da pasta extraída, escolha `AveBrowser-Lite-5.1.0-setup-x64.exe` para instalar ou `AveBrowser-Lite-5.1.0-portable-x64.exe` para executar sem instalação.
 6. Verifique a origem do arquivo e faça uma verificação de segurança com o antivírus. O instalador experimental não possui assinatura digital. Caso o Windows apresente um alerta de segurança, revise o aviso e a procedência antes de decidir se deve continuar. Não desative o antivírus ou o SmartScreen.
 7. Abra o instalador, siga as etapas do assistente NSIS e escolha o diretório de instalação quando solicitado.
 8. Abra **AveBrowser Lite** pelo atalho criado ou pelo menu Iniciar, se disponível.
@@ -172,6 +173,20 @@ Clique no escudo da barra de endereço para verificar os sinais de risco detecta
 | Vermelho | Risco elevado |
 
 Algumas grafias enganosas e envios HTTP sem criptografia na navegação principal geram avisos antes de prosseguir. A verificação de formulários ocorre no documento principal ao carregar e pode perder alterações posteriores. Há falsos positivos e falsos negativos; o verde não certifica o site. Quando permitida, a consulta de reputação envia o nome do site ao Google Safe Browsing, sem caminho ou parâmetros. Evite consultar domínios internos.
+
+## Ave Data Scraper — novo na versão 5.1
+
+Ferramenta nativa e independente, incluída no navegador: não é uma cópia da extensão Instant Data Scraper nem necessita de instalação adicional.
+
+1. Abra uma página HTTP/HTTPS no perfil Padrão ou Privado e clique no ícone roxo de tabela ao lado das ferramentas do navegador.
+2. A ferramenta identifica tabelas ou listas repetidas, apresenta uma pré-visualização e recolhe a primeira fonte. Escolha outra fonte e clique em **Usar fonte** para iniciar uma nova recolha.
+3. No perfil Padrão (sem proxy obrigatório), escolha um link de próxima página da mesma origem ou utilize **Scroll automático**. Configure entre 1 e 10 etapas, com intervalo de 1 a 10 segundos. Use **Parar** para interromper.
+4. Selecione as colunas e exporte CSV, Excel (.xlsx), JSON ou copie em formato tabulado. As primeiras 100 linhas são apresentadas na interface, mas toda a recolha (até 5.000 linhas, 8 MiB e 500 linhas por etapa) é exportável.
+5. Fechar o painel descarta a recolha da memória. Os ficheiros exportados e a área de transferência são externos à sessão e permanecem no dispositivo.
+
+A extração analisa o DOM do documento principal localmente, sem enviar a recolha a um serviço externo. Não utiliza formulários, cookies ou armazenamento como fonte. As linhas idênticas são deduplicadas; a paginação termina se a estrutura das colunas mudar. CSV e cópia protegem contra fórmulas iniciadas por caracteres especiais; XLSX utiliza células de texto. A ferramenta não é autorizada nos perfis Restrito/Amnésico ou com proxy obrigatório; no Privado, apenas a leitura manual é permitida.
+
+A deteção é heurística: páginas com elementos virtuais, tabelas complexas, frames, botões de paginação exclusivamente JavaScript ou scroll em contentores específicos podem não ser suportadas. Não inclui o serviço de IA da extensão de terceiros. Recolha apenas dados para os quais tem autorização e respeite os termos dos sites.
 
 ## Novidades da versão 5.0
 

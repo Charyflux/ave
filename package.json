@@ -1,21 +1,22 @@
 {
   "name": "avebrowser-lite",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "main": "main.js",
-  "description": "AveBrowser Lite Privacy Edition com AveWorkspace e ferramentas de cibersegurança",
+  "description": "AveBrowser Lite Privacy Edition com AveWorkspace e ferramentas de cibersegurança e Ave Data Scraper",
   "author": {
     "name": "Charyflux",
     "email": "contact@avebrowser.app"
   },
   "scripts": {
     "start": "electron .",
-    "test": "node --test test.js phishing.test.js workspace.test.cjs extensions.test.cjs linkgrabber.test.cjs vulnscan.test.cjs cves.test.cjs privacy.test.cjs",
+    "test": "node --test test.js phishing.test.js workspace.test.cjs extensions.test.cjs linkgrabber.test.cjs vulnscan.test.cjs cves.test.cjs privacy.test.cjs scraper.test.cjs",
     "build:win": "electron-builder --win nsis portable --x64 --publish never",
     "build:linux": "electron-builder --linux AppImage deb --x64 --publish never",
     "build:mac": "electron-builder --mac dmg --x64 --publish never",
     "tor": "electron . --tor",
     "amnesic": "electron . --amnesic",
-    "test:electron": "electron electron-smoke.cjs --amnesic"
+    "test:electron": "electron electron-smoke.cjs --amnesic",
+    "test:electron-scraper": "electron scraper-smoke.cjs"
   },
   "devDependencies": {
     "electron": "45.7.0",
@@ -42,7 +43,9 @@
       "assets/avebrowser.ico",
       "assets/avebrowser.png",
       "privacy.js",
-      "vault.js"
+      "vault.js",
+      "scraper.js",
+      "scraper-controller.js"
     ],
     "win": {
       "signAndEditExecutable": true,

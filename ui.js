@@ -148,6 +148,9 @@ ave.listen((s) => {
   linkBtn.title = s.links.all
     ? `Link Grabber — ${s.links.count} link(s) extraído(s) de ${s.links.all} total`
     : "Link Grabber — abra uma página para extrair links";
+  const scraperBtn = $("#scraperBtn");
+  scraperBtn.disabled = !s.scraperEnabled || !s.url || !!s.error;
+  scraperBtn.title = !s.scraperEnabled ? "Ave Data Scraper — indisponível neste perfil" : "Ave Data Scraper — recolher dados da página";
   const vulnBtn = $("#vulnBtn");
   vulnBtn.dataset.level = s.vuln.score > 30 ? "red" : s.vuln.score > 5 ? "yellow" : "green";
   vulnBtn.hidden = s.privacy.hardened;
@@ -166,7 +169,7 @@ ave.listen((s) => {
   $("#rep").disabled = !s.risk.host || strict;
   $("#rep").title = strict ? "Consulta desativada no perfil Restrito" : "";
   $("#rep").onclick = () => ave.send("reputation", s.risk.host);
-  for (const id of ["risk", "info", "extensions", "secrets", "cves", "links", "vuln"]) {
+  for (const id of ["risk", "info", "extensions", "secrets", "cves", "links", "vuln", "scraper"]) {
     const d = $("#" + id);
     if (s.panel === id && !d.open) {
       d.oncancel = panel.oncancel;

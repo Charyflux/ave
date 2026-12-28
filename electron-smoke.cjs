@@ -33,6 +33,8 @@ app.whenReady().then(async () => {
     catch (error) { console.error("Initial UI diagnostic:", await ui.executeJavaScript("({ bridge: typeof window.ave, state: window.__lastState?.privacy, body: document.body?.innerText.slice(0,500) })")); throw error; }
     console.log("Initial Electron state ready");
     assert.equal(initial.settings.profile, "amnesic");
+    assert.equal(initial.scraperEnabled, false);
+    assert.equal(await ui.executeJavaScript('document.querySelector("#scraperBtn").disabled'), true);
     assert.equal(initial.privacy.isolated, true);
     assert.equal(initial.privacy.onlineCves, false);
     await ui.executeJavaScript('ave.send("privacy")');

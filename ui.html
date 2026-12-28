@@ -52,6 +52,10 @@
         🔗 <span id="linkCount"></span>
         <span id="linkDot" class="extDot" hidden></span>
       </button>
+      <button type="button" id="scraperBtn" data-a="scraper" aria-haspopup="dialog" title="Ave Data Scraper — recolher dados">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M10 9v11M3 14h18"/></svg>
+        <span class="sr-only">Ave Data Scraper</span>
+      </button>
       <button type="button" id="vulnBtn" data-a="vuln" aria-haspopup="dialog" title="Vuln Scanner — análise defensiva profunda (CVEs, secrets, EOL, headers)">
         🔬 <span id="vulnCount"></span>
         <span id="vulnDot" class="extDot" hidden></span>
@@ -451,5 +455,76 @@
     </div>
     <output role="status" id="extMessage"></output>
   </dialog>
+  <dialog id="scraper" aria-labelledby="scraperHeading">
+    <div class="scraper-head">
+      <div>
+        <div class="scraper-kicker"><span class="scraper-signal"></span> AVEBROWSER · FERRAMENTAS</div>
+        <h2 id="scraperHeading">Ave Data Scraper</h2>
+        <p id="scraperURL" class="scraper-url">Página atual</p>
+      </div>
+      <button class="scraper-close" data-a="dismiss" title="Fechar e descartar a recolha" aria-label="Fechar e descartar a recolha">×</button>
+    </div>
+    <div class="scraper-metrics">
+      <div><small>PÁGINAS</small><strong id="scraperPages">0</strong></div>
+      <div><small>LINHAS ÚNICAS</small><strong id="scraperRows">0</strong></div>
+      <div><small>NOVAS LINHAS</small><strong id="scraperAdded">0</strong></div>
+      <div><small>TEMPO DA OPERAÇÃO</small><strong id="scraperTime">0 s</strong></div>
+    </div>
+    <div class="scraper-body">
+      <aside class="scraper-sidebar">
+        <section>
+          <h3>Fonte de dados</h3>
+          <label for="scraperSource">Tabela ou lista detetada</label>
+          <select id="scraperSource"><option value="">A procurar…</option></select>
+          <div class="scraper-actions">
+            <button type="button" id="scraperSelect">Usar fonte</button>
+            <button type="button" id="scraperCapture">Recolher página</button>
+          </div>
+          <p>Trocar a fonte inicia uma recolha nova. Linhas repetidas são removidas.</p>
+        </section>
+        <section>
+          <h3>Paginação</h3>
+          <label for="scraperNext">Próxima página da mesma origem</label>
+          <select id="scraperNext"><option value="">Nenhum link detetado</option></select>
+          <div class="scraper-interval">
+            <div><label for="scraperRounds">Etapas (1–10)</label><input id="scraperRounds" type="number" value="3" min="1" max="10" step="1"></div>
+            <div><label for="scraperDelay">Intervalo (s)</label><input id="scraperDelay" type="number" value="2" min="1" max="10" step="1"></div>
+          </div>
+          <div class="scraper-actions">
+            <button type="button" id="scraperPaginate" class="scraper-primary">Recolher próximas</button>
+            <button type="button" id="scraperScroll">Scroll automático</button>
+            <button type="button" id="scraperStop" class="scraper-stop" disabled>Parar</button>
+          </div>
+          <p id="scraperAutomation">Automação apenas no perfil Padrão.</p>
+        </section>
+        <section>
+          <div class="scraper-section-title"><h3>Colunas</h3><button type="button" id="scraperAllColumns">Selecionar todas</button></div>
+          <div id="scraperColumns" class="scraper-columns"><p>Sem colunas.</p></div>
+        </section>
+      </aside>
+      <section class="scraper-results">
+        <div class="scraper-result-head">
+          <div><h3>Dados recolhidos</h3><p id="scraperPreviewNote">A pré-visualização mostra até 100 linhas.</p></div>
+          <button type="button" id="scraperReset">Nova recolha</button>
+        </div>
+        <div id="scraperTableWrap" class="scraper-table-wrap" tabindex="0" aria-label="Pré-visualização dos dados">
+          <table id="scraperTable"><thead></thead><tbody></tbody></table>
+          <div id="scraperEmpty" class="scraper-empty">A detetar dados visíveis na página…</div>
+        </div>
+        <div class="scraper-export">
+          <span>EXPORTAR COLUNAS SELECIONADAS</span>
+          <div class="scraper-actions">
+            <button type="button" id="scraperCsv" class="scraper-primary">CSV ↓</button>
+            <button type="button" id="scraperXlsx" class="scraper-primary">Excel ↓</button>
+            <button type="button" id="scraperJson">JSON ↓</button>
+            <button type="button" id="scraperCopy">Copiar</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="scraper-status" role="status" id="scraperStatus">Preparando a recolha…</div>
+    <p class="scraper-notice">Recolha local de dados visíveis, sem serviço externo de extração. Limites: 500 linhas por etapa, 5.000 por recolha ou 8 MiB. Utilize apenas em páginas onde tem autorização. Exportações e cópias permanecem fora da sessão.</p>
+  </dialog>
   <script src="ui.js"></script>
+  <script src="ui.scraper.js"></script>
 </html>

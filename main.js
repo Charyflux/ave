@@ -5,6 +5,9 @@ const AveLinks = require("./linkgrabber.js");
 const AveVuln = require("./vulnscan.js");
 const Privacy = require("./privacy.js");
 const Vault = require("./vault.js");
+const Scraper = require("./scraper.js");
+const { createController: createScraper } = require("./scraper-controller.js");
+let scraper;
 const fs = require("node:fs/promises");
 let workspace, extensions;
 let warningOpen = false;
@@ -60,6 +63,7 @@ function liveDocument(tab, id) {
   return !closing && !busy && tabs.includes(tab) && tab.documentId === id && !tab.view.webContents.isDestroyed();
 }
 function resetFindings() {
+  scraper?.reset();
   scanQueue.clear(); scanCache.clear(); autoScanState.clear(); blockedDomains.clear();
   secretFindings.clear(); cveFindings.clear(); linkFindings.clear(); vulnFindings.clear();
   recentCvesCache = { items: [], fetchedAt: 0 }; phpCvesCache = { items: [], fetchedAt: 0 };
@@ -116,7 +120,7 @@ let autoScanState = new Map();
 let documentSerial = 0;
 
 function queueScan(tab, reason = "manual") {
-  if (!tab || !tab.documentId || !liveDocument(tab, tab.documentId) || Privacy.hardened(settings.profile)) return;
+  if (!tab || !tab.documentId || !liveDocument(tab, tab.documentId) || Privacy.hardened(settings.profile) || panel === "scraper") return;
   const id = tab.documentId;
   const entry = scanQueue.get(id) || { reasons: new Set(), lastQueued: 0 };
   entry.reasons.add(reason);
@@ -148,7 +152,7 @@ async function runScanLoop() {
     const [id, info] = next;
     scanQueue.delete(id);
     const tab = info.tab;
-    if (!tab || !liveDocument(tab, id)) continue;
+    if (!tab || !liveDocument(tab, id) || panel === "scraper") continue;
     updateAutoState(id, { status: "scanning", reason: [...info.reasons].join(", ") });
     const startedAt = Date.now();
     await Promise.allSettled([scanLinksTab(tab), scanVulnTab(tab), scanCveTab(tab)]);
@@ -299,6 +303,7 @@ function createSession(profile = settings.profile, required = tor) {
       return cb({ cancel: true });
     }
     if (!activeSessions.has(fresh) || busy || closing) return cb({ cancel: true });
+    if (d.resourceType === "mainFrame" && scraper && !scraper.allowedNavigation(d.webContentsId, d.url)) return cb({ cancel: true });
     if (
       d.resourceType === "mainFrame" &&
       d.method === "GET" &&
@@ -418,6 +423,7 @@ function createSession(profile = settings.profile, required = tor) {
 async function renew(automatic = false, nextProfile = settings.profile, nextTor = tor) {
   if (busy || privacyOperation || (!panel && !automatic)) return;
   busy = true;
+  scraper?.reset();
   render();
   cveAbort.abort();
   const old = [...activeSessions];
@@ -1029,6 +1035,7 @@ function render(focus = false) {
       ready: !!sessionMeta.get(current.view.webContents.session)?.ready,
       webrtc: current.view.webContents.getWebRTCIPHandlingPolicy?.() || "não consultado"
     },
+    scraperEnabled: Scraper.canUse(settings.profile, tor),
     focus,
     autoStats: autoInfo,
   });
@@ -1241,7 +1248,7 @@ function add() {
   });
   for (const event of ["will-navigate", "will-redirect"])
     wc.on(event, (e, url) => {
-      if (!web(url)) e.preventDefault();
+      if (!web(url) || (scraper && !scraper.allowedNavigation(wc.id, url))) e.preventDefault();
     });
   function update(url) {
     if (!tabs.includes(t)) return;
@@ -1272,7 +1279,7 @@ function add() {
   });
   wc.on("dom-ready", async () => {
     const id = t.documentId;
-    if (!id || Privacy.hardened(settings.profile)) return;
+    if (!id || Privacy.hardened(settings.profile) || panel === "scraper") return;
     const [risk] = await Promise.all([
       wc.executeJavaScriptInIsolatedWorld(1001, [
         {
@@ -1642,6 +1649,14 @@ function run(action, value) {
       render();
       if (action === "cves" && onlineCves()) { void loadRecentCves(); void loadPhpCves(); }
       break;
+    case "scraper":
+      if (!Scraper.canUse(settings.profile, tor) || !web(wc.getURL()) || current.error) return;
+      panel = action;
+      layout();
+      win.webContents.focus();
+      render();
+      void scraper.action("inspect");
+      break;
     case "privacy":
       panel = action;
       layout();
@@ -1649,6 +1664,7 @@ function run(action, value) {
       render();
       break;
     case "dismiss":
+      if (panel === "scraper") scraper.reset();
       panel = false;
       layout();
       render(!current.url);
@@ -1716,6 +1732,26 @@ app
     });
     win.webContents.session.webRequest.onBeforeRequest((d, cb) => cb({ cancel: /^https?:|^wss?:/i.test(d.url) }));
     installPrivacyIPC();
+    scraper = createScraper({
+      getTab: () => current,
+      allowed: () => !busy && !closing && Scraper.canUse(settings.profile, tor),
+      automation: () => Scraper.canAutomate(settings.profile, tor),
+      isOpen: () => panel === "scraper" && !closing,
+      notify: state => { if (!win.isDestroyed()) win.webContents.send("scraper-state", state); },
+      copyText: value => clipboard.writeText(value),
+      saveDialog: async format => {
+        const result = await dialog.showSaveDialog(win, {
+          title: "Exportar dados selecionados (ficheiro fica no dispositivo)",
+          defaultPath: "ave-dados." + format, filters: [{name:format.toUpperCase(), extensions:[format]}]
+        });
+        return result.canceled ? "" : result.filePath;
+      }
+    });
+    ipcMain.handle("scraper-action", async (event, op, payload) => {
+      if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame || panel !== "scraper" || !Scraper.canUse(settings.profile, tor))
+        return {ok:false,message:"Operação indisponível."};
+      return scraper.action(op, payload);
+    });
     win.on("resize", layout);
     win.on("close", (e) => {
       e.preventDefault();
